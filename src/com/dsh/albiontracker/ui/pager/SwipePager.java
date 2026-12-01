@@ -91,7 +91,7 @@ public final class SwipePager extends ViewGroup {
         scroller = new Scroller(context, new DecelerateInterpolator());
         touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         // Sin fondo, entre dos páginas se ve el negro de la ventana.
-        setBackgroundResource(R.color.bg);
+        setBackgroundColor(android.graphics.Color.TRANSPARENT);
     }
 
     // ------------------------------------------------------------------

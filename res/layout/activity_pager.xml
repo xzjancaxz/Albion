@@ -36,11 +36,22 @@
 
     </HorizontalScrollView>
 
-    <com.dsh.albiontracker.ui.pager.SwipePager
-        android:id="@+id/pager"
+    <FrameLayout
+        android:id="@+id/pager_panel"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1" />
+        android:layout_weight="1"
+        android:layout_marginLeft="12dp"
+        android:layout_marginRight="12dp"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/bg_panel"
+        android:clipToOutline="true">
+
+        <com.dsh.albiontracker.ui.pager.SwipePager
+            android:id="@+id/pager"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+    </FrameLayout>
 
     <include layout="@layout/view_bottom_nav" />
 

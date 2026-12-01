@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/m3_surface"
+    android:background="@android:color/transparent"
     android:orientation="vertical">
 
     <!-- La barra superior la pinta activity_pager (view_appbar); esta página no
@@ -175,7 +175,7 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:background="@color/m3_surface"
+        android:background="@android:color/transparent"
         android:clipToOutline="true"
         android:padding="@dimen/card_pad"
         android:orientation="vertical">

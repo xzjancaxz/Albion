@@ -2,13 +2,13 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
  android:layout_width="match_parent"
  android:layout_height="match_parent"
- android:background="@color/bg"
+ android:background="@android:color/transparent"
  android:orientation="vertical"><!-- La barra superior la pinta activity_pager; aquí no se incluye view_appbar. --><!-- Panel único de Ajustes: todas las tarjetas se desplazan dentro de una
      superficie redondeada que deja 12dp a los lados y 8dp sobre la barra. --><LinearLayout
  android:layout_width="match_parent"
  android:layout_height="0dp"
  android:layout_weight="1"
- android:background="@color/m3_surface"
+ android:background="@android:color/transparent"
  android:clipToOutline="true"
  android:orientation="vertical"><ScrollView
  android:layout_width="match_parent"

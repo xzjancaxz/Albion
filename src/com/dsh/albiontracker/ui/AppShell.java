@@ -1096,8 +1096,11 @@ public final class AppShell {
         row.addView(body, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
+        boolean english = LocaleHelper.LANG_EN.equals(LocaleHelper.current(activity));
         TextView title = new TextView(activity);
-        title.setText("•  " + notice.title);
+        String titleText = notice.progress ? notice.title
+                : NoticeI18n.title(notice.title, english);
+        title.setText("•  " + titleText);
         title.setTextSize(13f);
         title.setTextColor(activity.getColor(
                 notice.error ? R.color.danger : R.color.white));
@@ -1105,7 +1108,8 @@ public final class AppShell {
         body.addView(title);
 
         // El detalle de los avisos persistentes lleva la hora guardada.
-        String detailText = notice.detail;
+        String detailText = notice.progress ? notice.detail
+                : NoticeI18n.detail(notice.detail, english);
         if (!notice.progress && notice.time > 0L) {
             String clock = timeText(notice.time);
             detailText = detailText.length() == 0 ? clock : detailText + " · " + clock;

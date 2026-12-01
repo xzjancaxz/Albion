@@ -31,6 +31,11 @@ Migración a Material 3 oficial y diseño adaptativo.
 - Captura: consentimiento de PCAPdroid vía resultado, para que recuerde el permiso permanente.
 - Nuevo: pantalla de bienvenida de primera instalación, de una sola página, con idioma primero (cambia al momento), permisos y explicación del swipe. No aparece al actualizar.
 - Nuevo: corona de premium junto al personaje (color/gris), sin fondo.
+- Panel exterior común en todas las pantallas del pager (Inicio, Datos y Ajustes), con las páginas transparentes para que se vea el panel.
+- Almacén: Historial de ventas vuelve a ser tarjeta gris; Trades: estado vacío dentro de tarjeta gris.
+- Captura: sesión y cada actualización de precios en tarjetas individuales.
+- Notificaciones antiguas: se traducen los títulos y las palabras conocidas al cambiar de idioma.
+
 - Nuevo: onboarding de una sola página con selector de idioma primero (cambio inmediato), permisos y consejos de swipe; solo instalación nueva.
 - Datos: se quita el panel exterior; las tarjetas van sobre el fondo como en Inicio.
 - Diálogos de Captura/Precios: tarjetas internas más oscuras, acordes al resto.

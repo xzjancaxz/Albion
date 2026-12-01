@@ -367,7 +367,8 @@ public final class DataTradesPage extends Fragment
         }
         listContainer.removeAllViews();
         if (trades.isEmpty()) {
-            ClientUi.empty(activity, listContainer, android.R.drawable.ic_menu_search,
+            LinearLayout emptyCard = ClientUi.card(activity, listContainer);
+            ClientUi.empty(activity, emptyCard, android.R.drawable.ic_menu_search,
                     hasAny ? getString(R.string.dt_trades_no_match)
                             : getString(R.string.dt_trades_empty),
                     hasAny ? getString(R.string.dt_trades_no_match_hint)
