@@ -3,7 +3,8 @@ package com.dsh.albiontracker.ui.pager;
 import com.dsh.albiontracker.AppLog;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import androidx.fragment.app.Fragment;
 import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
@@ -199,7 +200,7 @@ public class SettingsPage extends BasePage {
             cacheField.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
-                    new AlertDialog.Builder(getActivity(), R.style.AppDialog)
+                    new MaterialAlertDialogBuilder(getActivity())
                             .setTitle(R.string.settings_cache_title)
                             .setMessage(R.string.settings_cache_confirm)
                             .setPositiveButton(R.string.settings_cache_yes,
@@ -533,8 +534,7 @@ public class SettingsPage extends BasePage {
         box.setOrientation(android.widget.LinearLayout.VERTICAL);
         final android.widget.ScrollView scroll = new android.widget.ScrollView(host);
         scroll.addView(box);
-        final android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(
-                host, R.style.AppDialog)
+        final AlertDialog dialog = new MaterialAlertDialogBuilder(host)
                 .setTitle(R.string.alert_list_title)
                 .setView(scroll)
                 .setPositiveButton(R.string.settings_changelog_close, null)
@@ -576,7 +576,7 @@ public class SettingsPage extends BasePage {
     private void rebuildAlerts(final Activity host,
                                final com.dsh.albiontracker.data.Repository repo,
                                final android.widget.LinearLayout box,
-                               final android.app.AlertDialog dialog) {
+                               final AlertDialog dialog) {
         final int token = ++alertsToken;
         com.dsh.albiontracker.ui.DataThread.run(new Runnable() {
             @Override
@@ -605,7 +605,7 @@ public class SettingsPage extends BasePage {
     private void paintAlerts(final Activity host,
                              final com.dsh.albiontracker.data.Repository repo,
                              final android.widget.LinearLayout box,
-                             final android.app.AlertDialog dialog,
+                             final AlertDialog dialog,
                              java.util.List<com.dsh.albiontracker.data.Repository.Alert> all) {
         box.removeAllViews();
         int pad = (int) (getResources().getDisplayMetrics().density * 12);
@@ -740,7 +740,7 @@ public class SettingsPage extends BasePage {
         }
         android.widget.ScrollView scroll = new android.widget.ScrollView(host);
         scroll.addView(column);
-        visibleDialog = new AlertDialog.Builder(host, R.style.AppDialog)
+        visibleDialog = new MaterialAlertDialogBuilder(host)
                 .setTitle(R.string.settings_changelog_title)
                 .setView(scroll)
                 .setPositiveButton(R.string.settings_changelog_close, null)
@@ -1145,7 +1145,7 @@ public class SettingsPage extends BasePage {
         if (uri == null || activity == null || !alive()) {
             return;
         }
-        final AlertDialog.Builder builder = new AlertDialog.Builder(activity, R.style.AppDialog);
+        final AlertDialog.Builder builder = new MaterialAlertDialogBuilder(activity);
         builder.setTitle(R.string.settings_backup_import_title);
         builder.setMessage(R.string.settings_backup_import_message);
         builder.setOnCancelListener(new DialogInterface.OnCancelListener() {
@@ -1429,7 +1429,7 @@ public class SettingsPage extends BasePage {
         if (activity == null) {
             return;
         }
-        final AlertDialog.Builder builder = new AlertDialog.Builder(activity, R.style.AppDialog);
+        final AlertDialog.Builder builder = new MaterialAlertDialogBuilder(activity);
         builder.setTitle(R.string.settings_reset_step1_title);
         builder.setMessage(R.string.settings_reset_step1_message);
         builder.setNegativeButton(R.string.cancel, null);
@@ -1448,7 +1448,7 @@ public class SettingsPage extends BasePage {
         if (activity == null) {
             return;
         }
-        final AlertDialog.Builder builder = new AlertDialog.Builder(activity, R.style.AppDialog);
+        final AlertDialog.Builder builder = new MaterialAlertDialogBuilder(activity);
         builder.setTitle(R.string.settings_reset_step2_title);
         builder.setMessage(R.string.settings_reset_step2_message);
         builder.setNegativeButton(R.string.cancel, null);
