@@ -142,7 +142,7 @@ public final class DataMainPage extends Fragment {
             action.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
-                    CaptureControl.stopForResult(getActivity(), 21);
+                    CaptureControl.stopFromActivity(getActivity());
                     com.dsh.albiontracker.data.CaptureService.stop(getActivity());
                     render();
                 }
@@ -289,7 +289,7 @@ public final class DataMainPage extends Fragment {
         if (activity == null) {
             return;
         }
-        CaptureControl.startForResult(activity, 21);
+        CaptureControl.startFromActivity(activity);
         com.dsh.albiontracker.data.CaptureService.start(activity);
         Ui.toast(activity, getString(R.string.dt_main_pcap_toast));
         // Referencia guardada para poder cancelarlo: si la pantalla se va antes

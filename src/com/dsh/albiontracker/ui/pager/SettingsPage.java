@@ -22,6 +22,10 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+
 import com.dsh.albiontracker.R;
 import com.dsh.albiontracker.data.SyncScheduler;
 import android.content.Context;
@@ -54,10 +58,10 @@ import java.util.Locale;
  * comportamiento) pero como {@link Fragment} del framework: la vista es
  * {@code R.layout.activity_settings}, los {@code findViewById} se hacen sobre
  * el {@code root} de {@link #onCreateView} y el contexto es {@link #getActivity()}.
- * Los diálogos se crean con la Activity y las copias de seguridad lanzan el
- * selector SAF con {@code getActivity().startActivityForResult(...)}; el
- * resultado lo entrega el host a {@link #handleActivityResult(int, int, Intent)}
- * (también se atiende desde {@link #onActivityResult} del fragmento).</p>
+ * Los diálogos se crean con la Activity y las copias de seguridad usan la API
+ * moderna de resultados ({@code ActivityResultContracts.CreateDocument} y
+ * {@code OpenDocument}): el resultado lo entrega el FragmentManager al propio
+ * fragmento, sin reenviarlo desde el host y sobrevive a la recreación.</p>
  *
  * <p>{@code SettingsActivity} sigue funcionando igual: en el calendario usa el
  * mismo {@link DateDialog} y la misma fecha inicial guardada.</p>
@@ -69,14 +73,6 @@ public class SettingsPage extends BasePage {
     private static final String BACKUP_NAME_PREFIX = "albion_trading_backup_";
     private static final String BACKUP_NAME_SUFFIX = ".json";
 
-    /** Códigos propios del fragmento (no chocan con los de la Activity). */
-    private static final int REQUEST_EXPORT = 3001;
-    private static final int REQUEST_IMPORT = 3002;
-
-    /** Claves del estado SAF que debe sobrevivir a una recreación. */
-    private static final String STATE_AWAITING_RESULT = "settings_awaiting_result";
-    private static final String STATE_PENDING_EXPORT = "settings_pending_export_uri";
-    private static final String STATE_PENDING_IMPORT = "settings_pending_import_uri";
 
     private final SimpleDateFormat dateFormat =
             new SimpleDateFormat(DATE_PATTERN, Locale.getDefault());
@@ -101,9 +97,6 @@ public class SettingsPage extends BasePage {
     /** Último archivo importado o exportado. Solo en memoria. */
     private String lastBackupName;
 
-    /** Documentos SAF elegidos por el usuario, a la espera de leerse/escribirse. */
-    private Uri pendingExportUri;
-    private Uri pendingImportUri;
 
     /** Impide lanzar dos copias de seguridad a la vez. */
     private boolean backupBusy;
@@ -121,11 +114,9 @@ public class SettingsPage extends BasePage {
      */
     private AlertDialog visibleDialog;
 
-    /**
-     * Código cuyo resultado se espera; descarta entregas duplicadas si el host
-     * y el FragmentManager avisaran dos veces.
-     */
-    private int awaitingResult = -1;
+    /** Selectores del sistema con la API moderna de resultados (SAF). */
+    private ActivityResultLauncher<String> exportLauncher;
+    private ActivityResultLauncher<String[]> importLauncher;
 
     // ------------------------------------------------------------------
     // Ciclo de vida
@@ -134,6 +125,28 @@ public class SettingsPage extends BasePage {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // API moderna de resultados: el resultado lo entrega el FragmentManager
+        // (sobrevive a la recreación) y ya no hay que reenviarlo desde el host.
+        exportLauncher = registerForActivityResult(
+                new ActivityResultContracts.CreateDocument(BACKUP_TYPE),
+                new ActivityResultCallback<Uri>() {
+                    @Override
+                    public void onActivityResult(Uri uri) {
+                        if (uri != null) {
+                            writeBackup(uri);
+                        }
+                    }
+                });
+        importLauncher = registerForActivityResult(
+                new ActivityResultContracts.OpenDocument(),
+                new ActivityResultCallback<Uri>() {
+                    @Override
+                    public void onActivityResult(Uri uri) {
+                        if (uri != null) {
+                            askImportConfirmation(uri);
+                        }
+                    }
+                });
         final Activity activity = getActivity();
         if (activity == null) {
             return;
@@ -425,9 +438,6 @@ public class SettingsPage extends BasePage {
 
         bindBackupName();
         bindLanguage();
-        // Si la Activity se recreó con el selector SAF abierto (o con una copia
-        // a medias), se retoma el estado y se reanuda la operación pendiente.
-        restorePendingResult(savedInstanceState);
         return root;
     }
 
@@ -738,46 +748,6 @@ public class SettingsPage extends BasePage {
     }
 
     @Override
-    public void onSaveInstanceState(Bundle outState) {
-        super.onSaveInstanceState(outState);
-        // La espera del selector SAF vive solo en campos: si la Activity se
-        // recrea con el selector abierto, el resultado se perdería.
-        outState.putInt(STATE_AWAITING_RESULT, awaitingResult);
-        if (pendingExportUri != null) {
-            outState.putString(STATE_PENDING_EXPORT, pendingExportUri.toString());
-        }
-        if (pendingImportUri != null) {
-            outState.putString(STATE_PENDING_IMPORT, pendingImportUri.toString());
-        }
-    }
-
-    /**
-     * Recupera el estado SAF guardado y reanuda la copia o la restauración.
-     *
-     * <p>Si solo se guardó el código pendiente (el selector seguía abierto),
-     * basta con restaurarlo: {@link #handleActivityResult} aceptará la entrega
-     * que llegue después. Si ya había un Uri pendiente, se relanza la
-     * operación correspondiente.</p>
-     */
-    private void restorePendingResult(Bundle state) {
-        if (state == null) {
-            return;
-        }
-        awaitingResult = state.getInt(STATE_AWAITING_RESULT, -1);
-        String exportUri = state.getString(STATE_PENDING_EXPORT);
-        String importUri = state.getString(STATE_PENDING_IMPORT);
-        if (exportUri != null) {
-            pendingExportUri = Uri.parse(exportUri);
-            awaitingResult = -1;
-            writeBackup();
-        } else if (importUri != null) {
-            pendingImportUri = Uri.parse(importUri);
-            awaitingResult = -1;
-            askImportConfirmation();
-        }
-    }
-
-    @Override
     public void onDestroyView() {
         // Los diálogos de la página (avisos, changelog, reset) pudieron quedar
         // abiertos al salir: se cierran antes de soltar la vista para que no
@@ -822,36 +792,6 @@ public class SettingsPage extends BasePage {
         }
         settings = null;
         super.onDestroy();
-    }
-
-    // -------------------------------------------------------- resultados SAF
-
-    /**
-     * Entrega el resultado de un SAF lanzado con
-     * {@code getActivity().startActivityForResult(...)}. La llama el host
-     * ({@link PagerActivity#onActivityResult}).
-     * Es idempotente: una segunda entrega del mismo código se descarta gracias a
-     * {@link #awaitingResult}.
-     */
-    public void handleActivityResult(int requestCode, int resultCode, Intent data) {
-        if (requestCode != awaitingResult) {
-            return;
-        }
-        awaitingResult = -1;
-        if (resultCode != Activity.RESULT_OK || data == null) {
-            return;
-        }
-        final Uri uri = data.getData();
-        if (uri == null) {
-            return;
-        }
-        if (requestCode == REQUEST_EXPORT) {
-            pendingExportUri = uri;
-            writeBackup();
-        } else if (requestCode == REQUEST_IMPORT) {
-            pendingImportUri = uri;
-            askImportConfirmation();
-        }
     }
 
     // ---------------------------------------------------------------- carga
@@ -1065,21 +1005,14 @@ public class SettingsPage extends BasePage {
     /** ACTION_CREATE_DOCUMENT: el usuario elige dónde guardar el JSON. */
     private void startExport() {
         final Activity activity = getActivity();
-        if (activity == null || backupBusy) {
+        if (activity == null || backupBusy || exportLauncher == null) {
             return;
         }
-        final Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType(BACKUP_TYPE);
-        intent.putExtra(Intent.EXTRA_TITLE, suggestedFileName());
-        awaitingResult = REQUEST_EXPORT;
         try {
-            activity.startActivityForResult(intent, REQUEST_EXPORT);
+            exportLauncher.launch(suggestedFileName());
         } catch (ActivityNotFoundException error) {
-            awaitingResult = -1;
             Ui.toast(activity, R.string.settings_backup_no_app);
         } catch (RuntimeException error) {
-            awaitingResult = -1;
             showStorageError();
         }
     }
@@ -1087,20 +1020,14 @@ public class SettingsPage extends BasePage {
     /** ACTION_OPEN_DOCUMENT: el usuario elige el JSON que quiere recuperar. */
     private void startImport() {
         final Activity activity = getActivity();
-        if (activity == null || backupBusy) {
+        if (activity == null || backupBusy || importLauncher == null) {
             return;
         }
-        final Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType(BACKUP_TYPE);
-        awaitingResult = REQUEST_IMPORT;
         try {
-            activity.startActivityForResult(intent, REQUEST_IMPORT);
+            importLauncher.launch(new String[]{BACKUP_TYPE});
         } catch (ActivityNotFoundException error) {
-            awaitingResult = -1;
             Ui.toast(activity, R.string.settings_backup_no_app);
         } catch (RuntimeException error) {
-            awaitingResult = -1;
             showStorageError();
         }
     }
@@ -1213,8 +1140,7 @@ public class SettingsPage extends BasePage {
     }
 
     /** La importación reemplaza los datos actuales: se confirma antes de leer. */
-    private void askImportConfirmation() {
-        final Uri uri = pendingImportUri;
+    private void askImportConfirmation(final Uri uri) {
         final Activity activity = getActivity();
         if (uri == null || activity == null || !alive()) {
             return;
@@ -1225,32 +1151,26 @@ public class SettingsPage extends BasePage {
         builder.setOnCancelListener(new DialogInterface.OnCancelListener() {
             @Override
             public void onCancel(DialogInterface dialog) {
-                // Cerrar con Atrás o tocando fuera también consume el Uri.
-                pendingImportUri = null;
+                // Sin diálogo no se importa nada: el Uri ya no se guarda aparte.
             }
         });
         builder.setNegativeButton(R.string.cancel, new DialogInterface.OnClickListener() {
             @Override
             public void onClick(DialogInterface dialog, int which) {
-                // Cancelar consume el Uri pendiente: no se reabre al rotar.
-                pendingImportUri = null;
+                // Cancelar no importa ni retiene nada.
             }
         });
         builder.setPositiveButton(R.string.settings_backup_import_positive,
                 new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
-                        pendingImportUri = null;
                         readBackupAndImport(uri);
                     }
                 });
         visibleDialog = builder.show();
     }
 
-    private void writeBackup() {
-        final Uri uri = pendingExportUri;
-        // Se consume aquí: si la vista se recrea después, no se repite la copia.
-        pendingExportUri = null;
+    private void writeBackup(final Uri uri) {
         final Activity activity = getActivity();
         final Repository repo = repository;
         if (uri == null || activity == null || repo == null || backupBusy) {

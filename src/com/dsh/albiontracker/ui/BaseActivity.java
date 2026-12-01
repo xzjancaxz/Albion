@@ -5,7 +5,13 @@ import android.os.Bundle;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 
+import androidx.core.graphics.Insets;
+import androidx.core.view.OnApplyWindowInsetsListener;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.FragmentActivity;
 
 /**
@@ -47,12 +53,85 @@ public class BaseActivity extends FragmentActivity {
     protected GestureDetector swipeDetector;
     private SwipeListener swipeListener;
 
+    /** La ventana ya se pasó a borde a borde. */
+    private boolean edgeToEdge;
+
+    /** Relleno original de la vista raíz, antes de sumarle los insets. */
+    private int edgeLeft;
+    private int edgeTop;
+    private int edgeRight;
+    private int edgeBottom;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         swipeDetector = new GestureDetector(this, new SwipeGesture());
         // El gesto es solo un fling: mantener pulsado sigue siendo de las vistas.
         swipeDetector.setIsLongpressEnabled(false);
+    }
+
+    // ------------------------------------------------------------------
+    // Borde a borde (Android 15+ lo impone con targetSdk 35+)
+    // ------------------------------------------------------------------
+
+    /*
+     * Desde Android 15, una app con targetSdk 35 o superior dibuja detrás de
+     * las barras del sistema y ya no puede desactivarlo. Antes la app dependía
+     * de que la ventana recortara las barras; ahora el relleno se calcula con
+     * los insets reales sobre la vista raíz, cuyo fondo sigue llenando toda la
+     * ventana. Se aplica siempre (también en Android 14), así el mismo código
+     * es el que se prueba en el móvil y el que correrá en Android 15/16.
+     */
+    @Override
+    public void setContentView(int layoutResID) {
+        super.setContentView(layoutResID);
+        installEdgeToEdge();
+    }
+
+    @Override
+    public void setContentView(View view) {
+        super.setContentView(view);
+        installEdgeToEdge();
+    }
+
+    @Override
+    public void setContentView(View view, ViewGroup.LayoutParams params) {
+        super.setContentView(view, params);
+        installEdgeToEdge();
+    }
+
+    private void installEdgeToEdge() {
+        if (edgeToEdge) {
+            return;
+        }
+        ViewGroup content = (ViewGroup) findViewById(android.R.id.content);
+        if (content == null || content.getChildCount() == 0) {
+            return;
+        }
+        final View root = content.getChildAt(0);
+        if (root == null) {
+            return;
+        }
+        edgeToEdge = true;
+        edgeLeft = root.getPaddingLeft();
+        edgeTop = root.getPaddingTop();
+        edgeRight = root.getPaddingRight();
+        edgeBottom = root.getPaddingBottom();
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        ViewCompat.setOnApplyWindowInsetsListener(root, new OnApplyWindowInsetsListener() {
+            @Override
+            public WindowInsetsCompat onApplyWindowInsets(View view, WindowInsetsCompat insets) {
+                Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+                Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
+                // Con el teclado abierto manda el inset del IME (es mayor que
+                // la barra de navegación); nunca se suman los dos.
+                int bottom = Math.max(bars.bottom, ime.bottom);
+                view.setPadding(edgeLeft + bars.left, edgeTop + bars.top,
+                        edgeRight + bars.right, edgeBottom + bottom);
+                return insets;
+            }
+        });
+        ViewCompat.requestApplyInsets(root);
     }
 
     @Override

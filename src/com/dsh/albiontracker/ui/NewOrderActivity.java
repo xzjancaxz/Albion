@@ -10,6 +10,10 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResult;
+import androidx.activity.result.ActivityResultCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 
 import com.dsh.albiontracker.R;
 import com.dsh.albiontracker.data.Item;
@@ -28,8 +32,8 @@ import com.dsh.albiontracker.data.Tax;
  */
 public class NewOrderActivity extends BaseActivity {
 
-    /** Código de petición del selector de objetos. */
-    private static final int REQUEST_PICK_CATALOG = 2002;
+    /** Selector de objetos con la API moderna de resultados. */
+    private ActivityResultLauncher<Intent> pickCatalogLauncher;
 
     /** Paso aplicado por los botones - / +. */
     private static final long[] STEP_VALUES = new long[] {
@@ -99,6 +103,34 @@ public class NewOrderActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        pickCatalogLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(),
+                new ActivityResultCallback<ActivityResult>() {
+                    @Override
+                    public void onActivityResult(ActivityResult result) {
+                        // La ruta que se haya quedado en el selector es la de
+                        // esta pantalla, incluso si el usuario cancela.
+                        ownRoute = TradeFormSupport.ownRoute();
+                        ownFilters = TradeFormSupport.ownFilters();
+                        if (result == null
+                                || result.getResultCode() != RESULT_OK) {
+                            return;
+                        }
+                        Intent data = result.getData();
+                        if (data == null) {
+                            return;
+                        }
+                        String id = data.getStringExtra(CatalogActivity.EXTRA_ITEM_ID);
+                        if (id == null || id.length() == 0) {
+                            return;
+                        }
+                        String name = data.getStringExtra(CatalogActivity.EXTRA_ITEM_NAME);
+                        int pickedQuality = Math.max(1, Math.min(5,
+                                data.getIntExtra(CatalogActivity.EXTRA_ITEM_QUALITY, 0)));
+                        qualityIndex = pickedQuality - 1;
+                        applySelection(id, name);
+                    }
+                });
         // Retroceso: primero decide el shell; si no lo consume, este callback
         // se desactiva y el despachador continúa su curso normal (finish o la
         // pantalla que haya debajo).
@@ -342,30 +374,9 @@ public class NewOrderActivity extends BaseActivity {
         super.onDestroy();
     }
 
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        // La ruta que se haya quedado en el selector es la de esta pantalla.
-        ownRoute = TradeFormSupport.ownRoute();
-        ownFilters = TradeFormSupport.ownFilters();
-        if (requestCode != REQUEST_PICK_CATALOG
-                || resultCode != RESULT_OK || data == null) {
-            return;
-        }
-        String id = data.getStringExtra(CatalogActivity.EXTRA_ITEM_ID);
-        if (id == null || id.length() == 0) {
-            return;
-        }
-        String name = data.getStringExtra(CatalogActivity.EXTRA_ITEM_NAME);
-        int pickedQuality = Math.max(1, Math.min(5,
-                data.getIntExtra(CatalogActivity.EXTRA_ITEM_QUALITY, 0)));
-        qualityIndex = pickedQuality - 1;
-        applySelection(id, name);
-    }
-
     /** Abre el selector de objetos esperando el resultado. */
     private void openPicker() {
-        TradeFormSupport.openItemPicker(this, REQUEST_PICK_CATALOG,
+        TradeFormSupport.openItemPicker(this, pickCatalogLauncher,
                 R.string.new_order_pick_failed, ownRoute, ownFilters);
     }
 

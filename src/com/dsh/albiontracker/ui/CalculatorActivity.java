@@ -10,6 +10,10 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResult;
+import androidx.activity.result.ActivityResultCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 
 import com.dsh.albiontracker.R;
 import com.dsh.albiontracker.ui.ClientUi;
@@ -40,7 +44,8 @@ import java.util.Locale;
 public class CalculatorActivity extends BaseActivity {
 
     /** Código de petición del selector de objetos. */
-    private static final int REQUEST_PICK_ITEM = 4001;
+    /** Selector de objetos con la API moderna de resultados. */
+    private ActivityResultLauncher<Intent> pickItemLauncher;
 
     /** Resolución del icono de la tarjeta (56dp a doble densidad). */
     private static final int ICON_PX = 112;
@@ -156,6 +161,33 @@ public class CalculatorActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        pickItemLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(),
+                new ActivityResultCallback<ActivityResult>() {
+                    @Override
+                    public void onActivityResult(ActivityResult result) {
+                        // La ruta que se haya quedado en el selector es la de
+                        // esta pantalla, incluso si el usuario cancela.
+                        ownRoute = TradeFormSupport.ownRoute();
+                        ownFilters = TradeFormSupport.ownFilters();
+                        if (result == null
+                                || result.getResultCode() != RESULT_OK) {
+                            return;
+                        }
+                        Intent data = result.getData();
+                        if (data == null) {
+                            return;
+                        }
+                        String id = data.getStringExtra(CatalogActivity.EXTRA_ITEM_ID);
+                        if (id == null || id.length() == 0) {
+                            return;
+                        }
+                        String name = data.getStringExtra(CatalogActivity.EXTRA_ITEM_NAME);
+                        itemQuality = Math.max(1, Math.min(5,
+                                data.getIntExtra(CatalogActivity.EXTRA_ITEM_QUALITY, 1)));
+                        applySelection(id, name);
+                    }
+                });
         // Retroceso: primero decide el shell; si no lo consume, este callback
         // se desactiva y el despachador continúa su curso normal (finish o la
         // pantalla que haya debajo).
@@ -298,25 +330,6 @@ public class CalculatorActivity extends BaseActivity {
             SelectionState.setFilters(filterSnapshot[0], filterSnapshot[1],
                     filterSnapshot[2]);
         }
-    }
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        // La ruta que se haya quedado en el selector es la de esta pantalla.
-        ownRoute = TradeFormSupport.ownRoute();
-        ownFilters = TradeFormSupport.ownFilters();
-        if (requestCode != REQUEST_PICK_ITEM || resultCode != RESULT_OK || data == null) {
-            return;
-        }
-        String id = data.getStringExtra(CatalogActivity.EXTRA_ITEM_ID);
-        if (id == null || id.length() == 0) {
-            return;
-        }
-        String name = data.getStringExtra(CatalogActivity.EXTRA_ITEM_NAME);
-        itemQuality = Math.max(1, Math.min(5,
-                data.getIntExtra(CatalogActivity.EXTRA_ITEM_QUALITY, 1)));
-        applySelection(id, name);
     }
 
     // ------------------------------------------------------------------
@@ -632,7 +645,7 @@ public class CalculatorActivity extends BaseActivity {
 
     /** Abre el selector de objetos esperando el resultado. */
     private void openPicker() {
-        TradeFormSupport.openItemPicker(this, REQUEST_PICK_ITEM,
+        TradeFormSupport.openItemPicker(this, pickItemLauncher,
                 R.string.calc_err_item_open, ownRoute, ownFilters);
     }
 

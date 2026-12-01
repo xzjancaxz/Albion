@@ -3,6 +3,8 @@ package com.dsh.albiontracker.ui;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import androidx.activity.result.ActivityResultLauncher;
+
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.widget.EditText;
@@ -59,15 +61,15 @@ public final class TradeFormSupport {
      * pantalla. Si el catálogo no está disponible se avisa con el texto propio
      * de la pantalla ({@code errorRes}), sin inventar uno común.</p>
      *
-     * @param activity    pantalla que abre el selector y recibe el resultado
-     * @param requestCode código con el que se espera el resultado
+     * @param activity    pantalla dueña del lanzador y de los avisos
+     * @param launcher    lanzador de la API moderna de resultados de la pantalla
      * @param errorRes    aviso si el catálogo no se puede abrir
      * @param ownRoute    ruta propia (puede ser {@code null})
      * @param ownFilters  filtros propios de la pantalla
      */
-    public static void openItemPicker(Activity activity, int requestCode, int errorRes,
-                                      String[] ownRoute, int[] ownFilters) {
-        if (activity == null) {
+    public static void openItemPicker(Activity activity, ActivityResultLauncher<Intent> launcher,
+                                      int errorRes, String[] ownRoute, int[] ownFilters) {
+        if (activity == null || launcher == null) {
             return;
         }
         if (ownRoute == null) {
@@ -79,7 +81,7 @@ public final class TradeFormSupport {
         try {
             Intent intent = new Intent(activity, CatalogActivity.class);
             intent.putExtra(CatalogActivity.EXTRA_PICK, true);
-            activity.startActivityForResult(intent, requestCode);
+            launcher.launch(intent);
         } catch (ActivityNotFoundException e) {
             Ui.toast(activity, errorRes);
         }

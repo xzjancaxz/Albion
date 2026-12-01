@@ -53,24 +53,36 @@ public final class CaptureControl {
      * Pide a PCAPdroid que empiece a capturar solo el tráfico de Albion.
      * Devuelve false si el intent no se pudo entregar.
      */
-    /** Arranca desde una Activity para que PCAPdroid vea el paquete llamador. */
-    public static void startForResult(android.app.Activity activity, int requestCode) {
+    /**
+     * Arranca desde una Activity para que PCAPdroid vea al llamador.
+     *
+     * <p>No se espera resultado: la app no usa ninguno y un
+     * la variante que esperaba un resultado solo añadía un callback heredado. PCAPdroid
+     * sigue recibiendo el mismo intent de control desde la Activity.</p>
+     */
+    public static void startFromActivity(android.app.Activity activity) {
+        if (activity == null) {
+            return;
+        }
         try {
-            activity.startActivityForResult(buildIntent(activity, "start"), requestCode);
+            activity.startActivity(buildIntent(activity, "start"));
             com.dsh.albiontracker.AppLog.log("Capture",
-                    "start (forResult) enviado a CaptureCtrl");
+                    "start enviado a CaptureCtrl");
         } catch (RuntimeException error) {
-            com.dsh.albiontracker.AppLog.log("Capture", "start forResult falló: " + error);
+            com.dsh.albiontracker.AppLog.log("Capture", "start falló: " + error);
         }
     }
 
     /** Detiene desde una Activity para que PCAPdroid reconozca al llamador. */
-    public static void stopForResult(android.app.Activity activity, int requestCode) {
+    public static void stopFromActivity(android.app.Activity activity) {
+        if (activity == null) {
+            return;
+        }
         try {
-            activity.startActivityForResult(buildIntent(activity, "stop"), requestCode);
-            com.dsh.albiontracker.AppLog.log("Capture", "stop (forResult) enviado");
+            activity.startActivity(buildIntent(activity, "stop"));
+            com.dsh.albiontracker.AppLog.log("Capture", "stop enviado");
         } catch (RuntimeException error) {
-            com.dsh.albiontracker.AppLog.log("Capture", "stop forResult falló: " + error);
+            com.dsh.albiontracker.AppLog.log("Capture", "stop falló: " + error);
         }
     }
 
