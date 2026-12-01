@@ -423,37 +423,9 @@ public final class PagerActivity extends BaseActivity {
 
     /** Cablea la barra inferior: cada pestaña salta a su página. */
     private void wireBottomNav() {
-        // La ventana llega hasta el borde: sin este relleno la barra queda
-        // debajo del área de gestos del sistema y sus pestañas no se pueden
-        // pulsar con comodidad.
-        final View bar = findViewById(R.id.bottom_nav);
-        if (bar != null) {
-            // El relleno se calcula cuando la ventana ya tiene insets.
-            bar.post(new Runnable() {
-                @Override
-                public void run() {
-                    int inset = 0;
-                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
-                        android.view.WindowInsets windowInsets =
-                                getWindow().getDecorView().getRootWindowInsets();
-                        if (windowInsets != null) {
-                            inset = androidx.core.view.WindowInsetsCompat
-                                    .toWindowInsetsCompat(windowInsets)
-                                    .getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars())
-                                    .bottom;
-                        }
-                    }
-                    if (inset <= 0) {
-                        int res = getResources().getIdentifier(
-                                "navigation_bar_height", "dimen", "android");
-                        inset = res > 0 ? getResources().getDimensionPixelSize(res) : 0;
-                    }
-                    if (inset > 0) {
-                        bar.setPadding(0, 0, 0, inset);
-                    }
-                }
-            });
-        }
+        // El hueco de la barra de gestos lo pone BaseActivity (borde a borde):
+        // antes se sumaba aquí un relleno extra y con targetSdk 36 quedaba
+        // duplicado.
         for (int i = 0; i < NAV_IDS.length; i++) {
             final int page = NAV_PAGES[i];
             final View item = findViewById(NAV_IDS[i]);
@@ -644,21 +616,6 @@ public final class PagerActivity extends BaseActivity {
         super.onSaveInstanceState(outState);
         if (pager != null) {
             outState.putInt(STATE_PAGE, pager.getCurrentItem());
-        }
-    }
-
-    /**
-     * Ajustes lanza el selector de archivos del sistema desde la Activity
-     * ({@code getActivity().startActivityForResult(...)}); el resultado se le
-     * devuelve aquí al fragmento para que lo trate él.
-     */
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        final Fragment fragment =
-                getSupportFragmentManager().findFragmentByTag(TAG_PREFIX + PAGE_SETTINGS);
-        if (fragment instanceof SettingsPage) {
-            ((SettingsPage) fragment).handleActivityResult(requestCode, resultCode, data);
         }
     }
 

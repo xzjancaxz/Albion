@@ -44,6 +44,7 @@ public final class TestMain {
             I18nTest.run();
             ChangelogTest.run();
             ManifestTest.run();
+            ModernizationTest.run();
             UpdateCheckerTest.run();
             ArchitectureTest.run();
         } catch (Exception failure) {

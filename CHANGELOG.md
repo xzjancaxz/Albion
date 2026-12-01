@@ -5,6 +5,24 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), v
 > **Historial reiniciado en 9.0.0.** La serie 9 empieza aquí y no conserva el historial
 > anterior. Las entradas se cuentan desde la versión siguiente a la 9.0.0.
 
+## [9.2.0] - 2026-12-01
+
+Modernización completa: la app compila y apunta a Android 16 y usa la API de resultados actual.
+
+### Cambiado
+- `compileSdk` y `targetSdk` 36 (Android 16), build-tools 36.0.0. `minSdk` sigue en 26.
+- AndroidX actualizada: core 1.18.0, activity 1.13.0, fragment 1.9.1, recyclerview 1.4.0, con las
+  dependencias transitivas al día en `libs/` (una sola versión de cada jar).
+- Copias de seguridad (exportar/importar JSON) y selector de objetos de Nueva orden y Calculadora
+  pasan a **Activity Result API**; se retiran `startActivityForResult`/`onActivityResult`.
+- Predictive back activado (`enableOnBackInvokedCallback`) sobre el `OnBackPressedDispatcher`.
+- Dibujo **borde a borde** explícito (Android 15/16 lo imponen con targetSdk 35+): los insets de
+  barras y del teclado se aplican como relleno de la vista raíz; barras transparentes.
+
+### Notas
+- El control de PCAPdroid ya no espera resultado: lanza el mismo intent desde la Activity.
+- Batería: 764 comprobaciones automáticas (antes 747).
+
 ## [9.1.1] - 2026-11-30
 
 ### Corregido

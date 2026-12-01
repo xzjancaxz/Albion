@@ -28,7 +28,8 @@ final class ManifestTest {
 
     /** Valores con los que se compila la app (app/build.gradle). */
     private static final int MIN_SDK = 26;
-    private static final int TARGET_SDK = 34;
+    /** Modernización 2026: Android 16 (API 36), el nivel exigido por Play. */
+    private static final int TARGET_SDK = 36;
 
     private static final String[] REQUIRED_PERMISSIONS = {
             "android.permission.INTERNET",
