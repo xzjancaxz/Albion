@@ -5,6 +5,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), v
 > **Historial reiniciado en 9.0.0.** La serie 9 empieza aquí y no conserva el historial
 > anterior. Las entradas se cuentan desde la versión siguiente a la 9.0.0.
 
+## [9.2.1] - 2026-12-01
+
+### Corregido
+- El CI instala `platforms;android-36` y `build-tools;36.0.0` (antes solo la 34, y la
+  compilación contra API 36 fallaba al publicar). `sign_apk.sh` y la verificación de `gradle.sh`
+  resuelven el `apksigner` más nuevo instalado.
+- Un comentario javadoc duplicado en la Calculadora rompía la puerta de 0 avisos con el JDK 17
+  del CI (no con el JDK 21 del dispositivo).
+
+Sin cambios funcionales respecto a 9.2.0.
+
 ## [9.2.0] - 2026-12-01
 
 Modernización completa: la app compila y apunta a Android 16 y usa la API de resultados actual.

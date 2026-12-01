@@ -7,7 +7,7 @@
 #
 # Requisitos que ya deja preparados este script:
 #   $HOME/android-sdk/platforms/android-34/android.jar
-#   $HOME/android-sdk/build-tools/34.0.0/{aapt,aapt2,d8,zipalign,apksigner}
+#   $HOME/android-sdk/build-tools/36.0.0/{aapt,aapt2,d8,zipalign,apksigner}
 #   $HOME/android-sdk/cacerts.p12  (el JDK del dispositivo viene SIN almacén de
 #   certificados: sin él, Gradle no puede descargar nada por HTTPS)
 set -euo pipefail
@@ -91,5 +91,6 @@ cp "$OUT" "$DEST"
 bash "$ROOT/sign_apk.sh" "$DEST"
 
 echo "[gradle] APK: $DEST ($(wc -c < "$DEST") bytes)"
-"$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs "$DEST" 2>/dev/null \
+APKSIGNER_VERIFY="$(ls -1d "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)"
+"$APKSIGNER_VERIFY" verify --print-certs "$DEST" 2>/dev/null \
   | grep -m1 "certificate SHA-256" || true

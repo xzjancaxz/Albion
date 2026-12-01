@@ -43,7 +43,6 @@ import java.util.Locale;
  */
 public class CalculatorActivity extends BaseActivity {
 
-    /** Código de petición del selector de objetos. */
     /** Selector de objetos con la API moderna de resultados. */
     private ActivityResultLauncher<Intent> pickItemLauncher;
 

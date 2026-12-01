@@ -53,6 +53,11 @@ final class ModernizationTest {
             Check.ok(gradle.contains("androidx.recyclerview:recyclerview:1.4.0"),
                     "recyclerview 1.4.0");
 
+            String workflow = Fs.read(".github/workflows/release.yml");
+            Check.ok(workflow.contains("platforms;android-36")
+                            && workflow.contains("build-tools;36.0.0"),
+                    "el CI instala la plataforma y las build-tools 36");
+
             String manifest = Fs.read(MANIFEST);
             Check.ok(manifest.contains("android:enableOnBackInvokedCallback=\"true\""),
                     "predictive back activado en el manifiesto");
