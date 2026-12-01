@@ -31,6 +31,7 @@ public final class TestMain {
             ShopOrderTest.run();
             ItemIndexTest.run();
             TypographyTest.run();
+            TreePickerLayoutTest.run();
             QualityTest.run();
             TaxTest.run();
             SettingsDayTest.run();

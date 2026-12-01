@@ -131,6 +131,17 @@ public final class TreePicker {
     private int treeToken;
     private int lineToken;
 
+    /**
+     * Colocación del panel respecto al ancla, para recalcular el alto cuando
+     * llegan los datos. Al abrir se mide con la lista vacía (carga en curso):
+     * sin este recálculo el panel se quedaba con el alto de la sola cabecera y
+     * las opciones no se veían nunca.
+     */
+    private boolean dropUp;
+    private int anchorY;
+    private int anchorHeight;
+    private int menuGap;
+
     private TreePicker(Activity activity, Repository repository, OnPick callback) {
         this.activity = activity;
         this.repository = repository;
@@ -262,6 +273,12 @@ public final class TreePicker {
         lp.leftMargin = x;
         lp.topMargin = dropUp ? Math.max(gap, y - height - gap)
                 : y + anchor.getHeight() + gap;
+        // Se guarda la colocación: cuando lleguen las opciones hay que
+        // recalcular el alto del panel (ver remeasure()).
+        picker.dropUp = dropUp;
+        picker.anchorY = y;
+        picker.anchorHeight = anchor.getHeight();
+        picker.menuGap = gap;
         overlay.addView(picker.content, lp);
 
         // Ninguna capa anterior sobrevive: antes se apilaban dos árboles y el
@@ -653,6 +670,60 @@ public final class TreePicker {
         // La lista no se oculta al cambiar de nivel: se sustituye su contenido
         // cuando llega, así no parpadea en cada paso.
         listView.setVisibility(View.VISIBLE);
+        requestRemeasure();
+    }
+
+    /**
+     * Recalcula el alto del panel con el contenido actual.
+     *
+     * <p>El panel se mide al abrir, cuando la lectura del árbol aún está en
+     * curso y la lista está vacía: se quedaba con el alto de la cabecera y las
+     * categorías no aparecían nunca aunque la consulta respondiera bien. Tras
+     * cada pintado se vuelve a medir, respetando el tope de 380dp y la
+     * colocación (hacia arriba o hacia abajo) respecto al campo.</p>
+     */
+    private void requestRemeasure() {
+        final View panel = content;
+        if (panel == null) {
+            return;
+        }
+        panel.post(new Runnable() {
+            @Override
+            public void run() {
+                remeasure();
+            }
+        });
+    }
+
+    private void remeasure() {
+        final View panel = content;
+        final android.widget.FrameLayout host = overlay;
+        if (panel == null || host == null) {
+            return;
+        }
+        android.view.ViewGroup.LayoutParams params = panel.getLayoutParams();
+        if (!(params instanceof android.widget.FrameLayout.LayoutParams)) {
+            return;
+        }
+        final android.widget.FrameLayout.LayoutParams layout =
+                (android.widget.FrameLayout.LayoutParams) params;
+        int width = layout.width > 0 ? layout.width : panel.getWidth();
+        if (width <= 0) {
+            return;
+        }
+        int maxHeight = dp(activity, 380);
+        panel.measure(
+                View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(maxHeight, View.MeasureSpec.AT_MOST));
+        int height = Math.min(panel.getMeasuredHeight(), maxHeight);
+        if (height <= 0) {
+            return;
+        }
+        layout.height = height;
+        if (dropUp) {
+            layout.topMargin = Math.max(menuGap, anchorY - height - menuGap);
+        }
+        panel.setLayoutParams(layout);
     }
 
     private void updateTitle() {
@@ -728,6 +799,7 @@ public final class TreePicker {
                 statusView.setText(R.string.err_storage);
                 statusView.setVisibility(View.VISIBLE);
                 listView.setVisibility(View.GONE);
+                requestRemeasure();
                 Ui.toast(activity, R.string.err_storage);
             }
         });
