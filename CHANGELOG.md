@@ -26,7 +26,7 @@ Migración a Material 3 oficial y diseño adaptativo.
 ### Notas
 - Verificado en móvil y con pantalla simulada de tablet (2400x3200): dos columnas y dos
   paneles funcionan; el tamaño de pantalla se restauró con `wm size reset`.
-- 779 comprobaciones automáticas.
+- 781 comprobaciones automáticas.
 
 ## [9.2.1] - 2026-12-01
 

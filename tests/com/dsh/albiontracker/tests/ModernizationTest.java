@@ -70,6 +70,12 @@ final class ModernizationTest {
             Check.ok(Fs.read("res/layout/activity_settings.xml")
                             .contains("com.google.android.material.materialswitch.MaterialSwitch"),
                     "los switches de Ajustes son MaterialSwitch");
+            Check.ok(Fs.read(SRC + "/ui/pager/MarketItemDialog.java")
+                            .contains("MaterialAlertDialogBuilder"),
+                    "los diálogos de Mercado son Material 3");
+            Check.ok(Fs.read("res/layout/activity_market.xml").contains("mk_filters")
+                            && Fs.read("res/layout/activity_catalog.xml").contains("cat_filters"),
+                    "Mercado y Catálogo exponen paneles adaptativos");
 
             String manifest = Fs.read(MANIFEST);
             Check.ok(manifest.contains("android:enableOnBackInvokedCallback=\"true\""),
