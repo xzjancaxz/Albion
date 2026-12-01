@@ -3,7 +3,11 @@ package com.dsh.albiontracker.ui;
 import com.dsh.albiontracker.AppLog;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
+import androidx.core.view.OnApplyWindowInsetsListener;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import android.app.Application;
 import android.content.DialogInterface;
 import android.content.Intent;
@@ -502,6 +506,7 @@ public final class AppShell {
         bindSelfTest(view);
 
         attach(view, body, PANEL_DRAWER);
+        applyDrawerInsets(view, body);
         if (body != null) {
             body.setTranslationX(-widthOf(body));
             body.animate().translationX(0f).setDuration(ANIM_MS).start();
@@ -512,13 +517,37 @@ public final class AppShell {
      * Autopruebas de la base de datos (Ayuda → Autopruebas). Trabajan sobre un
      * fichero aparte, nunca sobre los datos del usuario, y muestran el informe.
      */
+    /** El cajón ocupa toda la ventana: respeta estado y barra de navegación. */
+    private void applyDrawerInsets(View overlay, final View panel) {
+        if (panel == null) {
+            return;
+        }
+        final int baseLeft = panel.getPaddingLeft();
+        final int baseTop = panel.getPaddingTop();
+        final int baseRight = panel.getPaddingRight();
+        final int baseBottom = panel.getPaddingBottom();
+        ViewCompat.setOnApplyWindowInsetsListener(overlay,
+                new OnApplyWindowInsetsListener() {
+                    @Override
+                    public WindowInsetsCompat onApplyWindowInsets(View view,
+                                                                 WindowInsetsCompat insets) {
+                        androidx.core.graphics.Insets bars = insets.getInsets(
+                                WindowInsetsCompat.Type.systemBars());
+                        panel.setPadding(baseLeft, baseTop + bars.top,
+                                baseRight, baseBottom + bars.bottom);
+                        return insets;
+                    }
+                });
+        ViewCompat.requestApplyInsets(overlay);
+    }
+
     private void bindSelfTest(View root) {
         final View row = root.findViewById(R.id.drawer_help_selftest);
         TextView item = drawerTitle(root, R.id.drawer_help_selftest);
         if (row == null || item == null) {
             return;
         }
-        item.setTextColor(activity.getColor(R.color.text_primary));
+        item.setTextColor(activity.getColor(R.color.m3_on_surface));
         row.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -528,7 +557,7 @@ public final class AppShell {
                         24f * activity.getResources().getDisplayMetrics().density);
                 progressBar.setPadding(progressPadding, progressPadding,
                         progressPadding, progressPadding);
-                final AlertDialog progress = new AlertDialog.Builder(activity)
+                final AlertDialog progress = new MaterialAlertDialogBuilder(activity)
                         .setTitle(R.string.self_test_title)
                         .setMessage(R.string.self_test_running)
                         .setView(progressBar)
@@ -552,7 +581,7 @@ public final class AppShell {
                                     return;
                                 }
                                 try {
-                                    new android.app.AlertDialog.Builder(activity)
+                                    new MaterialAlertDialogBuilder(activity)
                                             .setTitle(R.string.self_test_title)
                                             .setMessage(report)
                                             .setPositiveButton(android.R.string.ok, null)
@@ -581,7 +610,7 @@ public final class AppShell {
         if (row == null || item == null) {
             return;
         }
-        item.setTextColor(activity.getColor(R.color.text_primary));
+        item.setTextColor(activity.getColor(R.color.m3_on_surface));
         row.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -625,7 +654,8 @@ public final class AppShell {
             return;
         }
         boolean active = tab == currentTab;
-        item.setTextColor(activity.getColor(active ? R.color.purple : R.color.text_primary));
+        item.setTextColor(activity.getColor(active
+                ? R.color.m3_on_secondary_container : R.color.m3_on_surface));
         item.setTypeface(null, active ? Typeface.BOLD : Typeface.NORMAL);
         row.setBackgroundResource(active
                 ? R.drawable.bg_drawer_row_selected : R.drawable.bg_drawer_row);
@@ -779,7 +809,7 @@ public final class AppShell {
 
     /** "Borrar todo" pide confirmación antes de vaciar la bandeja guardada. */
     private void confirmClearAll() {
-        new AlertDialog.Builder(activity, R.style.AppDialog)
+        new MaterialAlertDialogBuilder(activity)
                 .setTitle(R.string.shell_notices_clear_title)
                 .setMessage(R.string.shell_notices_clear_message)
                 .setNegativeButton(R.string.cancel, null)
@@ -854,7 +884,7 @@ public final class AppShell {
         TextView close = new TextView(activity);
         close.setText("×");
         close.setTextSize(14f);
-        close.setTextColor(activity.getColor(R.color.text_muted));
+        close.setTextColor(activity.getColor(R.color.m3_on_surface_variant));
         close.setGravity(Gravity.CENTER);
         close.setPadding(dp(10), 0, dp(4), 0);
         close.setContentDescription(activity.getString(R.string.shell_notice_bubble_close));
@@ -1080,7 +1110,7 @@ public final class AppShell {
             TextView remove = new TextView(activity);
             remove.setText("×");
             remove.setTextSize(16f);
-            remove.setTextColor(activity.getColor(R.color.text_muted));
+            remove.setTextColor(activity.getColor(R.color.m3_on_surface_variant));
             remove.setGravity(Gravity.CENTER);
             remove.setClickable(true);
             remove.setFocusable(true);

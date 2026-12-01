@@ -11,6 +11,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import com.dsh.albiontracker.AppLog;
@@ -55,7 +56,7 @@ public final class LogViewerActivity extends BaseActivity {
         content.removeAllViews();
         final TextView view = new TextView(this);
         view.setTextSize(11f);
-        view.setTextColor(getResources().getColor(R.color.text_secondary, null));
+        view.setTextColor(getResources().getColor(R.color.m3_on_surface_variant, null));
         view.setTypeface(android.graphics.Typeface.MONOSPACE);
         view.setTextIsSelectable(true);
         view.setText("…");
@@ -110,13 +111,15 @@ public final class LogViewerActivity extends BaseActivity {
         });
         // Borrar es destructivo: botón con forma de tal y confirmación previa
         // (antes era un enlace rojo suelto que borraba al primer toque).
-        TextView clear = new TextView(this);
+        MaterialButton clear = new MaterialButton(this);
         clear.setText(getString(R.string.log_clear));
         clear.setTextSize(13f);
-        clear.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        clear.setAllCaps(false);
         clear.setGravity(Gravity.CENTER);
-        clear.setTextColor(getResources().getColor(R.color.danger, null));
-        clear.setBackgroundResource(R.drawable.bg_btn_danger);
+        clear.setTextColor(getResources().getColor(R.color.m3_on_error_container, null));
+        clear.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                getResources().getColor(R.color.m3_error_container, null)));
+        clear.setCornerRadius(ClientUi.dp(this, 20));
         int pad = ClientUi.dp(this, 13);
         clear.setPadding(pad, pad, pad, pad);
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(

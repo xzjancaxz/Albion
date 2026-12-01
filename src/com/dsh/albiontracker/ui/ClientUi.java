@@ -103,7 +103,7 @@ public final class ClientUi {
         view.setText(text);
         view.setTextSize(12f);
         view.setTypeface(Typeface.DEFAULT_BOLD);
-        view.setTextColor(activity.getResources().getColor(R.color.text_muted, null));
+        view.setTextColor(activity.getResources().getColor(R.color.m3_on_surface_variant, null));
         view.setLetterSpacing(0.12f);
         view.setAllCaps(true);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(

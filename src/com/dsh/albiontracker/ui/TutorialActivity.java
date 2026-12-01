@@ -60,7 +60,7 @@ public final class TutorialActivity extends BaseActivity {
             number.setText(String.valueOf(i + 1));
             number.setTextSize(14f);
             number.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-            number.setTextColor(getResources().getColor(R.color.black, null));
+            number.setTextColor(getResources().getColor(R.color.m3_on_primary, null));
             number.setGravity(Gravity.CENTER);
             number.setBackgroundResource(R.drawable.bg_btn_primary);
             int size = ClientUi.dp(this, 26);
@@ -69,7 +69,7 @@ public final class TutorialActivity extends BaseActivity {
             title.setText(getString(STEPS[i][0]));
             title.setTextSize(16f);
             title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-            title.setTextColor(getResources().getColor(R.color.text_primary, null));
+            title.setTextColor(getResources().getColor(R.color.m3_on_surface, null));
             LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0,
                     LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
             tlp.leftMargin = ClientUi.dp(this, 10);
