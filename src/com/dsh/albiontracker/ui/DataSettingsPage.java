@@ -267,7 +267,7 @@ public final class DataSettingsPage extends Fragment {
         button.setTextSize(13f);
         button.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         button.setGravity(Gravity.CENTER);
-        button.setTextColor(getResources().getColor(R.color.danger, null));
+        button.setTextColor(getResources().getColor(R.color.m3_on_error_container, null));
         button.setBackgroundResource(R.drawable.bg_btn_danger);
         button.setPadding(0, ClientUi.dp(getActivity(), 12), 0, ClientUi.dp(getActivity(), 12));
         return button;

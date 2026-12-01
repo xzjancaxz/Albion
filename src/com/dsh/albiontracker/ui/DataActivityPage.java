@@ -317,7 +317,7 @@ public final class DataActivityPage extends Fragment {
         clearAll.setText(getString(R.string.dt_activity_clear_all));
         clearAll.setTextSize(12f);
         clearAll.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        clearAll.setTextColor(getResources().getColor(R.color.danger, null));
+        clearAll.setTextColor(getResources().getColor(R.color.m3_on_error_container, null));
         clearAll.setGravity(Gravity.END);
         clearAll.setPadding(0, ClientUi.dp(getActivity(), 2), 0, ClientUi.dp(getActivity(), 6));
         clearAll.setOnClickListener(new View.OnClickListener() {

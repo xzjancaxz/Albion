@@ -7,7 +7,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.Switch;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.materialswitch.MaterialSwitch;
 import android.widget.TextView;
 
 import com.dsh.albiontracker.R;
@@ -207,7 +208,7 @@ public final class ClientUi {
         view.setText(text);
         view.setTextSize(size);
         view.setTypeface(Typeface.DEFAULT_BOLD);
-        view.setTextColor(activity.getResources().getColor(R.color.text_primary, null));
+        view.setTextColor(activity.getResources().getColor(R.color.m3_on_surface, null));
         parent.addView(view);
         return view;
     }
@@ -216,7 +217,7 @@ public final class ClientUi {
         TextView view = new TextView(activity);
         view.setText(text);
         view.setTextSize(13f);
-        view.setTextColor(activity.getResources().getColor(R.color.text_secondary, null));
+        view.setTextColor(activity.getResources().getColor(R.color.m3_on_surface_variant, null));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -250,7 +251,7 @@ public final class ClientUi {
         }
         android.widget.ImageView icon = new android.widget.ImageView(activity);
         icon.setImageResource(iconRes);
-        icon.setColorFilter(activity.getResources().getColor(R.color.text_muted, null));
+        icon.setColorFilter(activity.getResources().getColor(R.color.m3_on_surface_variant, null));
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -262,7 +263,7 @@ public final class ClientUi {
         titleView.setText(title);
         titleView.setTextSize(15f);
         titleView.setTypeface(Typeface.DEFAULT_BOLD);
-        titleView.setTextColor(activity.getResources().getColor(R.color.text_primary, null));
+        titleView.setTextColor(activity.getResources().getColor(R.color.m3_on_surface, null));
         titleView.setGravity(android.view.Gravity.CENTER);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -274,7 +275,7 @@ public final class ClientUi {
             TextView hintView = new TextView(activity);
             hintView.setText(hint);
             hintView.setTextSize(13f);
-            hintView.setTextColor(activity.getResources().getColor(R.color.text_secondary, null));
+            hintView.setTextColor(activity.getResources().getColor(R.color.m3_on_surface_variant, null));
             hintView.setGravity(android.view.Gravity.CENTER);
             LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
@@ -317,12 +318,7 @@ public final class ClientUi {
         titleView.setLayoutParams(new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        Switch control = new Switch(activity);
-        // Pista y bolita propias: las del sistema en Android 14 traen una
-        // bolita mayor que la pista y el interruptor se veía desbordado.
-        control.setTrackResource(R.drawable.switch_track);
-        control.setThumbResource(R.drawable.switch_thumb);
-        control.setSwitchMinWidth(dp(activity, 46));
+        MaterialSwitch control = new MaterialSwitch(activity);
         control.setShowText(false);
         // TalkBack tiene que decir de qué es el interruptor: antes era un
         // control sin nombre ("interruptor, activado").
@@ -358,13 +354,16 @@ public final class ClientUi {
 
     /** Botón grande naranja. */
     static TextView primary(Activity activity, LinearLayout parent, String text) {
-        TextView button = new TextView(activity);
+        MaterialButton button = new MaterialButton(activity);
         button.setText(text);
         button.setTextSize(14f);
         button.setTypeface(Typeface.DEFAULT_BOLD);
         button.setGravity(android.view.Gravity.CENTER);
+        button.setAllCaps(false);
         button.setTextColor(activity.getResources().getColor(R.color.m3_on_primary, null));
-        button.setBackgroundResource(R.drawable.bg_btn_primary);
+        button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                activity.getResources().getColor(R.color.m3_primary, null)));
+        button.setCornerRadius(dp(activity, 24));
         int pad = dp(activity, 12);
         button.setPadding(pad, pad, pad, pad);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(

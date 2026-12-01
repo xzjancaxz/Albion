@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="@color/m3_surface"
     android:orientation="vertical">
 
     <!-- La barra superior la pinta activity_pager (view_appbar); esta página no
@@ -33,7 +33,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="6dp"
-                android:textColor="@color/text_muted"
+                android:textColor="@color/m3_on_surface_variant"
                 android:textSize="11sp" />
 
             
@@ -59,7 +59,7 @@
                 android:paddingLeft="12dp"
                 android:paddingRight="12dp"
                 android:singleLine="true"
-                android:textColor="@color/text_primary"
+                android:textColor="@color/m3_on_surface"
                 android:textSize="13sp" />
         </LinearLayout>
 
@@ -96,7 +96,7 @@
                 android:paddingLeft="12dp"
                 android:paddingRight="12dp"
                 android:singleLine="true"
-                android:textColor="@color/text_primary"
+                android:textColor="@color/m3_on_surface"
                 android:textSize="13sp" />
             </LinearLayout>
 
@@ -128,7 +128,7 @@
                 android:paddingLeft="12dp"
                 android:paddingRight="12dp"
                 android:singleLine="true"
-                android:textColor="@color/text_primary"
+                android:textColor="@color/m3_on_surface"
                 android:textSize="13sp" />
             </LinearLayout>
 
@@ -160,7 +160,7 @@
                 android:paddingLeft="12dp"
                 android:paddingRight="12dp"
                 android:singleLine="true"
-                android:textColor="@color/text_primary"
+                android:textColor="@color/m3_on_surface"
                 android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
@@ -192,7 +192,7 @@
                 android:contentDescription="@string/cat_search_hint"
                 android:drawableLeft="@android:drawable/ic_menu_search"
                 android:drawablePadding="8dp"
-                android:drawableTint="@color/text_muted"
+                android:drawableTint="@color/m3_on_surface_variant"
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:hint="@string/cat_search_hint"
@@ -201,7 +201,7 @@
                 android:paddingLeft="12dp"
                 android:paddingRight="12dp"
                 android:singleLine="true"
-                android:textColor="@color/text_primary"
+                android:textColor="@color/m3_on_surface"
                 android:textSize="13sp" />
 
             <androidx.recyclerview.widget.RecyclerView
@@ -236,7 +236,7 @@
                     android:alpha="0.6"
                     android:contentDescription="@null"
                     android:src="@android:drawable/ic_menu_search"
-                    android:tint="@color/text_muted" />
+                    android:tint="@color/m3_on_surface_variant" />
 
                 <TextView
                     android:id="@+id/catalog_empty_text"
@@ -245,7 +245,7 @@
                     android:layout_marginTop="10dp"
                     android:gravity="center"
                     android:text="@string/cat_loading"
-                    android:textColor="@color/text_primary"
+                    android:textColor="@color/m3_on_surface"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
