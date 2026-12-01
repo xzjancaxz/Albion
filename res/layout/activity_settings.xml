@@ -7,12 +7,8 @@
      superficie redondeada que deja 12dp a los lados y 8dp sobre la barra. --><LinearLayout
  android:layout_width="match_parent"
  android:layout_height="0dp"
- android:layout_marginLeft="@dimen/panel_margin"
- android:layout_marginTop="@dimen/panel_gap"
- android:layout_marginRight="@dimen/panel_margin"
- android:layout_marginBottom="@dimen/panel_gap"
  android:layout_weight="1"
- android:background="@drawable/bg_card"
+ android:background="@color/m3_surface"
  android:clipToOutline="true"
  android:orientation="vertical"><ScrollView
  android:layout_width="match_parent"
@@ -34,8 +30,6 @@
  android:layout_width="match_parent"
  android:layout_height="wrap_content"
  android:text="@string/settings_premium_title" /><com.google.android.material.materialswitch.MaterialSwitch
- android:thumb="@drawable/switch_thumb"
- android:track="@drawable/switch_track"
  android:id="@+id/switch_premium"
  android:layout_width="match_parent"
  android:layout_height="wrap_content"
@@ -49,8 +43,6 @@
  android:layout_height="wrap_content"
  android:layout_marginTop="4dp"
  android:text="@string/settings_premium_hint" /><com.google.android.material.materialswitch.MaterialSwitch
- android:thumb="@drawable/switch_thumb"
- android:track="@drawable/switch_track"
  android:id="@+id/switch_sync"
  android:layout_width="match_parent"
  android:layout_height="wrap_content"
@@ -61,8 +53,6 @@
  android:textSize="13sp" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
- android:thumb="@drawable/switch_thumb"
- android:track="@drawable/switch_track"
             android:id="@+id/switch_auto_sync"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -210,18 +200,15 @@
  android:textAllCaps="false"
  android:textColor="@color/m3_on_error_container"
  android:textSize="13sp"
- android:textStyle="bold" /><TextView
+ android:textStyle="bold" /><com.google.android.material.button.MaterialButton
             android:id="@+id/settings_cache"
+            style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="44dp"
             android:layout_marginTop="8dp"
-            android:background="@drawable/bg_input"
-            android:clickable="true"
-            android:focusable="true"
             android:gravity="center_vertical"
-            android:padding="12dp"
-            android:textColor="@color/text_primary"
+            android:textColor="@color/m3_on_secondary_container"
             android:textSize="13sp" />
 
 </LinearLayout><!-- Servidor --><LinearLayout

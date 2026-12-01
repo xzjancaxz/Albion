@@ -1539,19 +1539,21 @@ public final class WarehousePage extends BasePage {
                     ? R.color.danger : R.color.gain));
             for (int i = 0; i < holder.chips.length; i++) {
                 boolean active = PERIODS[i] == salesPeriod;
+                holder.chips[i].setBackgroundResource(active
+                        ? R.drawable.bg_chip_selected : R.drawable.bg_chip);
                 holder.chips[i].setTextColor(color(active
-                        ? R.color.purple : R.color.text_muted));
-                holder.chips[i].setSelected(active);
+                        ? R.color.m3_on_secondary_container : R.color.m3_on_surface_variant));
             }
             boolean day = salesDayStart > 0L && dayFormat != null;
+            holder.calendar.setBackgroundResource(day
+                    ? R.drawable.bg_chip_selected : R.drawable.bg_chip);
             if (day) {
                 holder.calendar.setText(dayFormat.format(new Date(salesDayStart)));
-                holder.calendar.setTextColor(color(R.color.purple));
+                holder.calendar.setTextColor(color(R.color.m3_on_secondary_container));
             } else {
                 holder.calendar.setText(R.string.wh_period_calendar);
-                holder.calendar.setTextColor(color(R.color.text_muted));
+                holder.calendar.setTextColor(color(R.color.m3_on_surface_variant));
             }
-            holder.calendar.setSelected(day);
                 return;
         }
 

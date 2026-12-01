@@ -1,17 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Ficha del Catálogo: imagen centrada, nombre grande y debajo tier/calidad/tipo.
-    Sin precios: el Catálogo es informativo. La X cierra, arriba a la derecha.
+    Sin precios: el Catálogo es informativo. La X flota arriba a la derecha,
+    fuera del flujo, para no dejar una franja vacía cuando la ficha técnica
+    oculta el título y la imagen.
 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:padding="16dp">
+    android:layout_height="wrap_content">
 
-    <FrameLayout
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
 
         <TextView
             android:id="@+id/cat_dialog_title"
@@ -23,83 +25,87 @@
             android:textSize="20sp"
             android:textStyle="bold" />
 
+        <ImageView
+            android:id="@+id/cat_dialog_image"
+            android:layout_width="230dp"
+            android:layout_height="230dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="14dp"
+            android:contentDescription="@null"
+            android:scaleType="fitCenter" />
+
         <TextView
-            android:id="@+id/cat_dialog_close_x"
-            android:layout_width="48dp"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:layout_gravity="top|end"
-            android:background="@drawable/bg_input"
-            android:contentDescription="@string/close"
-            android:gravity="center"
-            android:text="✕"
-            android:textColor="@color/danger"
-            android:textSize="16sp" />
-    </FrameLayout>
-
-    <ImageView
-        android:id="@+id/cat_dialog_image"
-        android:layout_width="230dp"
-        android:layout_height="230dp"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginTop="14dp"
-        android:contentDescription="@null"
-        android:scaleType="fitCenter" />
-
-    <TextView
-        android:id="@+id/cat_dialog_meta"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:gravity="center"
-        android:textColor="@color/m3_on_surface_variant"
-        android:textSize="13sp" />
-
-    <TextView
-        android:id="@+id/cat_dialog_stats"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:visibility="gone" />
-
-    <!-- Ficha técnica y habilidades: desplazable para no comerse la pantalla
-         cuando el objeto trae ocho o diez habilidades. -->
-    <ScrollView
-        android:id="@+id/cat_dialog_scroll"
-        android:layout_width="match_parent"
-        android:layout_height="280dp"
-        android:layout_marginTop="10dp"
-        android:scrollbars="vertical"
-        android:visibility="gone">
-
-        <LinearLayout
-            android:id="@+id/cat_dialog_extra"
+            android:id="@+id/cat_dialog_meta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:layout_marginTop="12dp"
+            android:gravity="center"
+            android:textColor="@color/m3_on_surface_variant"
+            android:textSize="13sp" />
 
-            <!-- Ficha técnica: se rellena con el catálogo empaquetado. Cuando
-                 hay datos, esta vista tapa el título, la imagen y la línea de
-                 siempre. Va dentro del ScrollView para que las habilidades de
-                 un arma con muchas filas se puedan ver enteras. -->
+        <TextView
+            android:id="@+id/cat_dialog_stats"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone" />
+
+        <!-- Ficha técnica y habilidades: desplazable para no comerse la pantalla
+             cuando el objeto trae ocho o diez habilidades. -->
+        <ScrollView
+            android:id="@+id/cat_dialog_scroll"
+            android:layout_width="match_parent"
+            android:layout_height="280dp"
+            android:layout_marginTop="10dp"
+            android:scrollbars="vertical"
+            android:visibility="gone">
+
             <LinearLayout
-                android:id="@+id/cat_card_facts"
+                android:id="@+id/cat_dialog_extra"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone" />
-        </LinearLayout>
-    </ScrollView>
+                android:orientation="vertical">
 
+                <!-- Ficha técnica: se rellena con el catálogo empaquetado. Cuando
+                     hay datos, esta vista tapa el título, la imagen y la línea de
+                     siempre. Va dentro del ScrollView para que las habilidades de
+                     un arma con muchas filas se puedan ver enteras. -->
+                <LinearLayout
+                    android:id="@+id/cat_card_facts"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </ScrollView>
+
+        <TextView
+            android:id="@+id/cat_dialog_loading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/cat_dialog_grid"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <!-- Botón de cierre: icono redondo M3, fuera del flujo del contenido. -->
     <TextView
-        android:id="@+id/cat_dialog_loading"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:visibility="gone" />
-
-    <LinearLayout
-        android:id="@+id/cat_dialog_grid"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:visibility="gone" />
-</LinearLayout>
+        android:id="@+id/cat_dialog_close_x"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="6dp"
+        android:layout_marginRight="6dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:clickable="true"
+        android:contentDescription="@string/close"
+        android:focusable="true"
+        android:gravity="center"
+        android:text="✕"
+        android:textColor="@color/m3_on_surface_variant"
+        android:textSize="18sp" />
+</FrameLayout>

@@ -1,6 +1,7 @@
 package com.dsh.albiontracker.ui;
 
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -536,7 +537,7 @@ public final class DataCapturePage extends Fragment
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 Math.min(Math.max(box.getMeasuredHeight(), 1), maxHeight)));
 
-        detailDialog = new AlertDialog.Builder(activity, R.style.AppDialog)
+        detailDialog = new MaterialAlertDialogBuilder(activity)
                 .setTitle(title)
                 .setView(scroll)
                 .setPositiveButton(getString(R.string.dt_capture_close), null)

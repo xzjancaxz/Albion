@@ -567,7 +567,7 @@ public final class DataActivityPage extends Fragment {
         card.setPadding(pad, pad, pad, pad);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                ClientUi.dp(getActivity(), SECTION_HEIGHT_DP));
+                LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = ClientUi.dp(getActivity(), 10);
         parent.addView(card, lp);
         TextView heading = ClientUi.section(getActivity(), card, title, 0, 3);
@@ -581,7 +581,8 @@ public final class DataActivityPage extends Fragment {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
         card.addView(scroll, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
         return body;
     }
 

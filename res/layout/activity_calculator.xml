@@ -13,12 +13,8 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginLeft="@dimen/panel_margin"
-        android:layout_marginTop="@dimen/panel_gap"
-        android:layout_marginRight="@dimen/panel_margin"
-        android:layout_marginBottom="@dimen/panel_gap"
         android:layout_weight="1"
-        android:background="@drawable/bg_panel"
+        android:background="@color/m3_surface"
         android:clipToOutline="true"
         android:orientation="vertical">
 
@@ -33,29 +29,6 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:padding="8dp">
-
-        <!-- Cabecera: volver a la pantalla anterior. -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <!-- Volver: 48dp de zona pulsable; el glifo ‹ no cambia de tamaño. -->
-            <TextView
-                android:id="@+id/calc_back"
-                android:layout_width="48dp"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:background="?android:attr/selectableItemBackgroundBorderless"
-                android:clickable="true"
-                android:contentDescription="@string/back"
-                android:focusable="true"
-                android:gravity="center"
-                android:text="@string/flip_back"
-                android:textColor="@color/m3_primary"
-                android:textSize="22sp" />
-        </LinearLayout>
 
         <TextView
             android:layout_width="match_parent"

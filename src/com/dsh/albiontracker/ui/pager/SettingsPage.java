@@ -1396,7 +1396,7 @@ public class SettingsPage extends BasePage {
             }
             // Tope de 8 MB: un respaldo gigante o corrupto ya no se carga
             // entero en memoria antes de validarse.
-            final long MAX_IMPORT_BYTES = 8L * 1024L * 1024L;
+            final long MAX_IMPORT_BYTES = 64L * 1024L * 1024L;
             final ByteArrayOutputStream buffer = new ByteArrayOutputStream();
             final byte[] chunk = new byte[8192];
             int read;

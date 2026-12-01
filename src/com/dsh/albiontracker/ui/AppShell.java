@@ -517,6 +517,27 @@ public final class AppShell {
      * Autopruebas de la base de datos (Ayuda → Autopruebas). Trabajan sobre un
      * fichero aparte, nunca sobre los datos del usuario, y muestran el informe.
      */
+    /** Convierte la hamburguesa en «volver» en pantallas que no son secciones. */
+    public static void backNavigation(Activity activity) {
+        if (activity == null) {
+            return;
+        }
+        TextView menu = (TextView) activity.findViewById(R.id.appbar_menu);
+        if (menu == null) {
+            return;
+        }
+        menu.setText(R.string.flip_back);
+        menu.setContentDescription(activity.getString(R.string.back));
+        menu.setTextSize(22f);
+        menu.setTextColor(activity.getColor(R.color.m3_on_surface));
+        menu.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                activity.finish();
+            }
+        });
+    }
+
     /** El cajón ocupa toda la ventana: respeta estado y barra de navegación. */
     private void applyDrawerInsets(View overlay, final View panel) {
         if (panel == null) {
@@ -796,6 +817,7 @@ public final class AppShell {
         }
 
         attach(view, body, PANEL_NOTICES);
+        applyDrawerInsets(view, body);
         renderNotices();
         // Abrir el panel ya no borra nada: los avisos solo se quitan a mano.
         refreshBadge();

@@ -69,7 +69,8 @@ public final class DataMainPage extends Fragment {
             return;
         }
         content.removeAllViews();
-        boolean capturing = CaptureControl.vpnActive(getActivity());
+        boolean capturing = CaptureControl.vpnActive(getActivity())
+                || CaptureReceiver.hasClient();
         boolean traffic = CaptureReceiver.receivedBytes() > 0L;
         boolean installed = CaptureControl.installed(getActivity());
 
@@ -243,7 +244,8 @@ public final class DataMainPage extends Fragment {
             // vista cada 2 s (removeAllViews), lo que impedía hacer scroll y
             // generaba GC constante. Ahora que no está el contador de eventos,
             // los cambios llegan con el personaje, la zona y el tráfico.
-            boolean capturing = CaptureControl.vpnActive(getActivity());
+            boolean capturing = CaptureControl.vpnActive(getActivity())
+                || CaptureReceiver.hasClient();
             boolean traffic = CaptureReceiver.receivedBytes() > 0L;
             String character = CaptureReceiver.stream().character();
             String location = CaptureReceiver.stream().location();

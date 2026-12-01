@@ -55,7 +55,7 @@
                 android:focusable="true"
                 android:padding="6dp"
                 android:text="@string/shell_notices_clear_all"
-                android:textColor="@color/purple_soft"
+                android:textColor="@color/m3_primary"
                 android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>

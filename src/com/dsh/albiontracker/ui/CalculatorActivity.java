@@ -206,6 +206,7 @@ public class CalculatorActivity extends BaseActivity {
                 SelectionState.quality()};
         setContentView(R.layout.activity_calculator);
         AppShell.install(this, R.string.calc_title, AppShell.TAB_NONE);
+        AppShell.backNavigation(this);
 
         repository = new Repository(this);
         settings = new Settings(this);
@@ -415,16 +416,6 @@ public class CalculatorActivity extends BaseActivity {
     }
 
     private void wireListeners() {
-        View back = findViewById(R.id.calc_back);
-        if (back != null) {
-            back.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    finish();
-                }
-            });
-        }
-
         View pick = findViewById(R.id.calc_item_pick);
         if (pick != null) {
             pick.setOnClickListener(new View.OnClickListener() {

@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Paleta oscura estilo AFM: negro, tarjetas grises y morado de acento. -->
-    <color name="bg">#000000</color>
-    <color name="bg_card">#141414</color>
-    <color name="bg_input">#212121</color>
+    <color name="bg">#131218</color>
+    <color name="bg_card">#1D1B20</color>
+    <color name="bg_input">#2B2930</color>
     <!-- Chips: color propio de la paleta (el usuario lo eligió). -->
-    <color name="bg_chip">#1A1A1A</color>
-    <color name="bg_chip_selected">#0F0F0F</color>
-    <color name="bg_deep">#000000</color>
+    <color name="bg_chip">#2B2930</color>
+    <color name="bg_chip_selected">#4A4458</color>
+    <color name="bg_deep">#0F0D13</color>
     <!-- Superficie de los paneles: entre el negro del marco y las tarjetas,
          para que el cuerpo no parezca flotar en el vacío. -->
-    <color name="bg_panel">#0A0A0A</color>
+    <color name="bg_panel">#0F0D13</color>
     <!-- Fondo del cajón: más oscuro que las tarjetas para que las filas destaquen. -->
-    <color name="bg_menu">#0A0A0A</color>
+    <color name="bg_menu">#0F0D13</color>
     <color name="text_primary">#FFFFFF</color>
     <color name="text_secondary">#C9C9C9</color>
     <!-- Gris atenuado legible sobre las tres superficies oscuras (negro, tarjeta
@@ -28,10 +28,10 @@
     <!-- Tinte del peligro para fondos de botón: mismo tono, 20% de opacidad. -->
     <color name="danger_dim">#33FF0000</color>
     <color name="green">#00FF00</color>
-    <color name="border">#000000</color>
-    <color name="border_soft">#000000</color>
+    <color name="border">#2A2732</color>
+    <color name="border_soft">#2A2732</color>
     <!-- Contorno único de campos, chips, tarjetas y paneles. -->
-    <color name="outline">#2A2A2A</color>
+    <color name="outline">#49454F</color>
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>
 

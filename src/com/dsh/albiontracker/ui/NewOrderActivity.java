@@ -146,6 +146,7 @@ public class NewOrderActivity extends BaseActivity {
         });
         setContentView(R.layout.activity_new_order);
         AppShell.install(this, R.string.new_order_title, AppShell.TAB_ORDERS);
+        AppShell.backNavigation(this);
 
         repository = new Repository(this);
 
@@ -158,16 +159,6 @@ public class NewOrderActivity extends BaseActivity {
         itemMetaView = (TextView) findViewById(R.id.new_order_item_meta);
         totalView = (TextView) findViewById(R.id.new_order_total);
         placeButton = (Button) findViewById(R.id.new_place);
-
-        View back = findViewById(R.id.new_back);
-        if (back != null) {
-            back.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    finish();
-                }
-            });
-        }
 
         View pick = findViewById(R.id.new_order_pick);
         if (pick != null) {

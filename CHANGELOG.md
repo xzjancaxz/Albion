@@ -24,6 +24,18 @@ Migración a Material 3 oficial y diseño adaptativo.
   una fila y Ajustes en dos columnas en pantallas anchas; Mercado y Catálogo pasan a dos
   paneles (filtros + resultados) en ventanas expandidas.
 
+### Corregido
+- Cajón y panel de notificaciones ya no se montan sobre la barra de estado; el cajón estrena cabecera con icono y filas M3.
+- Ajustes: interruptores al tamaño correcto, "Caché de iconos" con aspecto de acción y superficie exterior sin el gris anidado.
+- Almacén: chips de periodo y "Día" con los roles M3; Catálogo: chip "Mano principal" sin cortes y recuadros de datos sin tinte verdoso.
+- Inicio/Órdenes/Almacén/Mercado/Catálogo/Calculadora/Nueva orden: se quita el panel exterior; las tarjetas van sobre el fondo como en Datos.
+- Nueva orden y Calculadora: botón de volver integrado en la barra superior y notas (total/impuesto) con superficie M3.
+- Actividad: las tarjetas de loot y mobs ya no quedan como bloques enormes sin separación.
+- Catálogo: la X de cerrar flota arriba a la derecha sin dejar una franja vacía; el diálogo de ficha técnica respira mejor.
+- Captura: se acepta el flujo de PCAPdroid cuando Android oculta el UID en /proc/net/tcp (validando la cabecera PCAP) y la pantalla pasa a "Capturando" al conectar; antes se rechazaba y parecía que no arrancaba.
+- Importar copia: el tope de 8 MB impedía leer el respaldo del usuario (>10 MB); ahora admite hasta 64 MB.
+- Diálogos de Captura/Precios y de Mercado usan Material 3, con cierre legible.
+
 ### Notas
 - Verificado en móvil y con pantalla simulada de tablet (2400x3200): dos columnas y dos
   paneles funcionan; el tamaño de pantalla se restauró con `wm size reset`.

@@ -33,12 +33,8 @@
         android:id="@+id/wh_panel"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginLeft="@dimen/panel_margin"
-        android:layout_marginTop="@dimen/panel_gap"
-        android:layout_marginRight="@dimen/panel_margin"
-        android:layout_marginBottom="@dimen/panel_gap"
         android:layout_weight="1"
-        android:background="@drawable/bg_panel"
+        android:background="@color/m3_surface"
         android:clipToOutline="true"
         android:orientation="vertical">
 

@@ -176,7 +176,7 @@ public final class ItemCardFacts {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, dp(context, 8), 0, dp(context, 4));
+        row.setPadding(0, dp(context, 8), dp(context, 44), dp(context, 4));
 
         // Icono con anillo del color de la calidad y los diamantes debajo.
         android.widget.FrameLayout socketBox = new android.widget.FrameLayout(context);
@@ -210,8 +210,11 @@ public final class ItemCardFacts {
         name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         texts.addView(name);
 
-        LinearLayout chips = new LinearLayout(context);
-        chips.setOrientation(LinearLayout.HORIZONTAL);
+        com.google.android.material.chip.ChipGroup chips =
+                new com.google.android.material.chip.ChipGroup(context);
+        chips.setSingleLine(false);
+        chips.setChipSpacingHorizontal(dp(context, 6));
+        chips.setChipSpacingVertical(dp(context, 4));
         chips.setPadding(0, dp(context, 8), 0, 0);
         chips.addView(chip(context, qualityName(context, qualityIndex), qualityColor, true));
         String slot = slotName(context, facts.slot);
@@ -233,18 +236,18 @@ public final class ItemCardFacts {
         return row;
     }
 
-    private static TextView chip(Context context, String text, int color, boolean strong) {
-        TextView chip = new TextView(context);
+    private static com.google.android.material.chip.Chip chip(
+            Context context, String text, int color, boolean strong) {
+        com.google.android.material.chip.Chip chip =
+                new com.google.android.material.chip.Chip(context);
         chip.setText(text);
         chip.setTextSize(11f);
+        chip.setCheckable(false);
+        chip.setClickable(false);
+        chip.setEnsureMinTouchTargetSize(false);
         chip.setTextColor(strong ? 0xFFF2DFA9 : 0xFFCFD8E3);
-        chip.setBackgroundResource(R.drawable.bg_card_chip);
-        chip.getBackground().mutate().setTint(color);
-        chip.setPadding(dp(context, 9), dp(context, 3), dp(context, 9), dp(context, 3));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        params.rightMargin = dp(context, 6);
-        chip.setLayoutParams(params);
+        chip.setChipBackgroundColor(android.content.res.ColorStateList.valueOf(color));
+        chip.setChipStrokeWidth(0f);
         return chip;
     }
 

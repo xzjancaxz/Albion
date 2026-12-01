@@ -358,14 +358,13 @@ public final class CaptureReceiver {
                     }
                     int peerProcess = peerUid(session, port);
                     if (peerProcess < 0) {
-                        AppLog.log("Pcap", "conexión rechazada: no se pudo leer el"
-                                + " UID del cliente en /proc/net/tcp (puede estar"
-                                + " oculto por SELinux); se cierra por seguridad");
-                        session.close();
-                        session = null;
-                        continue;
-                    }
-                    if (peerProcess != expected) {
+                        // Android moderno puede ocultar /proc/net/tcp por SELinux.
+                        // Sin UID no se puede comparar, pero el flujo se valida
+                        // después por su cabecera PCAP; si un UID sí se resuelve
+                        // y no es el de PCAPdroid, se rechaza abajo.
+                        AppLog.log("Pcap", "UID del cliente no disponible"
+                                + " (/proc/net/tcp oculto); se valida por cabecera PCAP");
+                    } else if (peerProcess != expected) {
                         AppLog.log("Pcap", "conexión rechazada: UID " + peerProcess
                                 + " no es el de PCAPdroid (" + expected + ")");
                         session.close();
