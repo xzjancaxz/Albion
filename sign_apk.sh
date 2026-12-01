@@ -12,7 +12,7 @@
 # Rutas (se pueden sobrescribir por entorno):
 #   ALBION_SIGN_ROOT  carpeta con keystore.jks, .kspass y .keypass
 #                     (por defecto, la carpeta de este script)
-#   APKSIGNER         binario apksigner (por defecto, build-tools 34.0.0 del SDK)
+#   APKSIGNER         binario apksigner (por defecto, el build-tools más nuevo del SDK)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -23,7 +23,12 @@ if [ -z "$APK" ] || [ ! -f "$APK" ]; then
 fi
 
 SIGN_ROOT="${ALBION_SIGN_ROOT:-$ROOT}"
-APKSIGNER="${APKSIGNER:-${ANDROID_HOME:-$HOME/android-sdk}/build-tools/34.0.0/apksigner}"
+if [ -z "${APKSIGNER:-}" ]; then
+  for candidate in $(ls -1d "${ANDROID_HOME:-$HOME/android-sdk}"/build-tools/*/apksigner 2>/dev/null | sort -V); do
+    [ -x "$candidate" ] && APKSIGNER="$candidate"
+  done
+fi
+APKSIGNER="${APKSIGNER:-}"
 
 if [ ! -x "$APKSIGNER" ]; then
   echo "[firma] no se encontró apksigner en $APKSIGNER" >&2

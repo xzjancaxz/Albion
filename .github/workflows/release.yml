@@ -30,7 +30,7 @@ jobs:
       - name: SDK de Android
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platforms;android-34 build-tools;34.0.0'
+          packages: 'platforms;android-36 build-tools;36.0.0'
 
       - name: Clave de firma
         env:
@@ -61,12 +61,12 @@ jobs:
 
       - name: Clases Kotlin para las pruebas
         run: |
-          export PATH="$PATH:$ANDROID_HOME/build-tools/34.0.0"
+          export PATH="$PATH:$ANDROID_HOME/build-tools/36.0.0"
           gradle --no-daemon -q :app:compileReleaseKotlin
 
       - name: Pruebas automáticas
         run: |
-          export PATH="$PATH:$ANDROID_HOME/build-tools/34.0.0"
+          export PATH="$PATH:$ANDROID_HOME/build-tools/36.0.0"
           bash test.sh
 
       - name: Compilar y firmar
@@ -75,7 +75,7 @@ jobs:
           # ALTO-05: el mismo script que gradle.sh, para que el APK publicado y
           # el local sean idénticos (una sola clave del proyecto).
           bash sign_apk.sh app/build/outputs/apk/release/app-release.apk
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs \
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs \
             app/build/outputs/apk/release/app-release.apk
 
       - name: Notas de la versión
