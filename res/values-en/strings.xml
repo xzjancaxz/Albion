@@ -1,0 +1,496 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Traducción completa al inglés (values-en).
+    Mismo name, mismo orden y mismo tipo de formato que los values por defecto.
+    Los nombres propios de Albion y los ids de objeto no se traducen.
+-->
+<resources><string name="calc_tier_fmt">Tier: %1$s</string><string name="calc_enchant_fmt">Ench: %1$s</string><string name="calc_variant_missing">That variant does not exist</string><string name="flip_showing">Showing %1$d of %2$d opportunities</string><string name="calc_quality_fmt">Quality: %1$s</string><string name="settings_cache_title">Clear icon cache</string><string name="settings_cache_confirm">Downloaded icons will be deleted and fetched again when needed.</string><string name="settings_cache_yes">Clear</string><string name="changelog_new">New</string><string name="changelog_improved">Improved</string><string name="changelog_fixed">Fixed</string><string name="settings_cache_fmt">Icon cache: %1$s MB</string><string name="settings_cache_done">Cache cleared</string><string name="alert_bad_price">Enter a valid price</string><string name="settings_about_catalog_fmt">Catalog: %1$s items</string><string name="flip_age_min">%1$s min ago</string><string name="flip_age_h">%1$s h ago</string><string name="flip_only_profit">Only profit</string><string name="flip_buy_fmt">Buy in %1$s: %2$s s</string><string name="flip_sell_fmt">Sell in %1$s: %2$s s</string><string name="flip_tax_line">Tax %1$s%%: -%2$s s</string><string name="flip_qty">Quantity</string><string name="flip_total">Total profit</string><string name="flip_total_fmt">Total profit: %1$s</string><string name="mk_fav_chip_n">★ Favorites (%1$d)</string><string name="server_changed">Prices cleared: they will reload from the new server</string><string name="alert_create">Create price alert</string><string name="alert_remove">Remove the alert</string><string name="alert_title">Price alert</string><string name="alert_target_hint">Target price</string><string name="alert_below">Alert when it drops to</string><string name="alert_above">Alert when it rises to</string><string name="alert_created">Alert created</string><string name="alert_list_row">Price alerts ▾</string>
+    <string name="alert_list_title">Price alerts</string><string name="alert_empty">No active alerts</string><string name="settings_server_fmt">Server: %1$s ▾</string><string name="settings_server_title">Server</string><string name="flip_enchant_title">Enchantment</string><string name="flip_tier_fmt">T%1$d</string><string name="flip_tier_all">All</string><string name="flip_quality_fmt">%1$s</string><string name="flip_quality_all">All</string><string name="flip_enchant_fmt">.%1$d</string><string name="flip_enchant_all">All</string><string name="flip_row_buy">Buy %1$s %2$s</string><string name="flip_row_sell">Sell %1$s %2$s</string><string name="flip_origin_any">any</string><string name="flip_origin_fmt">%1$s</string><string name="flip_origin_menu">Buy city</string><string name="flip_quality">Quality</string><string name="flip_back">‹</string><string name="flip_title">Opportunities</string><string name="flip_refresh">Refresh</string><string name="flip_empty">No opportunities with these filters. Sync prices in Market.</string><string name="flip_market_fmt">%1$s</string><string name="flip_tax_fmt">%1$d %%</string><string name="flip_market_menu">Sell market</string><string name="flip_label_origin">ORIGIN</string>
+    <string name="flip_label_dest">DESTINATION</string>
+    <string name="flip_label_quality">QUALITY</string>
+    <string name="flip_label_tier">TIER</string>
+    <string name="flip_label_enchant">ENCHANT.</string>
+    <string name="flip_label_tax">TAX</string>
+    <string name="flip_tax_menu">Sale tax</string><string name="flip_tax_premium">Premium · 4 %</string><string name="flip_tax_normal">No premium · 8 %</string><string name="flip_tax_custom">Custom · 5 %</string><string name="flip_detail_title">Opportunity detail</string><string name="mk_fav_chip">★ Favorites</string><string name="favorites_added">Added to favorites</string><string name="favorites_removed">Removed from favorites</string><string name="favorites_clear_all">Remove all</string><string name="favorites_empty">No favorites yet</string><string name="favorites_cleared">Favorites cleared</string><string name="favorites_title">Favorites</string><string name="mk_history_empty">No history for this market and quality</string><string name="mk_history_title">Price history</string><string name="mk_history_1d">1D</string><string name="mk_history_7d">7D</string><string name="mk_history_30d">30D</string><string name="mk_sync_pending">%1$d pending</string><string name="mk_choose_quality">Choose a quality to save the price</string><string name="settings_changelog_button">View changelog</string><string name="changelog_latest">Latest</string>
+    <string name="settings_changelog_title">What\'s new</string><string name="settings_changelog_empty">No changes recorded yet.</string><string name="whats_new_title">What\'s new in %1$s</string><string name="settings_changelog_close">Close</string><string name="main_gold_price_range">Gold: %1$s · low %2$s · high %3$s</string><string name="main_gold_1d">1D</string><string name="main_gold_7d">7D</string><string name="main_gold_30d">31D</string><string name="auto_sync_title">Automatic sync</string><string name="auto_sync_detail">%1$s prices updated</string><string name="main_gold_price_fmt">Gold: %1$s</string><string name="main_gold_title">Gold price</string><string name="main_gold_loading">Loading gold price…</string><string name="cat_meta_quality">%1$s · %2$s · %3$s</string><string name="mk_meta_quality">%1$s · %2$s · %3$s</string><string name="mk_quality_all">All</string><string name="cat_stats_fmt">Weight %1$s · Damage %2$s · %3$s</string><string name="slot_mainhand">Main hand</string><string name="slot_offhand">Off hand</string><string name="slot_armor">Armor</string><string name="slot_head">Head</string><string name="slot_shoes">Feet</string><string name="slot_cape">Cape</string><string name="slot_bag">Bag</string><string name="slot_mount">Mount</string><string name="settings_auto_sync_switch">Automatic sync</string><string name="settings_auto_sync_title">Automatic synchronization</string><string name="settings_auto_sync_every">Updates every hour</string><string name="mk_quality_fmt">%1$s</string><string name="mk_quality_title">Quality</string><string name="mk_sort_alpha">Alphabetical</string><string name="mk_sort_price_desc">Price ↓</string><string name="mk_sort_price_asc">Price ↑</string><string-array name="servers"><item>Americas</item><item>Asia</item><item>Europe</item></string-array><string name="mk_sort_title">Sort</string>
+
+    <!-- ============================ base.xml ============================ -->
+    <string name="app_name">Albion Trading</string><string name="market_black">Black Market</string>
+
+    <!-- Markets where you can buy (without Caerleon). -->
+    <string-array name="markets">
+        <item>Thetford</item>
+        <item>Bridgewatch</item>
+        <item>Fort Sterling</item>
+        <item>Lymhurst</item>
+        <item>Martlock</item>
+        <item>Brecilien</item>
+    </string-array>
+    <string-array name="qualities">
+        <item>Normal</item>
+        <item>Good</item>
+        <item>Outstanding</item>
+        <item>Excellent</item>
+        <item>Masterpiece</item>
+    </string-array>
+    <string-array name="tiers">
+        <item>T4</item>
+        <item>T5</item>
+        <item>T6</item>
+        <item>T7</item>
+        <item>T8</item>
+    </string-array>
+    <string-array name="tier_labels">
+        <item>4.0</item>
+        <item>5.0</item>
+        <item>6.0</item>
+        <item>7.0</item>
+        <item>8.0</item>
+    </string-array>
+
+    <!-- Shared texts for every screen. -->
+    <string name="all">All</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="ui_no_options">No options available</string>
+    <string name="save">Save</string>
+    <string name="confirm">Confirm</string>
+    <string name="close">Close</string>
+    <string name="back">Back</string>
+    <string name="search">Search</string>
+    <!-- Screen-reader labels: buttons whose visible content is a sign, not readable text. -->
+    <string name="a11y_decrease">Subtract</string>
+    <string name="a11y_increase">Add</string>
+    <string name="empty_generic">Nothing logged yet.</string>
+    <string name="delete_confirm_title">Delete?</string>
+    <string name="delete_confirm_message">This action cannot be undone.</string>
+    <string name="err_storage">Could not access the saved data</string>
+    <string name="msg_saved">Saved</string>
+
+    <!-- Bottom navigation bar. -->
+    <string name="tab_home">Home</string>
+    <string name="tab_orders">Orders</string>
+    <string name="tab_warehouse">Warehouse</string>
+    <string name="tab_market">Market</string>
+    <string name="tab_settings">Settings</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_orders">Orders</string>
+    <string name="nav_warehouse">Warehouse</string>
+    <string name="nav_prices">Market</string>
+    <string name="nav_settings">Settings</string>
+    <string name="splash_subtitle">MARKET · INVESTMENT · PROFIT</string>
+    <string name="day_counter"> Day %1$d of trading</string>
+
+    <!-- ========================= strings_main.xml ======================= -->
+    <string name="main_title"> Albion Trading</string>
+    <string name="main_subtitle">Overview of your operation</string>
+    <string name="main_placeholder">—</string>
+    <string name="main_kpi_market">Market Investment</string>
+    <string name="main_kpi_market_hint">in open orders</string>
+    <string name="main_kpi_warehouse">Warehouse Investment</string>
+    <string name="main_kpi_warehouse_hint">in stock</string>
+    <string name="main_kpi_estimated">Estimated profit</string>
+    <string name="main_kpi_estimated_hint">at reference price</string>
+    <string name="main_kpi_real">Real Profit</string>
+    <string name="main_kpi_real_hint">accumulated</string>
+    <string name="main_summary_title">Quick summary</string>
+    <string name="main_summary_orders">Open orders</string>
+    <string name="main_summary_stock">Stock value</string>
+    <string name="main_summary_estimated">Estimated profit</string>
+    <string name="main_tax_title">Sales tax</string>
+    <string name="main_tax_hint" formatted="false">4 % with premium · 8 % without premium</string>
+    <string name="main_premium">Premium · 4 % tax</string>
+    <string name="main_actions_title">Actions</string>
+    <string name="main_new_order"> New order</string>
+    <string name="main_prices"> View prices</string>
+    <string name="main_welcome_title">Welcome to your tracker</string>
+    <string name="main_welcome_body">Pick a start date to enable the trading-day counter.</string>
+    <string name="main_pick_date"> Pick start date</string>
+    <string name="main_pick_date_title">Start date</string>
+    <string name="main_calculator">Profit calculator</string>
+
+    <!-- ======================== strings_orders.xml ====================== -->
+    <string name="orders_title">Buy orders</string>
+    <string name="orders_subtitle">Open and received orders</string>
+    <string name="orders_list_title">Orders</string>
+    <string name="orders_new"> New</string>
+    <string name="orders_filter_label">Market</string>
+    <string name="orders_empty">No buy orders.\nTap «New» to create the first one.</string>
+    <string name="orders_row_meta">%1$s · %2$s</string>
+    <string name="orders_row_sub"> %1$s · %2$s</string>
+    <string name="orders_tax">Pending tax: %1$s</string>
+    <string name="orders_received">Received %1$d/%2$d</string>
+    <string name="orders_dlg_price">Unit price</string>
+    <string name="orders_dlg_requested">Requested quantity</string>
+    <string name="orders_dlg_receive">Receive now</string>
+    <string name="orders_dlg_receive_hint">Max %1$d</string>
+    <string name="orders_receive">Receive</string>
+    <string name="orders_err_number">Invalid number</string>
+    <string name="orders_err_price">The price must be greater than 0</string>
+    <string name="orders_err_requested">The requested quantity must be greater than 0</string>
+    <string name="orders_err_below_received">The requested quantity cannot be lower than the received one</string>
+    <string name="orders_err_receive">Invalid quantity to receive</string>
+    <string name="orders_saved">Order updated</string>
+    <string name="orders_received_ok">Receipt logged</string>
+    <string name="orders_deleted">Order deleted</string>
+
+    <string name="new_order_title">New order</string>
+    <string name="new_order_market">Market</string>
+    <string name="new_order_purchase_tax">Purchase tax</string>
+    <string name="new_order_item">Item</string>
+    <string name="new_order_tier">Tier</string>
+    <string name="new_order_quality">Quality</string>
+    <string name="new_order_price">Unit price</string><string name="new_order_price_hint">0</string><string name="new_order_qty_hint">1</string>
+    <string name="new_order_quantity">Quantity</string>
+    <string name="new_order_multiplier">Step</string>
+    <string name="new_order_place">Place order</string>
+    <string name="new_order_ok">Order placed</string>
+    <string name="new_order_err_price">The price must be greater than 0</string>
+    <string name="new_order_err_quantity">The quantity must be greater than 0</string>
+    <string name="new_order_err_catalog">Could not load the item catalog</string>
+
+    <!-- Fields with Dropdown: "Market: Thetford ▾", "Tax: … ▾", "Quality: … ▾". -->
+    <string name="new_order_field_market">Market: %1$s ▾</string>
+    <string name="new_order_field_tax">Tax: %1$s ▾</string>
+    <string name="new_order_field_quality">Quality: %1$s ▾</string>
+
+    <string name="new_order_selected">Selected item</string>
+    <string name="new_order_choose_item">Choose an item</string>
+    <string name="new_order_change">Choose</string>
+    <string name="new_order_item_meta">%1$s · %2$s · %3$s</string>
+    <string name="new_order_err_item">Choose an item before placing the order</string>
+    <string name="new_order_err_market">The selected market is not valid</string>
+    <string name="new_order_pick_failed">Could not open the item picker</string>
+
+    <string name="new_order_total">Estimated total: %1$s</string>
+    <string name="new_order_total_overflow">Estimated total: too high</string>
+
+    <string name="tax_order_25">Buy order (2.5 %)</string>
+    <string name="tax_direct_0">Direct purchase (0 %)</string>
+    <string name="mult_1">x1</string>
+    <string name="mult_10">x10</string>
+    <string name="mult_100">x100</string>
+    <string name="mult_1k">x1k</string>
+    <string name="mult_10k">x10k</string>
+    <string name="mult_100k">x100k</string>
+    <string name="minus">−</string>
+    <string name="plus">+</string>
+
+    <!-- ====================== strings_warehouse.xml ===================== -->
+    <string name="wh_title"> Warehouse</string>
+    <string name="wh_subtitle">Stock, value and sales</string>
+    <string name="wh_filter_label">Market</string>
+    <plurals name="wh_lots"><item quantity="one">%1$d lot</item><item quantity="other">%1$d lots</item></plurals>
+    <string name="wh_value">Total value: %1$s</string>
+    <string name="wh_stocks_title">Stock</string>
+    <string name="wh_list_hint">Tap a row to sell</string>
+    <string name="wh_empty">The warehouse is empty.\nReceive an order to add stock.</string>
+    <string name="wh_no_bm">NO BM</string>
+    <string name="wh_no_bm_desc">Not sold on the Black Market</string>
+    <string name="wh_row_meta">%1$s · %2$s</string>
+    <string name="wh_row_sub"> %1$s · Stock: %2$s u. · Invested: %3$s</string>
+    <string name="wh_no_price">—</string>
+    <string name="wh_quantity_label">Units to sell</string>
+    <string name="wh_quantity_hint">Max %1$d</string>
+    <string name="wh_sale_type_label">Sale type</string>
+    <string name="wh_sale_direct">Direct sale (no fee)</string>
+    <string name="wh_sale_order" formatted="false">Sale by order (+2.5 % fee)</string>
+    <string name="wh_price_label">Sale price</string>
+    <string name="wh_preview">Net profit: %1$s</string>
+    <string name="wh_confirm_sale">Confirm sale</string>
+    <string name="wh_error_price">Invalid sale price</string>
+    <string name="wh_delete_title">Delete from the warehouse?</string>
+    <string name="wh_delete_message">This stock entry will be deleted. This action cannot be undone.</string>
+    <string name="wh_history_title"> Sales history</string>
+    <string name="wh_history_subtitle">Logged sales and period profit</string>
+    <string name="wh_period_all">All</string>
+    <string name="wh_period_day">1d</string>
+    <string name="wh_period_week">7d</string>
+    <string name="wh_period_month">30d</string>
+    <!-- Day picker for the sales history. -->
+    <string name="wh_period_calendar">Day</string>
+    <string name="w_hist_pick_day">Pick a day</string>
+    <string name="wh_period_profit">Period profit: %1$s</string>
+    <string name="wh_sales_empty">No sales in this period.</string>
+    <string name="wh_sale_row_title"> %1$s (%2$s · %3$s) x%4$d</string>
+    <string name="wh_sales_more">Showing %1$d of %2$d · tap to load more</string>
+    <string name="wh_sold">Sale logged</string>
+    <string name="wh_deleted">Entry deleted</string>
+    <string name="wh_error_quantity">Invalid quantity</string>
+
+    <!-- ======================= strings_market.xml ======================= -->
+    <string name="mk_title">Market</string>
+    <string name="mk_subtitle">Prices by market and quality</string>
+    <string name="mk_market_all">All</string>
+    <string name="mk_field_market">Market</string>
+    <string name="mk_field_value">%1$s</string>
+    <string name="mk_search_hint">Search item…</string>
+    <string name="mk_quality_label">Quality</string>
+    <string name="mk_quality_value">%1$s ▾</string>
+    <string name="mk_empty_no_prices">No saved prices. Tap “Update prices”.</string>
+    <string name="mk_row_no_buy">Buy price not found</string>
+    <string name="mk_row_no_filter_price">No price in %1$s</string>
+    <string name="mk_row_buy_fmt">%1$s: %2$s</string>
+    <string name="mk_row_sell_fmt">Black Market: %2$s</string>
+    <string name="mk_empty_hint">Try another search, market or selection</string>
+    <string name="mk_no_price">—</string>
+    <string name="mk_meta">%1$s · %2$s</string>
+    <string name="mk_close">Close</string>
+    <string name="mk_close_x">×</string>
+    <string name="mk_dialog_error">Could not open the item. Try again.</string>
+    <string name="mk_dialog_prices_label">Prices · %1$s</string>
+    <string name="mk_dialog_loading_prices">Loading prices…</string>
+    <string name="mk_price_label">Price</string>
+    <string name="mk_price_hint">0</string>
+    <string name="mk_dialog_current">Current price: %1$s</string>
+    <string name="mk_save">Save</string>
+    <string name="mk_remove">Remove</string>
+    <string name="mk_saved">Price saved</string>
+    <string name="mk_removed">Price removed</string>
+    <string name="mk_bad_price">Invalid price</string>
+    <string name="mk_price_row">%1$s — %2$s</string>
+    <string name="mk_price_updated">Updated %1$s</string>
+    <string name="mk_price_no_data">no data</string>
+    <string name="mk_dialog_sync">Sync item</string>
+    <string name="mk_dialog_syncing">Syncing…</string>
+    <string name="mk_dialog_sync_done">%1$d prices updated</string>
+    <string name="mk_dialog_sync_uptodate">Prices are up to date</string>
+    <string name="mk_dialog_sync_partial">Some prices could not be downloaded</string>
+    <string name="mk_dialog_sync_error">Could not sync the item</string>
+    <string name="mk_more">Showing %1$d of %2$d · tap to load more</string>
+    <string name="mk_more_idle">Show more</string>
+    <string name="mk_sync">Update prices</string>
+    <string name="mk_syncing">Updating…</string>
+    <string name="mk_syncing_progress">Updating… %1$d/%2$d</string>
+    <string name="mk_sync_done">%1$d prices updated</string>
+    <string name="mk_sync_empty">No items to update in the selection</string>
+    <string name="mk_sync_error">Could not reach the prices API</string>
+    <string name="mk_sync_disabled">Sync disabled in Settings</string>
+
+    <!-- ====================== strings_catalog.xml ====================== -->
+    <string name="cat_title">Catalog</string>
+    <string name="nav_catalog">Catalog</string>
+    <string name="tab_data">Data</string>
+    <string name="tab_catalog">Catalog</string>
+    <string name="cat_loading">Loading catalog…</string>
+    <string name="cat_no_items">No items</string>
+    <string name="cat_no_categories">No categories</string>
+    <string name="cat_search_hint">Search the catalog…</string>
+    <string name="cat_no_results">No results</string>
+    <string name="cat_subtitle">%1$s categories · %2$s items</string>
+    <string name="cat_meta">%1$s · %2$s</string>
+    <string name="cat_tier_header">T%1$d</string>
+    <string name="cat_no_price">—</string>
+    <string name="cat_more">Showing %1$d of %2$d · tap to load more</string>
+    <string name="cat_prices_label">Prices · %1$s</string>
+    <string name="cat_loading_prices">Loading prices…</string>
+    <string name="cat_price_row">%1$s — %2$s</string>
+    <string name="cat_close">Close</string>
+    <string name="cat_close_x">×</string>
+    <string name="cat_sync_item">Sync item</string>
+    <string name="cat_syncing_item">Syncing…</string>
+    <string name="cat_sync_item_done">%1$d prices updated</string>
+    <string name="cat_sync_item_uptodate">Prices are up to date</string>
+    <string name="cat_sync_item_partial">Some prices could not be downloaded</string>
+    <string name="cat_sync_item_error">Could not sync the item</string>
+    <string name="cat_price_updated">Updated %1$s</string>
+    <string name="cat_price_no_data">no data</string>
+    <string name="cat_update">Update</string>
+
+    <!-- ==================== strings_picker_tree.xml ==================== -->
+    <string name="tree_title">Categories</string>
+    <string name="tree_up">‹</string>
+    <string name="tree_chevron">›</string>
+    <string name="tree_loading">Loading…</string>
+    <string name="tree_path">%1$s › %2$s</string>
+    <string name="tree_all_catalog">All items</string>
+    <string name="tree_all_category">Whole category</string>
+    <string name="tree_all_types">All types</string>
+    <string name="tree_no_subcategory">No subcategory</string>
+    <string name="filter_tier">Tier</string>
+    <string name="filter_tier_all">All</string>
+    <string name="filter_tier_value">T%1$d</string>
+    <string name="filter_tier_field">%1$s</string>
+    <string name="filter_enchant">Enchantment</string>
+    <string name="filter_enchant_all">All</string>
+    <string name="filter_enchant_value">.%1$d</string>
+    <string name="filter_enchant_field">%1$s</string>
+    <string name="filter_label_market">MARKET</string>
+    <string name="filter_label_category">CATEGORY</string>
+    <string name="filter_label_tier">TIER</string>
+    <string name="filter_label_enchant">ENCHANT.</string>
+    <string name="filter_label_quality">QUALITY</string>
+    <string name="filter_label_order">ORDER</string>
+    <string name="tree_label">Category</string>
+    <string name="tree_field">%1$s</string>
+
+    <!-- ===================== strings_calculator.xml ==================== -->
+    <string name="calc_title">Calculator</string>
+    <string name="calc_subtitle">Profitability of a purchase and its market sale</string>
+    <string name="calc_item_card">Item</string>
+    <string name="calc_item_none">No item selected</string>
+    <string name="calc_item_change">Choose</string>
+    <string name="calc_item_meta">%1$s · %2$s · %3$s</string>
+    <string name="calc_buy_card">Purchase</string>
+    <string name="calc_quality">Quality</string>
+    <string name="calc_buy_market">Purchase market</string>
+    <string name="calc_buy_tax">Purchase tax</string>
+    <string name="calc_buy_price">Unit purchase price</string>
+    <string name="calc_tax_order">Order (2.5 %)</string>
+    <string name="calc_tax_direct">Direct (0 %)</string>
+    <string name="calc_use_saved">Use saved price</string>
+    <string name="calc_price_hint">0</string>
+    <string name="calc_sell_card">Sale</string>
+    <string name="calc_sell_market">Sale market</string>
+    <string name="calc_sell_type">Sale type</string>
+    <string name="calc_sell_price">Unit sale price</string>
+    <string name="calc_sale_direct">Direct (no fee)</string>
+    <string name="calc_sale_order" formatted="false">Order (+2.5 % fee)</string>
+    <string name="calc_qty">Quantity</string>
+    <string name="calc_qty_hint">1</string>
+    <string name="calc_sale_tax">Sales tax: %1$s (%2$s + %3$s)</string>
+    <string name="calc_base_premium">4.0 % premium</string>
+    <string name="calc_base_free">8.0 % without premium</string>
+    <string name="calc_surcharge_order">2.5 % per order</string>
+    <string name="calc_surcharge_direct">0.0 % per direct sale</string>
+    <string name="calc_bm_warning">This item is not sold on the Black Market</string>
+    <string name="calc_result_card">Result</string>
+    <string name="calc_row_cost">Total cost</string>
+    <string name="calc_row_gross">Gross return</string>
+    <string name="calc_row_sale_tax">Sales tax</string>
+    <string name="calc_row_net">Net return</string>
+    <string name="calc_row_profit">Profit</string>
+    <string name="calc_row_unit_profit">Profit per unit</string>
+    <string name="calc_row_margin">Margin</string>
+    <string name="calc_row_roi">ROI</string>
+    <string name="calc_row_breakeven">Break-even price</string>
+    <string name="calc_breakeven_hint">Minimum unit sale price to avoid losing silver</string>
+    <string name="calc_percent">%1$s %%</string>
+    <string name="calc_dash">—</string>
+    <string name="calc_overflow">Too high</string>
+    <string name="calc_err_item">Choose an item first</string>
+    <string name="calc_err_market">Invalid market</string>
+    <string name="calc_err_no_price">No saved price for that market and quality</string>
+    <string name="calc_err_item_open">Could not open the item picker</string>
+
+    <!-- ======================= strings_settings.xml ==================== -->
+    <string name="settings_title"> Settings</string>
+    <string name="settings_premium_title">Premium</string>
+    <string name="settings_premium_switch">Premium account</string>
+    <string name="settings_premium_hint" formatted="false">Sales tax: 4 % with premium · 8 % without premium.</string>
+    <string name="settings_tracking_title">Tracking</string>
+    <string name="settings_tracking_none">Start: not set</string>
+    <string name="settings_tracking_since">Start: %1$s</string>
+    <string name="settings_change_start"> Change start date</string>
+    <string name="settings_date_saved">Start date updated</string>
+    <string name="settings_backup_title">Backup</string>
+    <string name="settings_backup_hint">Save orders, warehouse, sales and prices to a JSON file, or restore them from an earlier backup.</string>
+    <string name="settings_backup_export"> Export data</string>
+    <string name="settings_backup_import"> Import data</string>
+    <string name="settings_backup_none">No backups yet</string>
+    <string name="settings_backup_last">Last file: %1$s</string>
+    <string name="settings_backup_export_done">Backup exported: %1$s</string>
+    <string name="settings_backup_import_title">Import backup?</string>
+    <string name="settings_backup_import_message">Current data will be replaced by the contents of the file. This action cannot be undone.</string>
+    <string name="settings_backup_import_positive">Import</string>
+    <string name="settings_backup_import_invalid">Invalid file. Nothing was imported</string>
+    <string name="settings_backup_import_done"> Imported %1$d records</string>
+    <string name="settings_backup_import_detail">Orders %1$d · Warehouse %2$d · Sales %3$d · Prices %4$d · History %5$d</string>
+    <string name="settings_backup_no_app">No app available to pick files</string>
+    <string name="settings_data_title">Data</string>
+    <string name="settings_data_warning">Deletes orders, warehouse, sales, history, trades, favourites, alerts and captures. Saved prices and the premium setting are kept. This cannot be undone.</string>
+    <string name="settings_reset_button">Delete all data</string>
+    <string name="settings_reset_step1_title">Delete all data?</string>
+    <string name="settings_reset_step1_message">Orders, warehouse, sales, sales history, trades, favourites, alerts and captures will be removed. Synced prices and manually saved prices are kept, and the premium setting does not change. This action cannot be undone.</string>
+    <string name="settings_reset_step1_positive">Continue</string>
+    <string name="settings_reset_step2_title">Confirm deletion</string>
+    <string name="settings_reset_step2_message">Final confirmation: your orders, warehouse, sales, history, trades, favourites, alerts and captures will be deleted. Saved prices are kept. This cannot be undone.</string>
+    <string name="settings_reset_step2_positive">Delete everything</string>
+    <string name="settings_reset_done">Data deleted · prices and premium kept</string>
+    <string name="settings_about_title">About</string>
+    <string name="settings_about_version_fmt">Version %1$s</string>
+    <string name="settings_about_local">Local data · no cloud</string>
+    <string name="settings_sync_switch">Sync prices with AODP</string>
+    <string name="settings_sync_hint">Downloads public prices from Albion Online Data Project. Sends none of your data.</string>
+
+    <!-- Interface language (Spanish / English). -->
+    <string name="settings_language_title">Language</string>
+    <string name="settings_language_hint">Interface language. The app restarts when you change it.</string>
+    <string name="settings_language_field">Language: %1$s ▾</string>
+    <string name="settings_language_es">Español</string>
+    <string name="settings_language_en">English</string>
+
+
+    <!-- Pager -->
+    <string name="pager_prev">‹</string>
+    <string name="pager_next">›</string>
+    <string name="pager_prev_desc">Previous page</string>
+    <string name="pager_next_desc">Next page</string>
+    <string name="pager_label">Page %1$d of %2$d</string>
+    <string name="pager_go">Go to page %1$d</string>
+    <string name="pager_jump_title">Go to page (1–%1$d)</string>
+    <string name="pager_jump_hint">Page number</string>
+    <string name="cat_dialog_error">Could not open the item. Try again.</string>
+    <string name="mk_sync_all_title">Sync the whole catalog</string>
+    <string name="mk_sync_all_message">Prices for %1$d items will be downloaded for the %3$d markets, in small batches with pauses. It will take about %2$d minutes; the public API may throttle requests and the download resumes by itself.</string>
+    <string name="mk_sync_all_ok">Sync</string>
+    <string name="mk_sync_cooldown">Wait %1$d s before syncing again</string>
+    <plurals name="mk_sync_failed_batches">
+        <item quantity="one">%1$d failed batch</item>
+        <item quantity="other">%1$d failed batches</item>
+    </plurals>
+
+    <!-- Item dialogs: 3x3 grid subtitle, cells and relative time. -->
+    <string name="cat_dialog_subtitle">%1$s · %2$s · %3$s</string>
+    <string name="cat_cell_when">%1$s · %2$s</string>
+    <string name="cat_ago_now">now</string>
+    <string name="cat_ago_min">%1$d min ago</string>
+    <string name="cat_ago_hour">%1$d h ago</string>
+    <plurals name="cat_ago_days">
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
+    </plurals>
+    <plurals name="cat_sync_item_done_failed">
+        <item quantity="one">%1$d prices updated · %2$d market with no data</item>
+        <item quantity="other">%1$d prices updated · %2$d markets with no data</item>
+    </plurals>
+    <string name="mk_dialog_subtitle">%1$s · %2$s · %3$s</string>
+    <string name="mk_cell_when">%1$s · %2$s</string>
+    <string name="mk_ago_now">now</string>
+    <string name="mk_ago_min">%1$d min ago</string>
+    <string name="mk_ago_hour">%1$d h ago</string>
+    <plurals name="mk_ago_days">
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
+    </plurals>
+    <string name="mk_dialog_edit_label">Price · %1$s · %2$s</string>
+    <plurals name="mk_dialog_sync_done_failed">
+        <item quantity="one">%1$d prices updated · %2$d market with no data</item>
+        <item quantity="other">%1$d prices updated · %2$d markets with no data</item>
+    </plurals>
+    <string name="self_test_running">Checking the database…</string>
+    <string name="self_test_title">Self-test</string>
+    <string name="section_help">HELP</string>
+    <string name="section_data">DATA</string><string name="tab_data_main">Summary</string>
+    <string name="tab_data_activity">Activity</string>
+    <string name="tab_data_trades">Trades</string>
+    <string name="tab_data_capture">Capture</string>
+    <string name="tab_data_settings">Client settings</string>
+    <string name="tab_divider"></string>
+<string name="chevron_down">▾</string>  
+    <string name="item_stats_power">Power %1$s</string>
+    <string name="item_stats_damage">Damage %1$s</string>
+    <string name="item_stats_speed">Speed %1$s</string>
+    <string name="item_stats_range">Range %1$s</string>
+    <string name="item_stats_ability_power">Ability power %1$s</string>
+    <string name="item_stats_two_handed">Two-handed</string>
+    <string name="item_stats_durability">Durability %1$s</string>
+    <string name="item_stats_weight">Weight %1$s</string>
+    <string name="item_stats_nutrition">Nutrition %1$s</string>
+    <string name="item_abilities_title">ABILITIES</string>
+    <string name="item_energy">energy</string>
+    <string name="item_seconds">s</string>
+<string name="shell_drawer_group_operate">TRADE</string><string name="shell_drawer_group_consult">BROWSE</string><string name="shell_drawer_group_data">DATA</string><string name="shell_drawer_group_help">HELP</string><string name="shell_drawer_home_desc">Today at a glance</string><string name="shell_drawer_orders_desc">Open and received orders</string><string name="shell_drawer_warehouse_desc">Stock and sales</string><string name="shell_drawer_new_order">New order</string><string name="shell_drawer_new_order_desc">Create a buy order</string><string name="shell_drawer_market_desc">Prices by city</string><string name="shell_drawer_catalog_desc">Categories and items</string><string name="shell_drawer_data_main_desc">Activity totals</string><string name="shell_drawer_data_activity_desc">Session and details</string><string name="shell_drawer_data_trades_desc">Instant buys and sells</string><string name="shell_drawer_data_capture_desc">Sessions and updated prices</string><string name="shell_drawer_data_settings">Client settings</string><string name="shell_drawer_data_settings_desc">Premium, language, sync</string><string name="shell_drawer_help_tutorial">Tutorial</string><string name="shell_drawer_help_tutorial_desc">Getting started</string><string name="shell_drawer_help_logs">Log</string><string name="shell_drawer_help_logs_desc">Latest log lines</string><string name="shell_drawer_help_crashes">Crashes</string><string name="shell_drawer_help_crashes_desc">Saved errors</string><string name="shell_drawer_help_selftest">Self-check</string><string name="shell_drawer_help_selftest_desc">Check the database</string><string name="shell_drawer_settings_desc">Cache and version</string><string name="shell_drawer_calc">Calculator</string><string name="mk_empty_favorites">You have no favorites in this market.</string><string name="splash_preparing">Preparing data…</string>
+<string name="mk_first_sync_title">First price download</string>
+<string name="mk_first_sync_detail">No saved prices yet: they are downloaded from AODP automatically.</string>
+<string name="upd_title">New version available</string><string name="upd_sub">An update is ready to install.</string><string name="upd_current">You have %1$s</string><string name="upd_new">New %1$s</string><string name="upd_changes">WHAT\'S NEW</string><string name="upd_now">Update now</string><string name="upd_later">Not now</string><string name="upd_github">View on GitHub</string><string name="upd_note">Downloads the official APK from GitHub. Your data is kept when installing it.</string><string name="upd_notice_title">Update available</string><string name="upd_notice_detail">Version %1$s is out.</string><string name="upd_no_browser">No browser to open the link</string><string name="settings_update_button">Check for updates</string><string name="upd_checking">Checking for updates…</string><string name="upd_latest">You already have the latest version (%1$s)</string><string name="upd_error">Could not check for updates</string><string name="upd_downloading">Downloading… %1$d %%</string><string name="upd_downloading_np">Downloading…</string><string name="upd_installing">Opening the installer…</string><string name="upd_download_error">Could not download the update</string><string name="upd_install_error">Could not open the installer</string><string name="upd_install_permission">Allow installing apps from this source, then retry the update</string></resources>

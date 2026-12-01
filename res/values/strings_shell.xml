@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Cadenas del shell de navegación: barra superior (hamburguesa + campana),
+        cajón lateral y panel de notificaciones.
+    -->
+
+    <!-- Barra superior. -->
+    <string name="shell_menu">Abrir menú</string>
+    <string name="shell_menu_glyph">☰</string>
+    <string name="shell_notices">Notificaciones</string>
+    <string name="shell_badge">Notificaciones guardadas</string>
+    <string name="shell_badge_count">%1$d notificaciones</string>
+
+    <!-- Cajón lateral. -->
+    <string name="shell_drawer_subtitle">ALBION TRADING</string>
+    <string name="shell_drawer_section">SECCIONES</string>
+    <string name="shell_drawer_home">Inicio</string>
+    <string name="shell_drawer_orders">Órdenes</string>
+    <string name="shell_drawer_warehouse">Almacén</string>
+    <string name="shell_drawer_market">Mercado</string>
+    <string name="shell_drawer_catalog">Catálogo</string>
+    <string name="shell_drawer_settings">Ajustes</string>
+    <string name="shell_drawer_footer">Datos locales · sin nube</string>
+
+    <!-- Pista breve al cambiar de sección con un deslizamiento horizontal. -->
+    <string name="shell_swipe_hint">Ir a %1$s</string>
+
+    <!-- Panel de notificaciones. -->
+    <string name="shell_notices_empty">Sin notificaciones todavía.</string>
+    <string name="shell_notices_clear_all">Borrar todo</string>
+    <string name="shell_notices_clear_title">¿Borrar todas las notificaciones?</string>
+    <string name="shell_notices_clear_message">Se eliminarán las notificaciones guardadas. Esta acción no se puede deshacer.</string>
+    <string name="shell_notices_clear_confirm">Borrar todo</string>
+    <string name="shell_notice_remove">Quitar notificación</string>
+    <string name="shell_notice_bubble_close">Cerrar aviso</string>
+
+    <!-- Avisos de la sincronización de precios (Mercado). -->
+    <string name="shell_sync_progress_title">Actualizando precios</string>
+    <string name="shell_sync_preparing">Calculando lotes…</string>
+    <string name="shell_sync_progress">%1$d de %2$d lotes</string>
+    <string name="shell_sync_progress_eta">%1$d de %2$d lotes · quedan %3$s</string>
+    <string name="shell_sync_done_title">Precios actualizados</string>
+    <string name="shell_sync_done_detail">%1$d precios cambiados</string>
+    <string name="shell_sync_done_detail_failed">%1$d precios cambiados · %2$d lotes fallidos</string>
+    <string name="shell_sync_error_title">No se pudieron actualizar los precios</string>
+    <string name="shell_sync_cancelled_title">Sincronización cancelada</string>
+    <string name="shell_sync_cancelled_detail">Se detuvo al salir de la pantalla; lo descargado queda guardado.</string>
+    <string name="shell_eta_sec">%1$d s</string>
+    <string name="shell_eta_min">%1$d min</string>
+    <string name="shell_eta_min_sec">%1$d min %2$d s</string>
+    <string name="shell_eta_hour">%1$d h %2$d min</string>
+<string name="shell_drawer_group_operate">OPERAR</string><string name="shell_drawer_group_consult">CONSULTAR</string><string name="shell_drawer_group_data">DATOS</string><string name="shell_drawer_group_help">AYUDA</string><string name="shell_drawer_home_desc">Resumen del día</string><string name="shell_drawer_orders_desc">Compras abiertas y recibidas</string><string name="shell_drawer_warehouse_desc">Existencias y ventas</string><string name="shell_drawer_new_order">Nueva orden</string><string name="shell_drawer_new_order_desc">Crear una compra</string><string name="shell_drawer_market_desc">Precios por ciudad</string><string name="shell_drawer_catalog_desc">Categorías y objetos</string><string name="shell_drawer_data_main_desc">Totales de la actividad</string><string name="shell_drawer_data_activity_desc">Sesión y detalle</string><string name="shell_drawer_data_trades_desc">Compras y ventas inmediatas</string><string name="shell_drawer_data_capture_desc">Sesiones y precios actualizados</string><string name="shell_drawer_data_settings">Ajustes del cliente</string><string name="shell_drawer_data_settings_desc">Premium, idioma, sincronización</string><string name="shell_drawer_help_tutorial">Tutorial</string><string name="shell_drawer_help_tutorial_desc">Cómo empezar</string><string name="shell_drawer_help_logs">Registro</string><string name="shell_drawer_help_logs_desc">Últimas líneas del registro</string><string name="shell_drawer_help_crashes">Fallos</string><string name="shell_drawer_help_crashes_desc">Errores guardados</string><string name="shell_drawer_help_selftest">Autopruebas</string><string name="shell_drawer_help_selftest_desc">Comprobar la base de datos</string><string name="shell_drawer_settings_desc">Caché y versión</string><string name="shell_drawer_calc">Calculadora</string></resources>

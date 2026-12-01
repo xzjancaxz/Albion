@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chip activo. Mismo radio que bg_chip (20dp): antes era 10dp y el chip
+     cambiaba de forma al seleccionarlo, con un salto visible. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/bg_chip_selected" />
+    <corners android:radius="20dp" />
+    <stroke android:width="2dp" android:color="@color/purple" />
+</shape>

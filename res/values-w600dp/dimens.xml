@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Tabletas (ancho disponible ≥ 600dp): algo más de aire que en un móvil.
+
+    Solo se ajusta lo que gana con el sitio extra (márgenes, relleno de
+    tarjeta y alto de los campos). No se declara card_gap_v a propósito: así
+    values-land sigue mandando en el alto de la pila cuando la tableta está en
+    horizontal, y en vertical hereda el valor base (8dp).
+-->
+<resources>
+    <dimen name="page_pad">20dp</dimen>
+    <dimen name="card_pad">18dp</dimen>
+    <dimen name="card_gap">12dp</dimen>
+    <dimen name="input_h">48dp</dimen>
+    <dimen name="back_row_h">28dp</dimen>
+</resources>

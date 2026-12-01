@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Mitad superior de una tarjeta partida en varias filas de un ListView.
+
+    El historial de ventas era una sola tarjeta con el ListView dentro. Ahora
+    cada parte (cabecera, filas, paginación) es una fila del ListView único, así
+    que la tarjeta se dibuja por trozos: bg_card_top redondea arriba,
+    bg_card_body sigue recta y bg_card_bottom redondea abajo. Apiladas sin
+    hueco se ven como la tarjeta original.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/bg_card" />
+    <corners
+        android:topLeftRadius="16dp"
+        android:topRightRadius="16dp" />
+</shape>

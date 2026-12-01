@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="upd_title">Nueva versión disponible</string>
+    <string name="upd_sub">Hay una actualización lista para instalar.</string>
+    <string name="upd_current">Tienes %1$s</string>
+    <string name="upd_new">Nueva %1$s</string>
+    <string name="upd_changes">QUÉ CAMBIA</string>
+    <string name="upd_now">Actualizar ahora</string>
+    <string name="upd_later">Ahora no</string>
+    <string name="upd_github">Ver en GitHub</string>
+    <string name="upd_note">Se descarga el APK oficial de GitHub. Al instalarlo se conservan tus datos.</string>
+    <string name="upd_notice_title">Actualización disponible</string>
+    <string name="upd_notice_detail">Ya está la versión %1$s.</string>
+    <string name="upd_no_browser">No hay navegador para abrir el enlace</string>
+    <string name="settings_update_button">Buscar actualizaciones</string>
+    <string name="upd_checking">Buscando actualizaciones…</string>
+    <string name="upd_latest">Ya tienes la última versión (%1$s)</string>
+    <string name="upd_error">No se pudo comprobar la actualización</string>
+    <string name="upd_downloading">Descargando… %1$d %%</string>
+    <string name="upd_downloading_np">Descargando…</string>
+    <string name="upd_installing">Abriendo el instalador…</string>
+    <string name="upd_download_error">No se pudo descargar la actualización</string>
+    <string name="upd_install_error">No se pudo abrir el instalador</string>
+    <string name="upd_install_permission">Permite instalar apps de esta fuente y vuelve a intentar la actualización</string>
+</resources>

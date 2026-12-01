@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Horizontal (móvil girado): menos aire VERTICAL, que es lo que falta.
+    El valor base es 8dp (values/dimens.xml); aquí se baja a 6dp para que la
+    pila de tarjetas gane altura en el móvil girado.
+
+    Ojo con el calificador: el sistema prefiere los de ancho (w320dp/w360dp)
+    sobre el de orientación, así que aquí solo se declara card_gap_v, un nombre
+    que las variantes de ancho no definen. Las demás medidas siguen saliendo de
+    las variantes de ancho, que ya están pensadas para ese lienzo.
+-->
+<resources>
+    <dimen name="card_gap_v">6dp</dimen>
+</resources>

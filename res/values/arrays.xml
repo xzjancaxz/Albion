@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="servers">
+        <item>América</item>
+        <item>Asia</item>
+        <item>Europa</item>
+    </string-array>
+</resources>

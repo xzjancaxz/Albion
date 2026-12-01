@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Visor de registros y de fallos. -->
+    <string name="log_title_logs">Registros</string>
+    <string name="log_title_crash">Registros de fallos</string>
+    <string name="log_empty">Sin registros todavía.</string>
+    <string name="log_copy">Copiar</string>
+    <string name="log_copied">Copiado</string>
+    <string name="log_clear">Borrar registros</string>
+    <string name="log_clear_title">¿Borrar los registros?</string>
+    <string name="log_clear_message">Se borrarán los registros guardados en este móvil. No se puede deshacer.</string>
+    <string name="log_local">Los registros se guardan solo en este móvil.</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bolita del interruptor: siempre dentro de la pista. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="@color/text_primary" />
+    <size android:width="20dp" android:height="20dp" />
+</shape>

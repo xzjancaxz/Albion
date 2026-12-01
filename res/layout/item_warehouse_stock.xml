@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Fila de existencias del ListView del Almacén: el row_stock de siempre con
+    el hueco de 8dp que antes ponía el dividerHeight del ListView anidado.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingBottom="8dp">
+
+    <include layout="@layout/row_stock" />
+
+</LinearLayout>

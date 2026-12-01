@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pantallas anchas (≥ 360dp): algo más de aire, que sobra sitio. -->
+<resources>
+    <dimen name="page_pad">12dp</dimen>
+    <dimen name="card_pad">14dp</dimen>
+    <dimen name="card_gap">8dp</dimen>
+    <dimen name="input_h">44dp</dimen>
+    <dimen name="back_row_h">24dp</dimen>
+</resources>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Barra de paginación numerada compartida (view_pager.xml + Pager.java).
+         La usan el Catálogo, el Mercado y el historial de ventas del Almacén. -->
+    <string name="pager_prev">‹</string>
+    <string name="pager_next">›</string>
+    <string name="pager_prev_desc">Página anterior</string>
+    <string name="pager_next_desc">Página siguiente</string>
+
+    <!-- Etiqueta central: "Página 3 de 114". -->
+    <string name="pager_label">Página %1$d de %2$d</string>
+    <!-- Ir a la página %1$d. -->
+    <string name="pager_go">Ir a la página %1$d</string>
+    <string name="pager_jump_title">Ir a la página (1–%1$d)</string>
+    <string name="pager_jump_hint">Número de página</string>
+
+    <string name="self_test_running">Comprobando la base de datos…</string>
+    <string name="self_test_title">Autopruebas</string>
+    <string name="section_help">AYUDA</string>
+    <string name="section_data">DATOS</string><string name="tab_data_main">Resumen</string>
+    <string name="tab_data_activity">Actividad</string>
+    <string name="tab_data_trades">Trades</string>
+    <string name="tab_data_capture">Captura</string>
+    <string name="tab_data_settings">Ajustes del cliente</string>
+    <string name="tab_divider"></string>
+</resources>

@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Barra superior común de la app.
+
+    Única instancia por pantalla: la incluye activity_pager (una sola vez para
+    las seis páginas del pager) y las pantallas sueltas que no viven en el
+    pager (activity_calculator, activity_new_order). Las seis páginas del pager
+    ya NO la incluyen: sus layouts la quitaron para que no se duplicaran
+    appbar/appbar_title/appbar_menu/appbar_bell dentro del mismo árbol, donde
+    un findViewById dependería del orden de inflado.
+
+    AppShell pinta el título de la sección en appbar_title y cablea los dos
+    botones: appbar_menu abre el cajón lateral y appbar_bell el panel de
+    notificaciones. La campana es un VectorDrawable propio (ic_bell) teñido con
+    la paleta; appbar_badge muestra la cantidad de avisos guardados ("9+" si
+    pasa de nueve) y solo se ve cuando hay alguno.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/appbar"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/bg"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="4dp"
+        android:paddingRight="4dp">
+
+        <!-- Hamburguesa: abre el cajón lateral. 48dp de zona pulsable (el glifo
+             mantiene su tamaño). -->
+        <TextView
+            android:id="@+id/appbar_menu"
+            android:layout_width="48dp"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="@string/shell_menu"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="@string/shell_menu_glyph"
+            android:textColor="@color/text_primary"
+            android:textSize="20sp" />
+
+        <!-- Título de la sección activa; lo rellena AppShell.install(). -->
+        <TextView
+            android:id="@+id/appbar_title"
+            style="@style/ScreenTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="4dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/text_primary" />
+
+        <!-- Campana + contador de avisos guardados. El marco crece a 48dp y el
+             relleno se ajusta para que el icono mida lo mismo que antes. -->
+<FrameLayout
+            android:layout_width="48dp"
+            android:layout_height="48dp">
+<ImageView
+                android:id="@+id/appbar_bell"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="@string/shell_notices"
+                android:focusable="true"
+                android:padding="12dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_bell"
+                android:tint="@color/gold" />
+
+            <TextView
+                android:id="@+id/appbar_badge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|right"
+                android:layout_marginTop="4dp"
+                android:layout_marginRight="4dp"
+                android:background="@drawable/bg_chip"
+                android:contentDescription="@string/shell_badge"
+                android:gravity="center"
+                android:minHeight="16dp"
+                android:minWidth="16dp"
+                android:paddingLeft="3dp"
+                android:paddingRight="3dp"
+                android:textColor="@color/gold"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+        </FrameLayout>
+    </LinearLayout>
+
+    <!-- Filo inferior, como el resto de superficies de la app. -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/border_soft" />
+</LinearLayout>

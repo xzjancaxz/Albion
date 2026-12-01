@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+<!--
+    Escala tipográfica (la vigila TypographyTest):
+      10 micro · 11 pie · 12 etiqueta · 13 cuerpo · 14 cuerpo destacado
+      15 título · 16 título grande · 18 pantalla · 20 destacado
+      22 cifra · 24 display
+    No inventar tamaños sueltos: si hace falta uno nuevo, se añade aquí y en
+    la lista de TypographyTest.
+--><style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar"><item name="android:windowBackground">@color/bg</item><item name="android:colorAccent">@color/purple</item><item name="android:colorPrimary">@color/purple</item><item name="android:colorPrimaryDark">@color/bg</item><item name="android:colorControlNormal">@color/text_muted</item><item name="android:colorControlActivated">@color/purple</item><item name="android:textColorPrimary">@color/text_primary</item><item name="android:textColorSecondary">@color/text_secondary</item><item name="android:textColorHint">@color/text_muted</item><item name="android:statusBarColor">@color/bg</item><item name="android:navigationBarColor">@color/bg_card</item><item name="android:windowLightStatusBar">false</item></style><!-- Texto de etiqueta de campo: 10-11sp, morado suave. --><style name="Label"><item name="android:textSize">11sp</item><item name="android:textColor">@color/text_secondary</item><item name="android:letterSpacing">0.02</item></style><!-- Título de tarjeta. --><style name="CardTitle"><item name="android:textSize">12sp</item><item name="android:textStyle">bold</item><item name="android:textColor">@color/text_muted</item><item name="android:letterSpacing">0.12</item><item name="android:textAllCaps">true</item></style><!-- Título de pantalla. --><style name="ScreenTitle"><item name="android:textSize">18sp</item><item name="android:textStyle">bold</item><item name="android:textColor">@color/text_primary</item><item name="android:letterSpacing">0.08</item></style><!-- Cifras grandes de las tarjetas KPI. --><style name="KpiValue"><item name="android:textSize">18sp</item><item name="android:textStyle">bold</item><item name="android:textColor">@color/gold</item></style><style name="GhostButton"><item name="android:background">@drawable/btn_secondary</item><item name="android:textColor">@color/text_secondary</item><item name="android:textSize">12sp</item><item name="android:textStyle">bold</item><item name="android:textAllCaps">false</item><item name="android:minHeight">36dp</item><item name="android:paddingLeft">12dp</item><item name="android:paddingRight">12dp</item></style><style name="PrimaryButton"><item name="android:background">@drawable/btn_primary</item><item name="android:textColor">@color/black</item><item name="android:textSize">13sp</item><item name="android:textStyle">bold</item><item name="android:letterSpacing">0.04</item><item name="android:minHeight">44dp</item><item name="android:textAllCaps">false</item></style>
+    <style name="AppDialog" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/bg_dialog</item>
+        <item name="android:colorAccent">@color/purple</item>
+        <item name="android:textColorPrimary">@color/text_primary</item>
+        <item name="android:textColorSecondary">@color/text_secondary</item>
+        <item name="android:backgroundDimAmount">0.66</item>
+    </style>
+    <style name="AppDateDialog" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">@color/purple</item>
+        <item name="android:textColorPrimary">@color/text_primary</item>
+        <item name="android:textColorSecondary">@color/text_secondary</item>
+        <item name="android:backgroundDimAmount">0.66</item>
+        <item name="android:datePickerStyle">@android:style/Widget.Material.DatePicker</item>
+    </style>
+    <style name="ClientNavItem">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:textColor">@color/text_muted</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+    <style name="DrawerItem">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">44dp</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:foreground">?android:attr/selectableItemBackground</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingLeft">14dp</item>
+        <item name="android:paddingRight">14dp</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+<style name="BottomNavItem">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:textColor">@color/text_muted</item>
+    </style></resources>

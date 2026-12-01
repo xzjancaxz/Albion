@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Data section (Summary, Activity, Trades, Capture and Settings tabs).
+    Same names, same order and same format markers as res/values/strings_datos.xml.
+    Albion proper nouns, in-game item ids and stored preference values are not translated.
+-->
+<resources>
+    <!-- Buttons shared by the dialogs of this section. -->
+    <string name="dt_clear">Clear</string>
+
+    <!-- ==================== Summary (DataMainPage) ==================== -->
+    <string name="dt_main_missing_title">PCAPdroid is missing</string>
+    <string name="dt_main_missing_body">Install PCAPdroid to capture the game data.</string>
+    <string name="dt_main_off_title">Capture is off</string>
+    <string name="dt_main_off_body">Start the capture and then open Albion Online. The client reads the market data while you play.</string>
+    <string name="dt_main_start">Start capture</string>
+    <string name="dt_main_on_title">Capturing data</string>
+    <string name="dt_main_on_body">Keep playing. Market offers are saved when you stop.</string>
+    <string name="dt_main_wait_title">Waiting for Albion Online</string>
+    <string name="dt_main_wait_body">Open the game and sign in. This page updates by itself.</string>
+    <string name="dt_main_stop">Stop capture</string>
+    <string name="dt_main_pcap_toast">If PCAPdroid asks, choose «Always»</string>
+
+    <!-- Setup checks card. -->
+    <string name="dt_main_setup_label">SETUP</string>
+    <string name="dt_main_row_capture">Capture</string>
+    <string name="dt_main_state_on">On</string>
+    <string name="dt_main_state_off">Off</string>
+    <string name="dt_main_row_traffic">Game traffic</string>
+    <string name="dt_main_row_server">Server</string>
+    <string name="dt_main_row_character">Character</string>
+    <string name="dt_main_row_location">Location</string>
+    <string name="dt_main_waiting">Waiting</string>
+    <string name="dt_main_checks_fmt">%1$d of 5 checks</string>
+
+    <!-- Servers as the app names them (the stored value is east/europe/west). -->
+    <string name="dt_main_server_west">Americas</string>
+    <string name="dt_main_server_east">Asia</string>
+    <string name="dt_main_server_europe">Europe</string>
+
+    <!-- =================== Activity (DataActivityPage) ================== -->
+    <string name="dt_activity_recording">● Recording</string>
+    <string name="dt_activity_idle">● Idle</string>
+    <string name="dt_activity_city">In the city</string>
+    <string name="dt_activity_no_session">No session running</string>
+    <string name="dt_activity_started_today">Started today at %1$s</string>
+    <string name="dt_activity_hint">Leave the city and the session starts by itself, or start it now. Cities, islands and hideouts do not start it.</string>
+    <string name="dt_activity_new_session">New session</string>
+    <string name="dt_activity_start_session">Start session</string>
+    <string name="dt_activity_end_session">End session</string>
+    <string name="dt_activity_end">End</string>
+    <string name="dt_activity_end_confirm">End session?</string>
+    <string name="dt_activity_end_confirm_desc">The session moves to Recent. Your next outing starts a new one.</string>
+    <string name="dt_activity_no_data">Session with no data: not saved</string>
+
+    <!-- Total and counters. -->
+    <string name="dt_activity_total_silver">Total silver</string>
+    <string name="dt_activity_total_desc">Silver plus loot and gathering value</string>
+    <string name="dt_stat_silver">Silver</string>
+    <string name="dt_stat_fame">Fame</string>
+    <string name="dt_stat_loot">Loot</string>
+    <string name="dt_stat_gathered">Gathered</string>
+    <string name="dt_stat_mobs">Mobs</string>
+    <string name="dt_stat_kills">PvP kills</string>
+    <string name="dt_stat_deaths">Deaths</string>
+    <plurals name="dt_stat_items"><item quantity="one">%1$d item</item><item quantity="other">%1$d items</item></plurals>
+
+    <!-- Runs and recent sessions. -->
+    <string name="dt_activity_runs_short">One per map</string>
+    <string name="dt_activity_runs">Runs</string>
+    <string name="dt_activity_runs_desc">Runs appear when you enter maps. Several open zones in a row count as one run.</string>
+    <string name="dt_activity_recent_sessions">RECENT SESSIONS</string>
+    <string name="dt_activity_mobs_title">Mobs killed</string>
+    <string name="dt_activity_mobs_empty">No mobs killed in this session yet.</string>
+    <string name="dt_activity_mob_unknown">Mob #%1$s</string>
+    <string name="dt_activity_loot_title">Loot and gathering</string>
+    <string name="dt_activity_loot_empty">Nothing gathered in this session yet.</string>
+    <string name="dt_activity_per_hour">%1$s /h</string>
+    <string name="dt_activity_pending">Figures come from the capture: they need PCAPdroid running and game traffic.</string>
+    <string name="dt_stat_units">items</string>
+    <string name="dt_activity_recent_empty">The last 50 from this phone are saved here.</string>
+    <string name="dt_activity_recent_item">• %1$s</string>
+    <string name="dt_activity_clear_all">Clear all</string>
+    <string name="dt_activity_clear_all_confirm">Clear recent sessions?</string>
+    <string name="dt_activity_clear_all_confirm_desc">Every session saved on this phone will be removed.</string>
+
+    <!-- ==================== Trades (DataTradesPage) ====================== -->
+    <string name="dt_trades_bought">Bought</string>
+    <string name="dt_trades_sold">Sold</string>
+    <plurals name="dt_trades_count"><item quantity="one">%1$d trade</item><item quantity="other">%1$d trades</item></plurals>
+    <string name="dt_trades_filter_all">All</string>
+    <string name="dt_trades_search_hint">Search items or places</string>
+    <string name="dt_trades_clear_search">Clear the search</string>
+    <string name="dt_trades_add">Add trade</string>
+    <string name="dt_trades_new">New trade</string>
+    <string name="dt_trades_movements">Movements</string>
+    <string name="dt_trades_remove">Remove</string>
+    <string name="dt_trades_kind_buy">Buy</string>
+    <string name="dt_trades_kind_sell">Sell</string>
+    <string name="dt_trades_no_match">No trades match</string>
+    <string name="dt_trades_no_match_hint">Try another filter or search.</string>
+    <string name="dt_trades_empty">No trades yet</string>
+    <string name="dt_trades_empty_hint">Instant buys and sells are saved as you make them. Orders, when you open their market mail.</string>
+
+    <!-- Manual entry dialog. -->
+    <string name="dt_trades_item_hint">Item</string>
+    <string name="dt_trades_price_hint">Unit price</string>
+    <string name="dt_trades_qty_hint">Quantity (1)</string>
+    <string name="dt_trades_market_title">Market</string>
+    <string name="dt_trades_market_fmt">Market: %1$s</string>
+    <string name="dt_trades_type_fmt">Type: %1$s</string>
+    <string name="dt_trades_need_item_price">Enter an item and a price</string>
+
+    <!-- =================== Uploads (DataUploadsPage) ===================== -->
+    <string name="dt_uploads_intro">The last 100 uploads of this session. Every offer captured is saved as a price.</string>
+    <string name="dt_uploads_empty_title">No uploads yet</string>
+    <string name="dt_uploads_empty_hint">Start the capture in Summary and open the game market. Every batch of offers will show up here.</string>
+    <string name="dt_uploads_saved">Saved</string>
+    <string name="dt_uploads_partial">Partial</string>
+    <string name="dt_uploads_skipped">Skipped</string>
+
+    <!-- =================== Capture (DataCapturePage) ===================== -->
+    <!-- First block: the capture sessions (one card per block). -->
+    <string name="dt_capture_sessions_title">Capture sessions</string>
+    <string name="dt_capture_sessions_empty_title">No sessions yet</string>
+    <string name="dt_capture_sessions_empty_hint">Every time you start the capture a session opens with what it captures.</string>
+    <string name="dt_capture_session_title">Capture session</string>
+
+    <!-- Second block: prices, grouped by sync run. -->
+    <string name="dt_capture_prices_title">Prices updated</string>
+    <string name="dt_capture_prices_empty_title">No price changes yet</string>
+    <string name="dt_capture_prices_empty_hint">They show up here as soon as the capture sees the game market.</string>
+    <!-- Run summary: «12 prices · 5 items · 3 cities». -->
+    <string name="dt_capture_price_summary_fmt">%1$s · %2$s · %3$s</string>
+    <!-- Item, city and old → new price; the amounts already carry the « s». -->
+    <string name="dt_capture_price_row">%1$s · %2$s → %3$s</string>
+    <!-- Tail of the detail when a run has more rows than the ones opened. -->
+    <string name="dt_capture_price_more">… and %1$d more prices</string>
+    <string name="dt_capture_summary_fmt">%1$s · %2$s · %3$s · %4$s</string>
+    <!-- Session schedule: «14:05 → 14:37» or «14:05 → in progress». -->
+    <string name="dt_capture_schedule_fmt">%1$s → %2$s</string>
+    <string name="dt_capture_running">in progress</string>
+    <!-- Detail: city, number of offers and price range (min – max). -->
+    <string name="dt_capture_item_row">%1$s · %2$s · %3$s – %4$s</string>
+    <string name="dt_capture_detail_empty">This session saved no per-item detail.</string>
+    <string name="dt_capture_close">Close</string>
+    <plurals name="dt_capture_offers">
+        <item quantity="one">1 offer</item>
+        <item quantity="other">%1$d offers</item>
+    </plurals>
+    <plurals name="dt_capture_items">
+        <item quantity="one">1 item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <plurals name="dt_capture_cities">
+        <item quantity="one">1 city</item>
+        <item quantity="other">%1$d cities</item>
+    </plurals>
+    <plurals name="dt_capture_trades">
+        <item quantity="one">1 trade</item>
+        <item quantity="other">%1$d trades</item>
+    </plurals>
+    <plurals name="dt_capture_prices_count">
+        <item quantity="one">1 price</item>
+        <item quantity="other">%1$d prices</item>
+    </plurals>
+
+    <!-- Relative dates of the tab. -->
+    <string name="dt_capture_ago_now">now</string>
+    <string name="dt_capture_ago_min">%1$d min ago</string>
+    <string name="dt_capture_ago_hour">%1$d h ago</string>
+    <string name="dt_capture_ago_day">%1$d day ago</string>
+    <string name="dt_capture_ago_days">%1$d days ago</string>
+
+    <!-- =================== Settings (DataSettingsPage) =================== -->
+
+    <string name="dt_settings_section_trackers">Trackers</string>
+    <string name="dt_settings_record_activity">Record activity</string>
+    <string name="dt_settings_record_activity_desc">A session starts when you leave the city or with Start session, and ends with End or after 30 minutes away. Phone only.</string>
+    <string name="dt_settings_record_trades">Record trades</string>
+    <string name="dt_settings_record_trades_desc">Saves your instant buys and sells, and orders when you open their mail.</string>
+    <string name="dt_settings_clear_activity">Clear history</string>
+    <string name="dt_settings_clear_trades">Clear trades</string>
+    <string name="dt_settings_clear_activity_confirm">Clear activity history?</string>
+    <string name="dt_settings_clear_activity_confirm_desc">Recent sessions saved on this phone will be deleted.</string>
+    <string name="dt_settings_activity_cleared">History cleared</string>
+    <string name="dt_settings_clear_trades_confirm">Clear all trades?</string>
+    <string name="dt_settings_clear_trades_confirm_desc">Recorded buys and sells will be deleted. This cannot be undone.</string>
+    <string name="dt_settings_trades_cleared">Trades cleared</string>
+
+    <string name="dt_settings_section_logs">Logs and help</string>
+    <string name="dt_settings_log_info">Information and above</string>
+    <string name="dt_settings_log_debug">Debug</string>
+    <string name="dt_settings_log_level">Log level</string>
+    <string name="dt_settings_logs">Logs</string>
+    <string name="dt_settings_crashes">Crashes</string>
+
+    <string name="dt_settings_section_pcapdroid">PCAPdroid</string>
+    <string name="dt_settings_pcap_note">Capture only turns on with the Capture button. PCAPdroid asks for permission the first time and remembers it; if you also set the same API key here and in PCAPdroid, it will not ask again.</string>
+    <string name="dt_settings_api_key">PCAPdroid API key</string>
+    <string name="dt_settings_api_key_empty">API key: (not set)</string>
+    <string name="dt_settings_api_key_fmt">API key: %1$s…</string>
+
+    <string name="dt_settings_section_battery">Battery</string>
+    <string name="dt_settings_allow_bg">Allow capture in the background</string>
+    <string name="dt_settings_battery_note">Keeps Android from cutting the capture while the screen is off.</string>
+    <string name="dt_settings_battery_unavailable">Battery settings are not available</string>
+
+    <!-- Past session on the same screen and mob card. -->
+    <string name="dt_activity_past_badge">Past session</string>
+    <string name="dt_activity_past_title">Session of %1$s</string>
+    <string name="dt_activity_back">Back</string>
+    <string name="dt_activity_mob_deaths">Deaths: %1$d</string>
+    <string name="dt_activity_mob_maxhp">Max health: %1$s</string>
+    <string name="dt_activity_mob_damage">Damage you dealt: %1$s</string>
+    <string name="dt_activity_mob_kill_line">· Health %1$s · damage %2$s · %3$d hits</string>
+    <string name="dt_activity_mob_more">… and %1$d more</string>
+    <string name="dt_activity_mob_no_detail">No health/damage detail in this session.</string>
+
+    <string name="dt_activity_mobs_no_session">It will show while a session is running.</string>
+    <string name="dt_activity_damage_by">Damage by character:</string>
+    <string name="dt_activity_damage_source">· %1$s: %2$s (%3$d hits)</string>
+    <string name="dt_activity_damage_self">You</string>
+    <string name="dt_activity_damage_unknown">Unknown</string>
+    <string name="dt_activity_mob_detail_by">Detail of each death:</string>
+</resources>

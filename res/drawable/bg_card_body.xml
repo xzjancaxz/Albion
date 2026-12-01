@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Trozo central de una tarjeta partida en varias filas (ver bg_card_top.xml):
+    mismo relleno que bg_card pero sin esquinas, para que las filas apiladas se
+    lean como una sola tarjeta.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/bg_card" />
+</shape>

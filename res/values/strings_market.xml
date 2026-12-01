@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources><string name="mk_fav_chip_n">★ Favoritos (%1$d)</string><string name="mk_fav_chip">★ Favoritos</string><string name="mk_history_empty">Sin histórico para este mercado y calidad</string><string name="mk_history_title">Histórico de precio</string><string name="mk_history_1d">1D</string><string name="mk_history_7d">7D</string><string name="mk_history_30d">30D</string><string name="mk_sync_pending">%1$d sin actualizar</string><string name="mk_choose_quality">Elige una calidad para guardar el precio</string><string name="mk_quality_all">Todas</string><string name="mk_quality_fmt">%1$s</string><string name="mk_quality_title">Calidad</string><string name="mk_sort_alpha">Alfabético</string><string name="mk_sort_price_desc">Precio ↓</string><string name="mk_sort_price_asc">Precio ↑</string><string name="mk_sort_title">Orden</string>
+
+    <!-- Pantalla Mercado: cabecera. -->
+    <string name="mk_title">Mercado</string>
+    <string name="mk_subtitle">Precios por mercado y calidad</string>
+
+    <!-- Campo de mercado y calidad: "X ▾". La categoría se elige en el
+         selector jerárquico; sus textos viven en strings_picker_tree.xml. -->
+    <string name="mk_market_all">Todos</string>
+    <string name="mk_field_market">Mercado</string>
+    <string name="mk_field_value">%1$s</string>
+
+    <!-- Buscador y selector de calidad. -->
+    <string name="mk_search_hint">Buscar objeto…</string>
+    <string name="mk_quality_label">Calidad</string>
+    <string name="mk_quality_value">%1$s ▾</string>
+
+    <!-- Lista: fila, precio y estado vacío. -->
+    <string name="mk_empty_no_prices">Sin precios guardados. Pulsa «Actualizar precios».</string>
+    <string name="mk_row_no_buy">Precio de compra no encontrado</string>
+    <string name="mk_row_no_filter_price">Sin precio en %1$s</string>
+    <string name="mk_row_buy_fmt">%1$s: %2$s</string>
+    <string name="mk_row_sell_fmt">Mercado Negro: %2$s</string>
+    <string name="mk_empty_hint">Prueba con otra búsqueda, mercado o selección</string>
+    <string name="mk_no_price">—</string>
+    <string name="mk_meta">%1$s · %2$s</string>
+
+    <!-- Diálogo de precio (mismo objeto que el del Catálogo, con edición). -->
+    <string name="mk_close">Cerrar</string>
+    <!-- Botón X del diálogo ("×"). -->
+    <string name="mk_close_x">×</string>
+    <string name="mk_dialog_error">No se pudo abrir el objeto. Inténtalo de nuevo.</string>
+    <string name="mk_dialog_prices_label">Precios · %1$s</string>
+    <string name="mk_dialog_loading_prices">Cargando precios…</string>
+    <string name="mk_price_label">Precio</string>
+    <string name="mk_price_hint">0</string>
+    <string name="mk_dialog_current">Precio actual: %1$s</string>
+    <string name="mk_save">Guardar</string>
+    <string name="mk_remove">Quitar</string>
+    <string name="mk_saved">Precio guardado</string>
+    <string name="mk_removed">Precio eliminado</string>
+    <string name="mk_bad_price">Precio no válido</string>
+
+    <!-- Diálogo de precio en rejilla 3x3: subtítulo con tier+encantamiento,
+         calidad activa y tipo, celdas de mercado y tiempo relativo. -->
+    <string name="mk_dialog_subtitle">%1$s · %2$s · %3$s</string>
+    <string name="mk_cell_when">%1$s · %2$s</string>
+    <string name="mk_ago_now">ahora</string>
+    <string name="mk_ago_min">hace %1$d min</string>
+    <string name="mk_ago_hour">hace %1$d h</string>
+    <plurals name="mk_ago_days">
+        <item quantity="one">hace %1$d día</item>
+        <item quantity="other">hace %1$d días</item>
+    </plurals>
+    <!-- Los controles de edición usan el mercado de la pantalla (sin selector). -->
+    <string name="mk_dialog_edit_label">Precio · %1$s · %2$s</string>
+    <!-- Toast final de la sincronización: cuenta los mercados sin datos. -->
+    <plurals name="mk_dialog_sync_done_failed">
+        <item quantity="one">%1$d precios actualizados · %2$d mercado sin datos</item>
+        <item quantity="other">%1$d precios actualizados · %2$d mercados sin datos</item>
+    </plurals>
+
+    <!-- Lista de precios del diálogo: fila y "Actualizado" por mercado. -->
+    <string name="mk_price_row">%1$s — %2$s</string>
+    <string name="mk_price_updated">Actualizado %1$s</string>
+    <string name="mk_price_no_data">sin datos</string>
+
+    <!-- Sincronización del objeto desde el diálogo (8 mercados x 5 calidades). -->
+    <string name="mk_dialog_sync">Sincronizar objeto</string>
+    <string name="mk_dialog_syncing">Sincronizando…</string>
+    <string name="mk_dialog_sync_done">%1$d precios actualizados</string>
+    <string name="mk_dialog_sync_uptodate">Precios al día</string>
+    <string name="mk_dialog_sync_partial">Algunos precios no se pudieron descargar</string>
+    <string name="mk_dialog_sync_error">No se pudo sincronizar el objeto</string>
+
+    <!-- Heredados: la lista pagina con la barra numerada de view_pager.xml; se
+         conservan porque values-en sigue declarándolos. -->
+    <string name="mk_more">Mostrando %1$d de %2$d · toca para cargar más</string>
+    <string name="mk_more_idle">Mostrar más</string>
+
+    <!-- Actualización de la selección desde AODP (5 calidades, lotes de 100). -->
+    <string name="mk_sync">Actualizar precios</string>
+    <string name="mk_syncing">Actualizando…</string>
+    <string name="mk_syncing_progress">Actualizando… %1$d/%2$d</string>
+    <string name="mk_sync_done">%1$d precios actualizados</string>
+    <string name="mk_sync_empty">No hay objetos que actualizar en la selección</string>
+    <string name="mk_sync_error">No se pudo conectar con la API de precios</string>
+    <string name="mk_sync_disabled">Sincronización desactivada en Ajustes</string>
+
+    <string name="mk_sync_all_title">Sincronizar todo el catálogo</string>
+    <string name="mk_sync_all_message">Se descargarán los precios de %1$d objetos en los %3$d mercados, en tandas pequeñas y con pausas. Tardará unos %2$d minutos; la API pública puede limitar las peticiones y la descarga se reanudará sola.</string>
+    <string name="mk_sync_all_ok">Sincronizar</string>
+    <string name="mk_sync_cooldown">Espera %1$d s antes de volver a sincronizar</string>
+    <plurals name="mk_sync_failed_batches">
+        <item quantity="one">%1$d lote fallido</item>
+        <item quantity="other">%1$d lotes fallidos</item>
+    </plurals>
+
+    <string name="mk_empty_favorites">No tienes favoritos en este mercado.</string>
+
+    <string name="mk_first_sync_title">Primera descarga de precios</string>
+    <string name="mk_first_sync_detail">No había precios guardados: se descargan solos de AODP.</string>
+</resources>

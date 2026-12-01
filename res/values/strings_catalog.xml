@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources><string name="cat_meta_quality">%1$s · %2$s · %3$s</string><string name="mk_meta_quality">%1$s · %2$s · %3$s</string><string name="cat_stats_fmt">Peso %1$s · Daño %2$s · %3$s</string><string name="slot_mainhand">Mano principal</string><string name="slot_offhand">Mano secundaria</string><string name="slot_armor">Armadura</string><string name="slot_head">Cabeza</string><string name="slot_shoes">Pies</string><string name="slot_cape">Capa</string><string name="slot_bag">Bolsa</string><string name="slot_mount">Montura</string>
+
+    <!-- Pantalla Catálogo: cabecera y estado. -->
+    <string name="cat_title">Catálogo</string>
+    <!--
+        Etiqueta de la pestaña Catálogo. tab_bar.xml y el manifiesto la piden a
+        este archivo (no a base.xml) para que el catálogo sea autosuficiente;
+        si se duplica en otro values, aapt falla.
+    -->
+    <string name="nav_catalog">Catálogo</string>
+    <string name="tab_data">Datos</string>
+    <string name="tab_catalog">Catálogo</string>
+    <string name="cat_loading">Cargando catálogo…</string>
+    <string name="cat_no_items">Sin objetos</string>
+    <string name="cat_no_categories">Sin categorías</string>
+    <!-- Buscador global: con texto ignora categoría, tipo, tier y encantamiento. -->
+    <string name="cat_search_hint">Buscar en el catálogo…</string>
+    <string name="cat_no_results">Sin resultados</string>
+    <!-- "16 categorías · 11.400 objetos". -->
+    <string name="cat_subtitle">%1$s categorías · %2$s objetos</string>
+
+    <!-- Categoría, subcategoría y tipo se eligen en el selector jerárquico;
+         sus textos viven en strings_picker_tree.xml. -->
+
+    <!-- Fila de objeto: "T5.2 · Battleaxe". -->
+    <string name="cat_meta">%1$s · %2$s</string>
+    <string name="cat_no_price">—</string>
+
+    <!-- Heredados: la lista ya es plana (sin cabeceras de tier) y pagina con la
+         barra numerada de view_pager.xml; se conservan porque values-en sigue
+         declarándolos. -->
+    <string name="cat_tier_header">T%1$d</string>
+    <string name="cat_more">Mostrando %1$d de %2$d · toca para cargar más</string>
+
+    <!-- Diálogo de detalle de un objeto: SOLO LECTURA. Precios por mercado con
+         su fecha, "Sincronizar objeto" y la X de cerrar; el precio se edita en
+         Mercado. -->
+    <string name="cat_dialog_error">No se pudo abrir el objeto. Inténtalo de nuevo.</string>
+    <string name="cat_prices_label">Precios · %1$s</string>
+    <string name="cat_loading_prices">Cargando precios…</string>
+    <string name="cat_price_row">%1$s — %2$s</string>
+    <string name="cat_close">Cerrar</string>
+    <!-- Botón X del diálogo de objeto ("×"). -->
+    <string name="cat_close_x">×</string>
+
+    <!-- Diálogo: sincronización del objeto con la API de precios (todas las
+         ciudades y las cinco calidades). -->
+    <string name="cat_sync_item">Sincronizar objeto</string>
+    <string name="cat_syncing_item">Sincronizando…</string>
+    <string name="cat_sync_item_done">%1$d precios actualizados</string>
+    <string name="cat_sync_item_uptodate">Precios al día</string>
+    <string name="cat_sync_item_partial">Algunos precios no se pudieron descargar</string>
+    <string name="cat_sync_item_error">No se pudo sincronizar el objeto</string>
+
+    <!-- Diálogo de objeto en rejilla 3x3. Subtítulo: tier+encantamiento,
+         calidad usada y tipo ("T4.3 · Normal · Aegis astral"). -->
+    <string name="cat_dialog_subtitle">%1$s · %2$s · %3$s</string>
+    <!-- Segunda línea de cada celda: "17/11 16h05 · hace 12 min". -->
+    <string name="cat_cell_when">%1$s · %2$s</string>
+    <string name="cat_ago_now">ahora</string>
+    <string name="cat_ago_min">hace %1$d min</string>
+    <string name="cat_ago_hour">hace %1$d h</string>
+    <plurals name="cat_ago_days">
+        <item quantity="one">hace %1$d día</item>
+        <item quantity="other">hace %1$d días</item>
+    </plurals>
+    <!-- Toast final de la sincronización: los mercados que no dieron datos no
+         abortan la tanda, solo se cuentan. -->
+    <plurals name="cat_sync_item_done_failed">
+        <item quantity="one">%1$d precios actualizados · %2$d mercado sin datos</item>
+        <item quantity="other">%1$d precios actualizados · %2$d mercados sin datos</item>
+    </plurals>
+
+    <!-- Segunda línea de cada precio: "Actualizado 17/11 14:20" o "sin datos". -->
+    <string name="cat_price_updated">Actualizado %1$s</string>
+    <string name="cat_price_no_data">sin datos</string>
+
+    <!-- Heredado: lo sigue declarando row_catalog_group.xml (layout que ya no
+         se infla desde el catálogo pero que sigue en res/layout). -->
+    <string name="cat_update">Actualizar</string>
+    <string name="item_stats_power">Poder %1$s</string>
+    <string name="item_stats_damage">Daño %1$s</string>
+    <string name="item_stats_speed">Vel. %1$s</string>
+    <string name="item_stats_range">Alcance %1$s</string>
+    <string name="item_stats_ability_power">Poder de habilidad %1$s</string>
+    <string name="item_stats_two_handed">A dos manos</string>
+    <string name="item_stats_durability">Durabilidad %1$s</string>
+    <string name="item_stats_weight">Peso %1$s</string>
+    <string name="item_stats_nutrition">Nutrición %1$s</string>
+    <string name="item_abilities_title">HABILIDADES</string>
+    <string name="item_energy">energía</string>
+    <string name="item_seconds">s</string>
+</resources>

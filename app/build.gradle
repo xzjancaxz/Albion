@@ -1,0 +1,114 @@
+plugins {
+    id 'com.android.application' version '9.5.2'
+}
+
+// Firma por entorno: ALBION_STORE_PASSWORD / ALBION_KEY_PASSWORD (o los nombres
+// que ya usa CI, KEYSTORE_PASSWORD / KEY_PASSWORD) y keystore externo con
+// ALBION_KEYSTORE. Si no hay variables se usan los .kspass/.keypass locales.
+// Debug firma con la clave de debug de Android, nunca con la de release.
+def envOrProp = { String name ->
+    String v = System.getenv(name)
+    if (!v) {
+        def p = project.findProperty(name)
+        v = p == null ? null : p.toString()
+    }
+    return v ?: null
+}
+def signingSecret = { String fileName, String... names ->
+    for (String n : names) {
+        def v = envOrProp(n)
+        if (v) return v
+    }
+    def f = new File(rootProject.projectDir, fileName)
+    return f.isFile() ? f.text.trim() : null
+}
+def storeSecret = signingSecret('.kspass', 'ALBION_STORE_PASSWORD',
+        'ALBION_KEYSTORE_PASSWORD', 'KEYSTORE_PASSWORD')
+def keySecret = signingSecret('.keypass', 'ALBION_KEY_PASSWORD', 'KEY_PASSWORD')
+def keyStorePath = envOrProp('ALBION_KEYSTORE')
+def keyStoreFile = keyStorePath ? new File(keyStorePath)
+        : new File(rootProject.projectDir, 'keystore.jks')
+def keyAliasName = envOrProp('ALBION_KEY_ALIAS') ?: 'albion'
+
+android {
+    namespace 'com.dsh.albiontracker'
+    compileSdk 34
+    buildToolsVersion '34.0.0'
+
+    defaultConfig {
+        applicationId "com.dsh.albiontracker"
+        minSdk 26
+        targetSdk 34
+        versionCode 90000
+        versionName "9.0.0"
+    }
+
+    // El proyecto no usa Gradle por defecto: los fuentes están en la raíz.
+    sourceSets {
+        main {
+            manifest.srcFile '../AndroidManifest.xml'
+            java.srcDirs = ['../src']
+            kotlin.srcDirs = ['../src']
+            res.srcDirs = ['../res']
+            assets.srcDirs = ['../assets']
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    // Release firma con la clave externa (keystore.jks o ALBION_KEYSTORE); si
+    // faltan credenciales, Gradle falla al firmar en vez de usar una en claro.
+    signingConfigs {
+        albion {
+            storeFile keyStoreFile
+            if (storeSecret != null) storePassword storeSecret
+            keyAlias keyAliasName
+            if (keySecret != null) keyPassword keySecret
+        }
+    }
+
+    buildFeatures {
+        // Sin ViewBinding: seguimos con findViewById para no cambiar el estilo.
+        viewBinding false
+    }
+
+    buildTypes {
+        release {
+            // R8: sin esto el APK pesa 1,34 MB en vez de ~0,7 MB porque
+            // conserva toda la información de depuración.
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
+                    'proguard-rules.pro'
+            signingConfig signingConfigs.albion
+        }
+        debug {
+            // Clave de debug propia: ya no se instala encima del release firmado
+            // con la clave antigua (habría que desinstalar antes).
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    // Los avisos de seguridad (componentes exportados, manifiesto, depuración)
+    // vuelven a frenar la release; solo se silencian checks de diseño ya conocidos.
+    lint {
+        abortOnError true
+        checkReleaseBuilds true
+        // NewApi/Deprecated ya se controlan a mano con Build.VERSION.SDK_INT y
+        // con la API mínima 26; no son avisos de seguridad.
+        disable 'NewApi', 'Deprecated'
+    }
+}
+
+dependencies {
+    // Fase 2: primera biblioteca de AndroidX. Solo RecyclerView (arrastra
+    // core, customview, annotation y collection).
+    implementation 'androidx.recyclerview:recyclerview:1.3.2'
+    // Fase 2: fragmentos AndroidX. fragment 1.8.5 y activity 1.8.2 comparten la
+    // misma línea de lifecycle y son la base de la migración de android.app.Fragment.
+    implementation 'androidx.fragment:fragment:1.8.5'
+    implementation 'androidx.activity:activity:1.8.2'
+}

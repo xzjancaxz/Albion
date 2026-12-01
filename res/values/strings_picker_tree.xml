@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Selector jerárquico de categoría, subcategoría y tipo. -->
+    <string name="tree_title">Categorías</string>
+    <string name="tree_up">‹</string>
+    <string name="tree_chevron">›</string>
+    <string name="tree_loading">Cargando…</string>
+    <!-- Ruta de la cabecera: "Categorías › Armas › Hacha". -->
+    <string name="tree_path">%1$s › %2$s</string>
+
+    <!-- Opciones que devuelven "todo" en cada nivel. -->
+    <string name="tree_all_catalog">Todos los objetos</string>
+    <string name="tree_all_category">Toda la categoría</string>
+    <string name="tree_all_types">Todos los tipos</string>
+    <string name="tree_no_subcategory">Sin subcategoría</string>
+
+    <!-- Filtros de tier y encantamiento compartidos por Catálogo y Mercado. -->
+    <string name="filter_tier">Tier</string>
+    <string name="filter_tier_all">Todos</string>
+    <string name="filter_tier_value">T%1$d</string>
+    <string name="filter_tier_field">%1$s</string>
+    <string name="filter_enchant">Encantamiento</string>
+    <string name="filter_enchant_all">Todos</string>
+    <string name="filter_enchant_value">.%1$d</string>
+    <string name="filter_enchant_field">%1$s</string>
+
+    <!-- Campo único de Catálogo y Mercado: "Categoría: Armas › Hacha". -->
+    <string name="filter_label_market">MERCADO</string>
+    <string name="filter_label_category">CATEGORÍA</string>
+    <string name="filter_label_tier">TIER</string>
+    <string name="filter_label_enchant">ENCANT.</string>
+    <string name="filter_label_quality">CALIDAD</string>
+    <string name="filter_label_order">ORDEN</string>
+    <string name="tree_label">Categoría</string>
+    <string name="tree_field">%1$s</string>
+
+</resources>

@@ -1,0 +1,336 @@
+package com.dsh.albiontracker.ui;
+
+import android.app.AlertDialog;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import androidx.fragment.app.Fragment;
+
+import com.dsh.albiontracker.AppLog;
+import com.dsh.albiontracker.R;
+import com.dsh.albiontracker.data.Repository;
+import com.dsh.albiontracker.data.Settings;
+
+/** Página Ajustes del cliente dentro del pager de Datos. */
+public final class DataSettingsPage extends Fragment {
+
+    private Settings settings;
+    private LinearLayout content;
+
+    /** Último diálogo modal abierto; se cierra en {@link #onDestroyView()}. */
+    private AlertDialog visibleDialog;
+
+    @Override
+    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle state) {
+        // Mismo panel único que Resumen: el contenido con su scroll dentro de
+        // una tarjeta redondeada y 8dp de hueco sobre la barra inferior.
+        LinearLayout root = ClientUi.pageRoot(getActivity());
+        LinearLayout panel = ClientUi.panel(getActivity(), root);
+        ScrollView scroll = new ScrollView(getActivity());
+        scroll.setFillViewport(true);
+        content = new LinearLayout(getActivity());
+        content.setOrientation(LinearLayout.VERTICAL);
+        int pad = ClientUi.dp(getActivity(), 12);
+        content.setPadding(pad, pad, pad, pad);
+        scroll.addView(content);
+        panel.addView(scroll, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.MATCH_PARENT));
+        settings = new Settings(getActivity());
+        render();
+        return root;
+    }
+
+    private void render() {
+        if (content == null) {
+            return;
+        }
+        content.removeAllViews();
+
+        ClientUi.section(getActivity(), content,
+                getString(R.string.dt_settings_section_trackers));
+        LinearLayout trackers = ClientUi.card(getActivity(), content);
+        ClientUi.switchRow(getActivity(), trackers,
+                getString(R.string.dt_settings_record_activity),
+                getString(R.string.dt_settings_record_activity_desc),
+                settings.recordActivity(), new ClientUi.Toggle() {
+                    @Override
+                    public void onChange(boolean on) {
+                        settings.setRecordActivity(on);
+                    }
+                });
+        ClientUi.switchRow(getActivity(), trackers,
+                getString(R.string.dt_settings_record_trades),
+                getString(R.string.dt_settings_record_trades_desc),
+                settings.recordTrades(), new ClientUi.Toggle() {
+                    @Override
+                    public void onChange(boolean on) {
+                        settings.setRecordTrades(on);
+                    }
+                });
+        LinearLayout actions = new LinearLayout(getActivity());
+        actions.setPadding(0, ClientUi.dp(getActivity(), 8), 0, 0);
+        TextView clearActivity = danger(getString(R.string.dt_settings_clear_activity));
+        actions.addView(clearActivity, weightMargin());
+        TextView clearTrades = danger(getString(R.string.dt_settings_clear_trades));
+        actions.addView(clearTrades, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        trackers.addView(actions);
+        clearActivity.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                confirm(getString(R.string.dt_settings_clear_activity_confirm),
+                        getString(R.string.dt_settings_clear_activity_confirm_desc),
+                        new Runnable() {
+                            @Override
+                            public void run() {
+                                getActivity().getSharedPreferences("activity", 0).edit()
+                                        .remove("sessions")
+                                        .putLong("session_start", 0L)
+                                        .apply();
+                                Ui.toast(getActivity(),
+                                        getString(R.string.dt_settings_activity_cleared));
+                            }
+                        });
+            }
+        });
+        clearTrades.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                confirm(getString(R.string.dt_settings_clear_trades_confirm),
+                        getString(R.string.dt_settings_clear_trades_confirm_desc),
+                        new Runnable() {
+                            @Override
+                            public void run() {
+                                final android.app.Activity activity = getActivity();
+                                if (activity == null || !isAdded()) {
+                                    return;
+                                }
+                                final android.content.Context context =
+                                        activity.getApplicationContext();
+                                if (context == null) {
+                                    return;
+                                }
+                                // Borrar trades escribe en SQLite: fuera del
+                                // hilo principal y sin tocar la vista si la
+                                // página ya no está.
+                                DataThread.run(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        Repository repo = new Repository(context);
+                                        try {
+                                            repo.clearTrades();
+                                        } catch (RuntimeException error) {
+                                            AppLog.failure("DataSettingsPage",
+                                                    "DataSettingsPage#clearTrades", error);
+                                            return;
+                                        } finally {
+                                            repo.close();
+                                        }
+                                        DataThread.post(new Runnable() {
+                                            @Override
+                                            public void run() {
+                                                if (getActivity() == null || !isAdded()) {
+                                                    return;
+                                                }
+                                                Ui.toast(getActivity(), getString(
+                                                        R.string.dt_settings_trades_cleared));
+                                            }
+                                        });
+                                    }
+                                });
+                            }
+                        });
+            }
+        });
+
+        // El nivel de registro se queda aquí; Tutorial, Registros y Fallos
+        // pasan al cajón, en su propia sección.
+        LinearLayout logs = ClientUi.card(getActivity(), content);
+        ClientUi.title(getActivity(), logs, getString(R.string.dt_settings_log_level), 15f);
+        final TextView level = new TextView(getActivity());
+        // Se guarda una clave estable ("info"/"debug") y se pinta la etiqueta
+        // del idioma activo: antes se guardaba el texto español y en inglés
+        // aparecía "Información y superiores".
+        final String[] levelKeys = {"info", "debug"};
+        final String[] levelLabels = {
+                getString(R.string.dt_settings_log_info),
+                getString(R.string.dt_settings_log_debug)
+        };
+        level.setText(levelLabels[levelIndexOf(getActivity().getSharedPreferences("logs", 0)
+                .getString("level", "info"))]);
+        level.setTextSize(14f);
+        level.setTextColor(getResources().getColor(R.color.text_secondary, null));
+        level.setPadding(0, ClientUi.dp(getActivity(), 6), 0, ClientUi.dp(getActivity(), 10));
+        logs.addView(level);
+        final TextView levelView = level;
+        Dropdown.attach(level, levelLabels,
+                levelIndexOf(getActivity().getSharedPreferences("logs", 0)
+                        .getString("level", "info")),
+                new Dropdown.OnPick() {
+                    @Override
+                    public void pick(int which) {
+                        levelView.setText(levelLabels[which]);
+                        getActivity().getSharedPreferences("logs", 0).edit()
+                                .putString("level", levelKeys[which]).apply();
+                        // El registro empieza a filtrar con el nivel nuevo sin
+                        // reiniciar la app.
+                        com.dsh.albiontracker.AppLog.applyLevel(getActivity());
+                    }
+                });
+
+        ClientUi.section(getActivity(), content,
+                getString(R.string.dt_settings_section_pcapdroid));
+        LinearLayout pcap = ClientUi.card(getActivity(), content);
+        ClientUi.body(getActivity(), pcap, getString(R.string.dt_settings_pcap_note));
+        TextView key = new TextView(getActivity());
+        String savedKey = settings.pcapdroidApiKey();
+        key.setText(savedKey.length() == 0
+                ? getString(R.string.dt_settings_api_key_empty)
+                : getString(R.string.dt_settings_api_key_fmt,
+                        savedKey.substring(0, Math.min(4, savedKey.length()))));
+        key.setTextSize(14f);
+        key.setTextColor(getResources().getColor(R.color.purple_soft, null));
+        key.setPadding(0, ClientUi.dp(getActivity(), 10), 0, 0);
+        key.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                final android.widget.EditText input = new android.widget.EditText(getActivity());
+                input.setHint(getString(R.string.dt_settings_api_key));
+                // La clave se escribe enmascarada (antes se veía en claro).
+                input.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                        | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+                input.setText(settings.pcapdroidApiKey());
+                visibleDialog = new AlertDialog.Builder(getActivity(), R.style.AppDialog)
+                        .setTitle(getString(R.string.dt_settings_api_key))
+                        .setView(input)
+                        .setPositiveButton(android.R.string.ok,
+                                new DialogInterface.OnClickListener() {
+                                    @Override
+                                    public void onClick(DialogInterface dialog, int which) {
+                                        settings.setPcapdroidApiKey(
+                                                input.getText().toString().trim());
+                                        render();
+                                    }
+                                })
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show();
+            }
+        });
+        pcap.addView(key);
+
+        ClientUi.section(getActivity(), content,
+                getString(R.string.dt_settings_section_battery));
+        LinearLayout battery = ClientUi.card(getActivity(), content);
+        TextView ignore = new TextView(getActivity());
+        ignore.setText(getString(R.string.dt_settings_allow_bg));
+        ignore.setTextSize(15f);
+        ignore.setTextColor(getResources().getColor(R.color.text_primary, null));
+        ignore.setPadding(0, ClientUi.dp(getActivity(), 8), 0, ClientUi.dp(getActivity(), 8));
+        ignore.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                try {
+                    Intent intent = new Intent(
+                            android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                    intent.setData(android.net.Uri.parse("package:"
+                            + getActivity().getPackageName()));
+                    startActivity(intent);
+                } catch (RuntimeException error) {
+                    Ui.toast(getActivity(),
+                            getString(R.string.dt_settings_battery_unavailable));
+                }
+            }
+        });
+        battery.addView(ignore);
+        ClientUi.body(getActivity(), battery,
+                getString(R.string.dt_settings_battery_note));
+    }
+
+    private void openLogs(String kind) {
+        Intent intent = new Intent(getActivity(), LogViewerActivity.class);
+        intent.putExtra(LogViewerActivity.EXTRA_KIND, kind);
+        startActivity(intent);
+    }
+
+    private TextView danger(String text) {
+        TextView button = new TextView(getActivity());
+        button.setText(text);
+        button.setTextSize(13f);
+        button.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        button.setGravity(Gravity.CENTER);
+        button.setTextColor(getResources().getColor(R.color.danger, null));
+        button.setBackgroundResource(R.drawable.bg_btn_danger);
+        button.setPadding(0, ClientUi.dp(getActivity(), 12), 0, ClientUi.dp(getActivity(), 12));
+        return button;
+    }
+
+    private LinearLayout.LayoutParams weightMargin() {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        lp.rightMargin = ClientUi.dp(getActivity(), 8);
+        return lp;
+    }
+
+    /**
+     * Índice del nivel de registro guardado. Acepta las claves nuevas
+     * ("info"/"debug") y el texto español que guardaban las versiones
+     * anteriores, para que una instalación vieja no se quede en "info".
+     */
+    private static int levelIndexOf(String saved) {
+        if ("debug".equals(saved) || "Depuración".equals(saved)) {
+            return 1;
+        }
+        return 0;
+    }
+
+    private void navButton(LinearLayout row, String text, View.OnClickListener listener) {
+        TextView button = new TextView(getActivity());
+        button.setText(text);
+        button.setTextSize(13f);
+        button.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        button.setGravity(Gravity.CENTER);
+        button.setTextColor(getResources().getColor(R.color.text_primary, null));
+        button.setBackgroundResource(R.drawable.bg_btn_secondary);
+        button.setPadding(0, ClientUi.dp(getActivity(), 12), 0, ClientUi.dp(getActivity(), 12));
+        button.setOnClickListener(listener);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        lp.rightMargin = ClientUi.dp(getActivity(), 8);
+        row.addView(button, lp);
+    }
+
+    private void confirm(String title, String message, final Runnable action) {
+        visibleDialog = new AlertDialog.Builder(getActivity(), R.style.AppDialog)
+                .setTitle(title)
+                .setMessage(message)
+                .setPositiveButton(getString(R.string.dt_clear),
+                        new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface dialog, int which) {
+                                action.run();
+                            }
+                        })
+                .setNegativeButton(getString(R.string.cancel), null)
+                .show();
+    }
+
+    @Override
+    public void onDestroyView() {
+        // Los diálogos de confirmación y de clave API se cierran con la vista.
+        if (visibleDialog != null) {
+            visibleDialog.dismiss();
+            visibleDialog = null;
+        }
+        content = null;
+        super.onDestroyView();
+    }
+}

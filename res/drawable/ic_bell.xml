@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Campana de la barra superior (sustituye al emoji 🔔).
+    Trazo principal en oro y remate/acabado en morado suave, ambos de la paleta
+    de la app; el ImageView de view_appbar.xml la tiñe para integrarla.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <!-- Cuerpo de la campana: solo contorno. -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M12,3.3 C9.6,3.3 7.9,5.1 7.9,7.5 L7.9,11.2 L6.1,14.1 L6.1,15.1 L17.9,15.1 L17.9,14.1 L16.1,11.2 L16.1,7.5 C16.1,5.1 14.4,3.3 12,3.3 Z"
+        android:strokeColor="@color/gold"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.5" />
+
+    <!-- Remate superior y badajo, en morado suave. -->
+    <path
+        android:fillColor="@color/purple_soft"
+        android:pathData="M10.3,17.2 C10.3,18.3 11.1,19.1 12,19.1 C12.9,19.1 13.7,18.3 13.7,17.2 Z" />
+
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M12,2.3 L12,3.3"
+        android:strokeColor="@color/purple_soft"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.5" />
+</vector>

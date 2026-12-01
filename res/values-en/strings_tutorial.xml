@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Data client tutorial: title and section. -->
+    <string name="tutorial_title">Tutorial</string>
+    <string name="tutorial_section">Quick start</string>
+
+    <!-- Step 1: start the capture. -->
+    <string name="tutorial_step1_title">Start the capture</string>
+    <string name="tutorial_step1_body">Install PCAPdroid, tap Start capture in Summary and accept what it asks for. The first time, choose «Always».</string>
+    <string name="tutorial_step1_hint">Open Albion after starting the capture.</string>
+
+    <!-- Step 2: play with the capture running. -->
+    <string name="tutorial_step2_title">Play Albion</string>
+    <string name="tutorial_step2_body">Start the capture before entering the game, or change zone once. Open the market and tap several items.</string>
+    <string name="tutorial_step2_hint">Data → Capture shows every batch of offers saved. Everything stays on your phone.</string>
+
+    <!-- Step 3: activity and trades. -->
+    <string name="tutorial_step3_title">Activity and trades</string>
+    <string name="tutorial_step3_body">Activity shows the current session: silver, fame, loot, gathering, kills and deaths. A session starts when you leave the city.</string>
+    <string name="tutorial_step3_hint">Trades lists what you bought and sold. Instant ones are saved as you make them.</string>
+
+    <!-- Step 4: settings and troubleshooting. -->
+    <string name="tutorial_step4_title">Adjust or troubleshoot</string>
+    <string name="tutorial_step4_body">Settings holds the switches and the log level.</string>
+    <string name="tutorial_step4_hint">If the character or location does not appear, change zone once. Use View logs if something fails.</string>
+</resources>

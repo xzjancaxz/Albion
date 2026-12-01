@@ -1,0 +1,268 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:orientation="vertical">
+
+    <!-- La barra superior la pinta activity_pager (view_appbar); esta página no
+         la incluye para no duplicar appbar/menu/campana. -->
+
+    <!-- Cabecera: subtítulo con los conteos reales del catálogo. -->
+    <!-- Filtros con el rótulo encima y el valor en el campo, igual que Mercado. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="12dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginRight="12dp"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/bg_card"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            
+
+            <TextView
+                android:id="@+id/catalog_subtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp"
+                android:textColor="@color/text_muted"
+                android:textSize="11sp" />
+
+            
+
+            <TextView
+            style="@style/Label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="2dp"
+            android:layout_marginBottom="2dp"
+            android:letterSpacing="0.08"
+            android:text="@string/filter_label_category"
+            android:textSize="10sp" />
+            <TextView
+                android:id="@+id/field_tree"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="44dp"
+                android:background="@drawable/bg_input"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:paddingLeft="12dp"
+                android:paddingRight="12dp"
+                android:singleLine="true"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+            style="@style/Label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="2dp"
+            android:layout_marginBottom="2dp"
+            android:letterSpacing="0.08"
+            android:text="@string/filter_label_tier"
+            android:textSize="10sp" />
+                <TextView
+                android:id="@+id/field_tier"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="44dp"
+                android:background="@drawable/bg_input"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:paddingLeft="12dp"
+                android:paddingRight="12dp"
+                android:singleLine="true"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="8dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+            style="@style/Label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="2dp"
+            android:layout_marginBottom="2dp"
+            android:letterSpacing="0.08"
+            android:text="@string/filter_label_enchant"
+            android:textSize="10sp" />
+                <TextView
+                android:id="@+id/field_enchant"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="44dp"
+                android:background="@drawable/bg_input"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:paddingLeft="12dp"
+                android:paddingRight="12dp"
+                android:singleLine="true"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="8dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+            style="@style/Label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="2dp"
+            android:layout_marginBottom="2dp"
+            android:letterSpacing="0.08"
+            android:text="@string/filter_label_quality"
+            android:textSize="10sp" />
+                <TextView
+                android:id="@+id/cat_quality"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="44dp"
+                android:background="@drawable/bg_input"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:paddingLeft="12dp"
+                android:paddingRight="12dp"
+                android:singleLine="true"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <!-- Panel único: buscador, lista y paginación dentro de la misma tarjeta,
+         igual que Mercado; los filtros de arriba quedan fuera. -->
+    <LinearLayout
+        android:layout_marginTop="@dimen/panel_gap"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginLeft="@dimen/panel_margin"
+        android:layout_marginRight="@dimen/panel_margin"
+        android:layout_marginBottom="@dimen/panel_gap"
+        android:layout_weight="1"
+        android:background="@drawable/bg_panel"
+        android:clipToOutline="true"
+        android:padding="@dimen/card_pad"
+        android:orientation="vertical">
+
+            <!-- Objetos de la selección en lista plana (sin cabeceras de tier). -->
+            <EditText
+                android:id="@+id/catalog_search"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="44dp"
+                android:background="@drawable/bg_input"
+                android:contentDescription="@string/cat_search_hint"
+                android:drawableLeft="@android:drawable/ic_menu_search"
+                android:drawablePadding="8dp"
+                android:drawableTint="@color/text_muted"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:hint="@string/cat_search_hint"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:paddingLeft="12dp"
+                android:paddingRight="12dp"
+                android:singleLine="true"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/item_list"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:cacheColorHint="@android:color/transparent"
+                android:clipToPadding="false"
+                android:divider="@android:color/transparent"
+                android:dividerHeight="6dp"
+                android:listSelector="@android:color/transparent"
+                android:overScrollMode="never"
+                android:paddingTop="4dp"
+                android:paddingBottom="6dp"
+                android:scrollbars="none" />
+
+            <!-- Estado vacío: "Cargando catálogo…" mientras se lee el árbol. -->
+            <LinearLayout
+                android:id="@+id/catalog_empty"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="24dp"
+                android:visibility="gone">
+
+                <ImageView
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:alpha="0.6"
+                    android:contentDescription="@null"
+                    android:src="@android:drawable/ic_menu_search"
+                    android:tint="@color/text_muted" />
+
+                <TextView
+                    android:id="@+id/catalog_empty_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="center"
+                    android:text="@string/cat_loading"
+                    android:textColor="@color/text_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+            </LinearLayout>
+
+            <!-- Paginación numerada: se pinta sobre los objetos ya filtrados en memoria
+                 y queda fuera del scroll de la lista. Al cambiar cualquier filtro o el
+                 buscador vuelve a la página 1 (ver CatalogActivity). -->
+            <!-- 13dp y no 10dp: la tarjeta de esta pantalla termina ~1dp más
+                 abajo que la de Mercado y así los dos paginadores quedan a la
+                 misma altura (verificado con las coordenadas reales). -->
+            <include
+                android:id="@+id/catalog_pager"
+                layout="@layout/view_pager"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp" />
+
+    </LinearLayout>
+</LinearLayout>

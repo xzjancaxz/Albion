@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Pantalla de órdenes (OrdersActivity). -->
+    <string name="orders_title">Órdenes de compra</string>
+    <string name="orders_subtitle">Órdenes abiertas y recibidas</string>
+    <string name="orders_list_title">Órdenes</string>
+    <string name="orders_new"> Nueva</string>
+    <string name="orders_filter_label">Mercado</string>
+    <string name="orders_empty">Sin órdenes de compra.\nPulsa «Nueva» para crear la primera.</string>
+    <string name="orders_row_meta">%1$s · %2$s</string>
+    <string name="orders_row_sub"> %1$s · %2$s</string>
+    <string name="orders_tax">Impuesto pendiente: %1$s</string>
+    <string name="orders_received">Recibido %1$d/%2$d</string>
+    <string name="orders_dlg_price">Precio unitario</string>
+    <string name="orders_dlg_requested">Cantidad pedida</string>
+    <string name="orders_dlg_receive">Recibir ahora</string>
+    <string name="orders_dlg_receive_hint">Máximo %1$d</string>
+    <string name="orders_receive">Recibir</string>
+    <string name="orders_err_number">Número inválido</string>
+    <string name="orders_err_price">El precio debe ser mayor que 0</string>
+    <string name="orders_err_requested">La cantidad pedida debe ser mayor que 0</string>
+    <string name="orders_err_below_received">La cantidad pedida no puede ser menor que la recibida</string>
+    <string name="orders_err_receive">Cantidad a recibir no válida</string>
+    <string name="orders_saved">Orden actualizada</string>
+    <string name="orders_received_ok">Recepción registrada</string>
+    <string name="orders_deleted">Orden eliminada</string>
+
+    <!-- Pantalla de alta de orden (NewOrderActivity). -->
+    <string name="new_order_title">Nueva orden</string>
+    <string name="new_order_market">Mercado</string>
+    <string name="new_order_purchase_tax">Impuesto de compra</string>
+    <string name="new_order_item">Objeto</string>
+    <string name="new_order_tier">Tier</string>
+    <string name="new_order_quality">Calidad</string>
+    <string name="new_order_price">Precio unitario</string><string name="new_order_price_hint">0</string><string name="new_order_qty_hint">1</string>
+    <string name="new_order_quantity">Cantidad</string>
+    <string name="new_order_multiplier">Paso</string>
+    <string name="new_order_place">Colocar orden</string>
+    <string name="new_order_ok">Orden colocada</string>
+    <string name="new_order_err_price">El precio debe ser mayor que 0</string>
+    <string name="new_order_err_quantity">La cantidad debe ser mayor que 0</string>
+    <string name="new_order_err_catalog">No se pudo cargar el catálogo de objetos</string>
+
+    <!-- Campos con Dropdown: "Mercado: Thetford ▾", "Impuesto: … ▾", "Calidad: … ▾". -->
+    <string name="new_order_field_market">Mercado: %1$s ▾</string>
+    <string name="new_order_field_tax">Impuesto: %1$s ▾</string>
+    <string name="new_order_field_quality">Calidad: %1$s ▾</string>
+
+    <!-- Objeto seleccionado con el selector de iconos. -->
+    <string name="new_order_selected">Objeto seleccionado</string>
+    <string name="new_order_choose_item">Elige un objeto</string>
+    <string name="new_order_change">Elegir</string>
+    <string name="new_order_item_meta">%1$s · %2$s · %3$s</string>
+    <string name="new_order_err_item">Elige un objeto antes de colocar la orden</string>
+    <string name="new_order_err_market">El mercado seleccionado no es válido</string>
+    <string name="new_order_pick_failed">No se pudo abrir el selector de objetos</string>
+
+    <!-- Total estimado: precio con impuesto por cantidad. -->
+    <string name="new_order_total">Total estimado: %1$s</string>
+    <string name="new_order_total_overflow">Total estimado: demasiado alto</string>
+
+    <string name="tax_order_25">Orden de compra (2,5 %)</string>
+    <string name="tax_direct_0">Compra directa (0 %)</string>
+    <string name="mult_1">x1</string>
+    <string name="mult_10">x10</string>
+    <string name="mult_100">x100</string>
+    <string name="mult_1k">x1k</string>
+    <string name="mult_10k">x10k</string>
+    <string name="mult_100k">x100k</string>
+    <string name="minus">−</string>
+    <string name="plus">+</string>
+
+</resources>

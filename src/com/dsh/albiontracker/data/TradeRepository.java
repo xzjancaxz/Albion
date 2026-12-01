@@ -1,0 +1,876 @@
+package com.dsh.albiontracker.data;
+
+import android.content.ContentValues;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteDatabaseLockedException;
+import android.database.sqlite.SQLiteTableLockedException;
+import android.os.Looper;
+
+import com.dsh.albiontracker.AppLog;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Comercio: trades sueltos, órdenes de compra, almacén y ventas.
+ *
+ * <p>Todo lo que mueve dinero está aquí y comparte transacción: recibir una
+ * orden suma almacén ({@code receive}), vender la existencia descuenta stock y
+ * escribe el precio de la ciudad ({@code sellStock}). Al separarlo del
+ * catálogo y de los precios, el flujo de una operación se lee de una vez y sin
+ * saltar entre zonas.</p>
+ *
+ * <p>Se mantiene la regla de fusión del almacén (mismo mercado, objeto,
+ * calidad, tipo de venta y coste) y los mismos {@code LIMIT}/{@code ORDER BY}.
+ * Las proyecciones ({@code Repository.ORDERS_COLS}, {@code Repository.STOCK_COLS},
+ * {@code Repository.SALES_COLS}) siguen en {@link Repository} porque la exportación JSON
+ * también las usa; duplicarlas sería arriesgar el orden de columnas.</p>
+ */
+final class TradeRepository {
+
+    /**
+     * Intentos de una escritura. La primera puede fallar con
+     * {@code SQLITE_BUSY} (otra conexión escribiendo) o porque otro hilo cerró
+     * la conexión en caliente; en ambos casos se reintenta con la conexión
+     * actual, con un tope para no quedarse en bucle.
+     */
+    private static final int WRITE_ATTEMPTS = 3;
+
+    /** Fachada dueña de la conexión; aquí nunca se guarda una base propia. */
+    private final Repository repository;
+
+    TradeRepository(Repository repository) {
+        this.repository = repository;
+    }
+
+    /**
+     * Base de datos de la fachada: la apertura perezosa ({@code db()}) y
+     * {@code close()} viven solo allí, así que todos los repositorios ven
+     * siempre la misma conexión, incluso después de cerrar y reabrir.
+     */
+    private SQLiteDatabase db() {
+        return repository.database();
+    }
+
+    /** Trabajo de escritura que puede repetirse tal cual si la base estaba ocupada. */
+    private interface Write<T> {
+        T run(SQLiteDatabase db);
+    }
+
+    /**
+     * Ejecuta una escritura y la reintenta si la base estaba bloqueada
+     * ({@link SQLiteDatabaseLockedException}) o si la conexión se cerró entre
+     * {@code db()} y el momento de usarla ({@link IllegalStateException}).
+     *
+     * <p>La conexión se vuelve a pedir en cada intento, así que tras un
+     * {@code close()} de otro hilo la escritura se hace sobre la conexión
+     * nueva en vez de perderse. La espera de SQLite ({@code busy_timeout}) ya
+     * ocurre dentro de la llamada; aquí no se añade una espera larga y, en el
+     * hilo principal, no se duerme nada (nada de ANR).</p>
+     */
+    private <T> T write(Write<T> work) {
+        RuntimeException last = null;
+        for (int attempt = 1; attempt <= WRITE_ATTEMPTS; attempt++) {
+            try {
+                // La conexión se pide en cada intento: si otro hilo la cerró,
+                // db() la reabre y la escritura se hace sobre la nueva.
+                return work.run(db());
+            } catch (SQLiteDatabaseLockedException busy) {
+                last = busy;
+            } catch (SQLiteTableLockedException busyTable) {
+                last = busyTable;
+            } catch (IllegalStateException closed) {
+                last = closed;
+            }
+            if (attempt < WRITE_ATTEMPTS) {
+                pauseBeforeRetry(attempt);
+            }
+        }
+        AppLog.failure("Repository", "TradeRepository#write", last);
+        if (last != null) {
+            throw last;
+        }
+        throw new IllegalStateException("escritura fallida sin causa");
+    }
+
+    /** Espera corta entre intentos; en el hilo principal solo cede el turno. */
+    private static void pauseBeforeRetry(int attempt) {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            Thread.yield();
+            return;
+        }
+        try {
+            Thread.sleep(50L * attempt);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /**
+     * Da de alta un trade a mano.
+     *
+     * <p>Los campos obligatorios de la tabla se validan <b>antes</b> de tocar
+     * SQLite: antes, un {@code item_name} o un {@code market} nulo violaba el
+     * {@code NOT NULL}, la excepción se tragaba y la operación se perdía sin
+     * que nadie se enterara. Ahora se rechaza con
+     * {@link IllegalArgumentException} y la UI puede avisar.</p>
+     *
+     * @param itemId   id del catálogo; {@code null} permitido (trade a mano)
+     * @throws IllegalArgumentException si falta el nombre, el mercado o el tipo
+     */
+    public void addTrade(final String itemId, final String itemName, final String market,
+                         final String kind, final long price, final int quantity) {
+        if (itemName == null || itemName.trim().length() == 0) {
+            throw new IllegalArgumentException("itemName vacío");
+        }
+        if (market == null || market.trim().length() == 0) {
+            throw new IllegalArgumentException("market vacío");
+        }
+        if (kind == null || kind.trim().length() == 0) {
+            throw new IllegalArgumentException("kind vacío");
+        }
+        if (price < 0L) {
+            throw new IllegalArgumentException("price < 0: " + price);
+        }
+        if (quantity < 1) {
+            throw new IllegalArgumentException("quantity < 1: " + quantity);
+        }
+        write(new Write<Void>() {
+            @Override
+            public Void run(SQLiteDatabase database) {
+                ContentValues values = new ContentValues();
+                values.put("item_id", itemId);
+                values.put("item_name", itemName);
+                values.put("market", market);
+                values.put("kind", kind);
+                values.put("price", price);
+                values.put("quantity", quantity);
+                values.put("at", System.currentTimeMillis());
+                database.insertOrThrow("trades", null, values);
+                return null;
+            }
+        });
+    }
+
+    /**
+     * Registra una operación capturada del juego.
+     *
+     * <p>{@code dedupe} identifica la carta o la operación de origen: con el
+     * índice único, volver a abrir la misma carta no duplica el trade. Los
+     * trades dados de alta a mano llevan {@code null} y no colisionan.</p>
+     *
+     * @return {@code true} si se insertó; {@code false} si ya estaba o falló
+     */
+    public boolean addCapturedTrade(final String itemId, final String itemName,
+                                    final String market, final String kind, final long price,
+                                    final int quantity, final long at, final String dedupe) {
+        if (itemName == null || itemName.trim().length() == 0
+                || market == null || market.trim().length() == 0
+                || kind == null || kind.trim().length() == 0) {
+            AppLog.log("DB", "addCapturedTrade descartado: falta nombre, mercado o tipo");
+            return false;
+        }
+        try {
+            Long id = write(new Write<Long>() {
+                @Override
+                public Long run(SQLiteDatabase database) {
+                    ContentValues values = new ContentValues();
+                    values.put("item_id", itemId);
+                    values.put("item_name", itemName);
+                    values.put("market", market);
+                    values.put("kind", kind);
+                    values.put("price", price);
+                    values.put("quantity", quantity);
+                    values.put("at", at > 0L ? at : System.currentTimeMillis());
+                    values.put("dedupe", dedupe);
+                    return Long.valueOf(database.insertWithOnConflict("trades", null, values,
+                            SQLiteDatabase.CONFLICT_IGNORE));
+                }
+            });
+            return id.longValue() != -1L;
+        } catch (RuntimeException error) {
+            AppLog.log("DB", "addCapturedTrade falló: " + error);
+            return false;
+        }
+    }
+
+    public void clearTrades() {
+        try {
+            write(new Write<Void>() {
+                @Override
+                public Void run(SQLiteDatabase database) {
+                    database.delete("trades", null, null);
+                    return null;
+                }
+            });
+        } catch (RuntimeException error) {
+            AppLog.failure("Repository", "Repository#clearTrades", error);
+            // nada que borrar
+        }
+    }
+
+    public void removeTrade(final long id) {
+        try {
+            write(new Write<Void>() {
+                @Override
+                public Void run(SQLiteDatabase database) {
+                    database.delete("trades", "_id=?",
+                            new String[]{String.valueOf(id)});
+                    return null;
+                }
+            });
+        } catch (RuntimeException error) {
+            AppLog.failure("Repository", "Repository#removeTrade", error);
+            // nada
+        }
+    }
+
+    /** Trades filtrados por tipo ("buy"/"sell"/null) y texto. */
+    public List<Repository.Trade> trades(String kind, String query) {
+        List<Repository.Trade> out = new ArrayList<Repository.Trade>();
+        Cursor c = null;
+        try {
+            StringBuilder selection = new StringBuilder();
+            List<String> args = new ArrayList<String>();
+            if (kind != null && kind.length() > 0) {
+                selection.append("kind=?");
+                args.add(kind);
+            }
+            if (query != null && query.length() > 0) {
+                if (selection.length() > 0) {
+                    selection.append(" AND ");
+                }
+                selection.append("(item_name LIKE ? ESCAPE '\\'"
+                        + " OR market LIKE ? ESCAPE '\\')");
+                String pattern = "%" + escapeLike(query) + "%";
+                args.add(pattern);
+                args.add(pattern);
+            }
+            c = db().query("trades", new String[]{"_id", "item_id", "item_name", "market",
+                            "kind", "price", "quantity", "at"},
+                    selection.length() == 0 ? null : selection.toString(),
+                    args.isEmpty() ? null : args.toArray(new String[args.size()]),
+                    null, null, "at DESC", "300");
+            while (c.moveToNext()) {
+                Repository.Trade trade = new Repository.Trade();
+                trade.id = c.getLong(0);
+                trade.itemId = c.getString(1);
+                trade.itemName = c.getString(2);
+                trade.market = c.getString(3);
+                trade.kind = c.getString(4);
+                trade.price = c.getLong(5);
+                trade.quantity = c.getInt(6);
+                trade.at = c.getLong(7);
+                out.add(trade);
+            }
+        } catch (RuntimeException error) {
+            AppLog.failure("Repository", "Repository#trades", error);
+            // lista vacía
+        } finally {
+            Repository.closeQuietly(c);
+        }
+        return out;
+    }
+
+    /** Suma y número de trades de un tipo ("buy"/"sell"/null = todos). */
+    public long[] tradesSummary(String kind) {
+        long[] out = new long[]{0L, 0L};
+        Cursor c = null;
+        try {
+            c = db().rawQuery("SELECT COUNT(*), COALESCE(SUM(price*quantity),0) FROM trades"
+                            + (kind == null ? "" : " WHERE kind=?"),
+                    kind == null ? null : new String[]{kind});
+            if (c.moveToFirst()) {
+                out[0] = c.getLong(0);
+                out[1] = c.getLong(1);
+            }
+        } catch (RuntimeException error) {
+            AppLog.failure("Repository", "Repository#tradesSummary", error);
+            // ceros
+        } finally {
+            Repository.closeQuietly(c);
+        }
+        return out;
+    }
+
+    // ------------------------------------------------------------------
+    // Órdenes de compra
+    // ------------------------------------------------------------------
+    /** Inserta una orden nueva y devuelve su id. */
+    public long insertOrder(final Order o) {
+        if (o == null) {
+            throw new IllegalArgumentException("order == null");
+        }
+        Long id = write(new Write<Long>() {
+            @Override
+            public Long run(SQLiteDatabase database) {
+                ContentValues values = new ContentValues();
+                values.put("market", o.market());
+                values.put("item_id", o.itemId());
+                values.put("item_name", o.itemName());
+                values.put("quality", o.quality());
+                values.put("base_price", o.basePrice());
+                values.put("tax_bp", o.taxBp());
+                values.put("price_with_tax", o.priceWithTax());
+                values.put("requested", o.requested());
+                values.put("received", o.received());
+                values.put("created_at", o.createdAt() > 0L
+                        ? o.createdAt() : System.currentTimeMillis());
+                return Long.valueOf(database.insertOrThrow(Db.T_ORDERS, null, values));
+            }
+        });
+        return id.longValue();
+    }
+
+    /**
+     * Actualiza una orden existente. No toca {@code created_at}: la fecha de
+     * creación es histórica.
+     *
+     * @return filas afectadas (0 si el id no existe)
+     */
+    public int updateOrder(final Order o) {
+        if (o == null) {
+            throw new IllegalArgumentException("order == null");
+        }
+        if (o.id() <= 0L) {
+            throw new IllegalArgumentException("order.id <= 0: " + o.id());
+        }
+        Integer updated = write(new Write<Integer>() {
+            @Override
+            public Integer run(SQLiteDatabase database) {
+                ContentValues values = new ContentValues();
+                values.put("market", o.market());
+                values.put("item_id", o.itemId());
+                values.put("item_name", o.itemName());
+                values.put("quality", o.quality());
+                values.put("base_price", o.basePrice());
+                values.put("tax_bp", o.taxBp());
+                values.put("price_with_tax", o.priceWithTax());
+                values.put("requested", o.requested());
+                values.put("received", o.received());
+                return Integer.valueOf(database.update(Db.T_ORDERS, values,
+                        "_id = ?", Repository.idArgs(o.id())));
+            }
+        });
+        return updated.intValue();
+    }
+
+    /** Borra una orden. */
+    public int deleteOrder(final long id) {
+        Integer deleted = write(new Write<Integer>() {
+            @Override
+            public Integer run(SQLiteDatabase database) {
+                return Integer.valueOf(database.delete(Db.T_ORDERS, "_id = ?",
+                        Repository.idArgs(id)));
+            }
+        });
+        return deleted.intValue();
+    }
+
+    /**
+     * Lista órdenes, de la más reciente a la más antigua.
+     *
+     * @param market mercado a filtrar; {@code null} para todas
+     */
+    public List<Order> listOrders(String market) {
+        SQLiteDatabase db = db();
+        String selection = null;
+        String[] args = null;
+        if (market != null) {
+            selection = "market = ?";
+            args = new String[]{market};
+        }
+        List<Order> out = new ArrayList<Order>();
+        Cursor c = null;
+        try {
+            c = db.query(Db.T_ORDERS, Repository.ORDERS_COLS, selection, args,
+                    null, null, "created_at DESC, _id DESC");
+            while (c.moveToNext()) {
+                Order order = readOrder(c);
+                if (order != null) {
+                    out.add(order);
+                }
+            }
+        } finally {
+            Repository.closeQuietly(c);
+        }
+        return out;
+    }
+
+    /**
+     * Recibe unidades de una orden: suma stock, incrementa {@code received} y
+     * borra la orden si queda completa. Todo en una transacción.
+     *
+     * @param orderId  id de la orden
+     * @param quantity unidades recibidas (se recorta a lo pendiente)
+     */
+    public void receive(final long orderId, final int quantity) {
+        if (quantity < 1) {
+            throw new IllegalArgumentException("quantity < 1: " + quantity);
+        }
+        write(new Write<Void>() {
+            @Override
+            public Void run(SQLiteDatabase database) {
+                database.beginTransaction();
+                try {
+                    Order o = findOrder(database, orderId);
+                    if (o == null) {
+                        throw new IllegalArgumentException("orden inexistente: " + orderId);
+                    }
+                    int remaining = o.remaining();
+                    if (remaining > 0) {
+                        int qty = quantity < remaining ? quantity : remaining;
+                        addToStock(database, o, qty);
+                        int received = o.received() + qty;
+                        if (received >= o.requested()) {
+                            database.delete(Db.T_ORDERS, "_id = ?",
+                                    Repository.idArgs(orderId));
+                        } else {
+                            ContentValues values = new ContentValues();
+                            values.put("received", received);
+                            database.update(Db.T_ORDERS, values, "_id = ?",
+                                    Repository.idArgs(orderId));
+                        }
+                    }
+                    database.setTransactionSuccessful();
+                } finally {
+                    database.endTransaction();
+                }
+                return null;
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // Almacén
+    // ------------------------------------------------------------------
+    /**
+     * Lista las existencias por nombre de objeto.
+     *
+     * @param market mercado a filtrar; {@code null} para todas
+     */
+    public List<Stock> listStock(String market) {
+        SQLiteDatabase db = db();
+        String selection = null;
+        String[] args = null;
+        if (market != null) {
+            selection = "market = ?";
+            args = new String[]{market};
+        }
+        List<Stock> out = new ArrayList<Stock>();
+        Cursor c = null;
+        try {
+            c = db.query(Db.T_STOCK, Repository.STOCK_COLS, selection, args,
+                    null, null, "item_name COLLATE NOCASE ASC, _id ASC");
+            while (c.moveToNext()) {
+                Stock stock = readStock(c);
+                if (stock != null) {
+                    out.add(stock);
+                }
+            }
+        } finally {
+            Repository.closeQuietly(c);
+        }
+        return out;
+    }
+
+    /**
+     * Actualiza una existencia existente. Una cantidad 0 borra la fila (el
+     * objeto ya no está en el almacén); devuelve 1 si la fila se borró.
+     */
+    public int updateStock(final Stock s) {
+        if (s == null) {
+            throw new IllegalArgumentException("stock == null");
+        }
+        if (s.id() <= 0L) {
+            throw new IllegalArgumentException("stock.id <= 0: " + s.id());
+        }
+        if (s.quantity() == 0) {
+            return deleteStock(s.id());
+        }
+        Integer updated = write(new Write<Integer>() {
+            @Override
+            public Integer run(SQLiteDatabase database) {
+                ContentValues values = new ContentValues();
+                values.put("market", s.market());
+                values.put("item_id", s.itemId());
+                values.put("item_name", s.itemName());
+                values.put("quality", s.quality());
+                values.put("quantity", s.quantity());
+                values.put("base_price", s.basePrice());
+                values.put("price_with_tax", s.priceWithTax());
+                values.put("order_sale", s.orderSale() ? 1 : 0);
+                return Integer.valueOf(database.update(Db.T_STOCK, values,
+                        "_id = ?", Repository.idArgs(s.id())));
+            }
+        });
+        return updated.intValue();
+    }
+
+    /** Borra una existencia. */
+    public int deleteStock(final long id) {
+        Integer deleted = write(new Write<Integer>() {
+            @Override
+            public Integer run(SQLiteDatabase database) {
+                return Integer.valueOf(database.delete(Db.T_STOCK, "_id = ?",
+                        Repository.idArgs(id)));
+            }
+        });
+        return deleted.intValue();
+    }
+
+    /**
+     * Vende parte (o todo) de una existencia: descuenta stock (borrando la fila
+     * si llega a 0), registra la venta, actualiza el precio de la ciudad y deja
+     * constancia en el histórico de precios. Todo en una transacción.
+     *
+     * @return utilidad neta total de la venta (puede ser negativa)
+     */
+    public long sellStock(final long stockId, final int quantity, final String city,
+                          final long salePrice, final int saleTaxBp) {
+        if (quantity < 1) {
+            throw new IllegalArgumentException("quantity < 1: " + quantity);
+        }
+        if (city == null || city.length() == 0) {
+            throw new IllegalArgumentException("city vacía");
+        }
+        if (salePrice < 0L) {
+            throw new IllegalArgumentException("salePrice < 0: " + salePrice);
+        }
+        if (saleTaxBp < 0 || saleTaxBp > 10000) {
+            throw new IllegalArgumentException("saleTaxBp fuera de rango: " + saleTaxBp);
+        }
+        Long profit = write(new Write<Long>() {
+            @Override
+            public Long run(SQLiteDatabase database) {
+                long now = System.currentTimeMillis();
+                database.beginTransaction();
+                try {
+                    Stock s = findStock(database, stockId);
+                    if (s == null) {
+                        throw new IllegalArgumentException("existencia inexistente: "
+                                + stockId);
+                    }
+                    if (s.quantity() < 1) {
+                        throw new IllegalArgumentException("sin existencias: " + stockId);
+                    }
+                    int qty = quantity < s.quantity() ? quantity : s.quantity();
+                    long netProfit = Tax.unitProfit(salePrice, saleTaxBp,
+                            s.priceWithTax()) * qty;
+
+                    if (qty >= s.quantity()) {
+                        database.delete(Db.T_STOCK, "_id = ?", Repository.idArgs(stockId));
+                    } else {
+                        ContentValues values = new ContentValues();
+                        values.put("quantity", s.quantity() - qty);
+                        database.update(Db.T_STOCK, values, "_id = ?",
+                                Repository.idArgs(stockId));
+                    }
+
+                    ContentValues sale = new ContentValues();
+                    sale.put("item_id", s.itemId());
+                    sale.put("item_name", s.itemName());
+                    sale.put("quality", s.quality());
+                    sale.put("quantity", qty);
+                    sale.put("sale_price", salePrice);
+                    sale.put("net_profit", netProfit);
+                    sale.put("at", now);
+                    database.insertOrThrow(Db.T_SALES, null, sale);
+
+                    Repository.writePrice(database, city, s.itemId(), s.itemName(),
+                            s.quality(), salePrice, now, Repository.newPriceRunId());
+
+                    database.setTransactionSuccessful();
+                    return Long.valueOf(netProfit);
+                } finally {
+                    database.endTransaction();
+                }
+            }
+        });
+        return profit.longValue();
+    }
+
+    // ------------------------------------------------------------------
+    // Ventas
+    // ------------------------------------------------------------------
+    /**
+     * Lista ventas de la más reciente a la más antigua.
+     *
+     * @param sinceMillis marca temporal mínima; 0 o negativo = todas
+     */
+    public List<Sale> listSales(long sinceMillis) {
+        return listSales(sinceMillis, 0L);
+    }
+
+    /**
+     * Ventas dentro de una ventana {@code [since, until)}.
+     *
+     * <p>{@code until = 0} significa «hasta ahora». El filtro por día de la
+     * pantalla de Almacén usaba {@code since = 0} y descartaba en memoria: con
+     * meses de historial eso era leer la tabla entera para pintar un día.</p>
+     */
+    public List<Sale> listSales(long sinceMillis, long untilMillis) {
+        SQLiteDatabase db = db();
+        StringBuilder selection = new StringBuilder();
+        ArrayList<String> args = new ArrayList<String>();
+        if (sinceMillis > 0L) {
+            selection.append("at >= ?");
+            args.add(Long.toString(sinceMillis));
+        }
+        if (untilMillis > 0L) {
+            if (selection.length() > 0) {
+                selection.append(" AND ");
+            }
+            selection.append("at < ?");
+            args.add(Long.toString(untilMillis));
+        }
+        List<Sale> out = new ArrayList<Sale>();
+        Cursor c = null;
+        try {
+            c = db.query(Db.T_SALES, Repository.SALES_COLS,
+                    selection.length() == 0 ? null : selection.toString(),
+                    args.isEmpty() ? null : args.toArray(new String[args.size()]),
+                    null, null, "at DESC, _id DESC");
+            while (c.moveToNext()) {
+                Sale sale = readSale(c);
+                if (sale != null) {
+                    out.add(sale);
+                }
+            }
+        } finally {
+            Repository.closeQuietly(c);
+        }
+        return out;
+    }
+
+    /**
+     * Suma de la utilidad neta realizada en el periodo.
+     *
+     * @param sinceMillis marca temporal mínima; 0 o negativo = todas
+     */
+    public long realProfit(long sinceMillis) {
+        SQLiteDatabase db = db();
+        String sql = "SELECT COALESCE(SUM(net_profit), 0) FROM " + Db.T_SALES;
+        String[] args = null;
+        if (sinceMillis > 0L) {
+            sql = sql + " WHERE at >= ?";
+            args = new String[]{Long.toString(sinceMillis)};
+        }
+        Cursor c = null;
+        try {
+            c = db.rawQuery(sql, args);
+            if (c.moveToFirst()) {
+                return c.getLong(0);
+            }
+            return 0L;
+        } finally {
+            Repository.closeQuietly(c);
+        }
+    }
+
+    /**
+     * Alias de {@link Repository#realProfit(long)}: utilidad neta realizada desde
+     * {@code sinceMillis}. Se añade por claridad en las pantallas de resumen
+     * ("beneficio desde…"); el cálculo es exactamente el mismo.
+     *
+     * @param sinceMillis marca temporal mínima; 0 o negativo = todas
+     */
+    public long profitSince(long sinceMillis) {
+        return realProfit(sinceMillis);
+    }
+
+    // ------------------------------------------------------------------
+    // Internos: consultas puntuales
+    // ------------------------------------------------------------------
+    private Order findOrder(SQLiteDatabase db, long id) {
+        Cursor c = null;
+        try {
+            c = db.query(Db.T_ORDERS, Repository.ORDERS_COLS, "_id = ?", Repository.idArgs(id),
+                    null, null, null, "1");
+            if (c.moveToFirst()) {
+                return readOrder(c);
+            }
+            return null;
+        } finally {
+            Repository.closeQuietly(c);
+        }
+    }
+
+    private Stock findStock(SQLiteDatabase db, long id) {
+        Cursor c = null;
+        try {
+            c = db.query(Db.T_STOCK, Repository.STOCK_COLS, "_id = ?", Repository.idArgs(id),
+                    null, null, null, "1");
+            if (c.moveToFirst()) {
+                return readStock(c);
+            }
+            return null;
+        } finally {
+            Repository.closeQuietly(c);
+        }
+    }
+
+    /**
+     * Suma unidades al almacén. Solo fusiona con una fila existente cuando
+     * coinciden mercado, objeto del catálogo, calidad, tipo de venta y
+     * <b>también</b> el coste ({@code base_price} y {@code price_with_tax}):
+     * dos compras al mismo precio se agrupan, a distinto precio quedan en
+     * filas separadas (igual que la web), para no falsear el coste medio.
+     */
+    private static void addToStock(SQLiteDatabase db, Order o, int quantity) {
+        Cursor c = null;
+        long existingId = -1L;
+        int existingQuantity = 0;
+        try {
+            c = db.query(Db.T_STOCK, new String[]{"_id", "quantity"},
+                    "market = ? AND item_id = ? AND quality = ? AND order_sale = 0"
+                            + " AND base_price = ? AND price_with_tax = ?",
+                    new String[]{o.market(), o.itemId(), Integer.toString(o.quality()),
+                            Long.toString(o.basePrice()), Long.toString(o.priceWithTax())},
+                    null, null, "_id ASC", "1");
+            if (c.moveToFirst()) {
+                existingId = c.getLong(0);
+                existingQuantity = c.getInt(1);
+            }
+        } finally {
+            Repository.closeQuietly(c);
+        }
+        if (existingId >= 0L) {
+            ContentValues values = new ContentValues();
+            values.put("quantity", existingQuantity + quantity);
+            db.update(Db.T_STOCK, values, "_id = ?", Repository.idArgs(existingId));
+            return;
+        }
+        ContentValues values = new ContentValues();
+        values.put("market", o.market());
+        values.put("item_id", o.itemId());
+        values.put("item_name", o.itemName());
+        values.put("quality", o.quality());
+        values.put("quantity", quantity);
+        values.put("base_price", o.basePrice());
+        values.put("price_with_tax", o.priceWithTax());
+        values.put("order_sale", 0);
+        db.insertOrThrow(Db.T_STOCK, null, values);
+    }
+
+    /**
+     * Reconstruye una orden saneando antes los valores de la fila.
+     *
+     * <p>{@link Order} valida con {@code require()}: una fila antigua con
+     * calidad 0 o {@code received > requested} lanzaba
+     * {@link IllegalArgumentException} al leer y tumbaba la lista entera. Los
+     * valores se recortan al rango válido <b>antes</b> de construir el modelo
+     * (no se toca la fila guardada).</p>
+     *
+     * @return la orden, o {@code null} si la fila no tiene mercado u objeto y
+     *         no se puede representar sin inventar datos
+     */
+    private static Order readOrder(Cursor c) {
+        String market = text(c.getString(1));
+        String itemId = text(c.getString(2));
+        if (market == null || itemId == null) {
+            AppLog.log("DB", "orden ilegible descartada (_id " + c.getLong(0) + ")");
+            return null;
+        }
+        int quality = clamp(c.getInt(4), 1, 5);
+        long basePrice = Math.max(0L, c.getLong(5));
+        int taxBp = clamp(c.getInt(6), 0, 10000);
+        long priceWithTax = Math.max(0L, c.getLong(7));
+        int requested = Math.max(1, c.getInt(8));
+        int received = clamp(c.getInt(9), 0, requested);
+        long createdAt = Math.max(0L, c.getLong(10));
+        return new Order(
+                c.getLong(0),   // _id
+                market,
+                itemId,
+                text(c.getString(3)), // item_name (si falta, Order usa el id)
+                quality,
+                basePrice,
+                taxBp,
+                priceWithTax,
+                requested,
+                received,
+                createdAt);
+    }
+
+    /**
+     * Reconstruye una existencia saneando la fila: misma razón que
+     * {@link #readOrder(Cursor)} (cantidad negativa o calidad 0 no pueden
+     * llegar al constructor de {@link Stock}).
+     */
+    private static Stock readStock(Cursor c) {
+        String market = text(c.getString(1));
+        String itemId = text(c.getString(2));
+        if (market == null || itemId == null) {
+            AppLog.log("DB", "existencia ilegible descartada (_id " + c.getLong(0) + ")");
+            return null;
+        }
+        return new Stock(
+                c.getLong(0),   // _id
+                market,
+                itemId,
+                text(c.getString(3)), // item_name (si falta, Stock usa el id)
+                clamp(c.getInt(4), 1, 5),        // quality
+                Math.max(0, c.getInt(5)),        // quantity
+                Math.max(0L, c.getLong(6)),      // base_price
+                Math.max(0L, c.getLong(7)),      // price_with_tax
+                c.getInt(8) != 0);               // order_sale
+    }
+
+    /**
+     * Reconstruye una venta saneando la fila. El beneficio guardado no se
+     * recalcula (puede ser negativo y es el importe real de la operación).
+     */
+    private static Sale readSale(Cursor c) {
+        String itemId = text(c.getString(1));
+        if (itemId == null) {
+            AppLog.log("DB", "venta ilegible descartada (_id " + c.getLong(0) + ")");
+            return null;
+        }
+        return new Sale(
+                c.getLong(0),   // _id
+                itemId,
+                text(c.getString(2)), // item_name (si falta, Sale usa el id)
+                clamp(c.getInt(3), 1, 5),   // quality
+                Math.max(1, c.getInt(4)),   // quantity (una venta es de 1 o más)
+                Math.max(0L, c.getLong(5)), // sale_price
+                c.getLong(6),               // net_profit (puede ser negativo)
+                Math.max(0L, c.getLong(7)));// at
+    }
+
+    /** Texto recortado, o {@code null} si es nulo o queda vacío. */
+    private static String text(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.length() == 0 ? null : trimmed;
+    }
+
+    /** Recorta un entero al rango [{@code min}, {@code max}]. */
+    private static int clamp(int value, int min, int max) {
+        if (value < min) {
+            return min;
+        }
+        return value > max ? max : value;
+    }
+
+    /**
+     * Escapa los comodines de SQL LIKE para que la búsqueda sea literal.
+     *
+     * <p>Mismo criterio que {@code ItemRepository#escapeLike}: sin esto,
+     * buscar {@code "50%"} devolvía todos los trades.</p>
+     */
+    private static String escapeLike(String raw) {
+        StringBuilder sb = new StringBuilder(raw.length() + 8);
+        for (int i = 0; i < raw.length(); i++) {
+            char ch = raw.charAt(i);
+            if (ch == '\\' || ch == '%' || ch == '_') {
+                sb.append('\\');
+            }
+            sb.append(ch);
+        }
+        return sb.toString();
+    }
+}

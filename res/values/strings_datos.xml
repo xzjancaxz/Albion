@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Sección Datos (pestañas Resumen, Actividad, Trades, Captura y Ajustes).
+    Español: textos tal como estaban en el código, sin cambios de redacción.
+    Las claves llevan prefijo dt_ para no chocar con el resto de strings_*.xml.
+-->
+<resources>
+    <!-- Botones compartidos por los diálogos de la sección. -->
+    <string name="dt_clear">Borrar</string>
+
+    <!-- ==================== Resumen (DataMainPage) ==================== -->
+    <string name="dt_main_missing_title">Falta PCAPdroid</string>
+    <string name="dt_main_missing_body">Instala PCAPdroid para poder capturar los datos del juego.</string>
+    <string name="dt_main_off_title">La captura está desactivada</string>
+    <string name="dt_main_off_body">Inicia la captura y luego abre Albion Online. El cliente lee los datos del mercado mientras juegas.</string>
+    <string name="dt_main_start">Iniciar captura</string>
+    <string name="dt_main_on_title">Capturando datos</string>
+    <string name="dt_main_on_body">Sigue jugando. Las ofertas del mercado se guardan al detener.</string>
+    <string name="dt_main_wait_title">Esperando a Albion Online</string>
+    <string name="dt_main_wait_body">Abre el juego e inicia sesión. Esta página se actualiza sola.</string>
+    <string name="dt_main_stop">Detener captura</string>
+    <string name="dt_main_pcap_toast">Si PCAPdroid pregunta, elige «Siempre»</string>
+
+    <!-- Tarjeta de comprobaciones de la configuración. -->
+    <string name="dt_main_setup_label">CONFIGURACIÓN</string>
+    <string name="dt_main_row_capture">Captura</string>
+    <string name="dt_main_state_on">Activada</string>
+    <string name="dt_main_state_off">Desactivada</string>
+    <string name="dt_main_row_traffic">Tráfico del juego</string>
+    <string name="dt_main_row_server">Servidor</string>
+    <string name="dt_main_row_character">Personaje</string>
+    <string name="dt_main_row_location">Ubicación</string>
+    <string name="dt_main_waiting">Esperando</string>
+    <string name="dt_main_checks_fmt">%1$d de 5 comprobaciones</string>
+
+    <!-- Servidores tal como los nombra la app (el valor guardado es east/europe/west). -->
+    <string name="dt_main_server_west">América</string>
+    <string name="dt_main_server_east">Asia</string>
+    <string name="dt_main_server_europe">Europa</string>
+
+    <!-- =================== Actividad (DataActivityPage) ================== -->
+    <string name="dt_activity_recording">● Grabando</string>
+    <string name="dt_activity_idle">● En espera</string>
+    <string name="dt_activity_city">En la ciudad</string>
+    <string name="dt_activity_no_session">No hay sesión en curso</string>
+    <string name="dt_activity_started_today">Empezó hoy %1$s</string>
+    <string name="dt_activity_hint">Sal de la ciudad y la sesión empieza sola, o iníciala ahora. Las ciudades, islas y guaridas no la inician.</string>
+    <string name="dt_activity_new_session">Nueva sesión</string>
+    <string name="dt_activity_start_session">Iniciar sesión</string>
+    <string name="dt_activity_end_session">Terminar sesión</string>
+    <string name="dt_activity_end">Terminar</string>
+    <string name="dt_activity_end_confirm">¿Terminar sesión?</string>
+    <string name="dt_activity_end_confirm_desc">La sesión pasa a Recientes. Tu próxima salida empieza una nueva.</string>
+    <string name="dt_activity_no_data">Sesión sin datos: no se guardó</string>
+
+    <!-- Total y contadores. -->
+    <string name="dt_activity_total_silver">Plata total</string>
+    <string name="dt_activity_total_desc">Plata más valor de loot y recolección</string>
+    <string name="dt_stat_silver">Plata</string>
+    <string name="dt_stat_fame">Fama</string>
+    <string name="dt_stat_loot">Loot</string>
+    <string name="dt_stat_gathered">Recolectado</string>
+    <string name="dt_stat_mobs">Mobs</string>
+    <string name="dt_stat_kills">Kills PvP</string>
+    <string name="dt_stat_deaths">Muertes</string>
+    <plurals name="dt_stat_items"><item quantity="one">%1$d objeto</item><item quantity="other">%1$d objetos</item></plurals>
+
+    <!-- Runs y sesiones recientes. -->
+    <string name="dt_activity_runs_short">Una por mapa</string>
+    <string name="dt_activity_runs">Runs</string>
+    <string name="dt_activity_runs_desc">Las runs aparecen al entrar en mapas. Varias zonas abiertas seguidas cuentan como una run.</string>
+    <string name="dt_activity_recent_sessions">SESIONES RECIENTES</string>
+    <string name="dt_activity_mobs_title">Mobs matados</string>
+    <string name="dt_activity_mobs_empty">Todavía no se ha matado ningún mob en esta sesión.</string>
+    <string name="dt_activity_mob_unknown">Mob #%1$s</string>
+    <string name="dt_activity_loot_title">Loot y recolección</string>
+    <string name="dt_activity_loot_empty">Todavía no hay nada recogido en esta sesión.</string>
+    <string name="dt_activity_per_hour">%1$s /h</string>
+    <string name="dt_activity_pending">Las cifras salen de la captura: necesitan PCAPdroid activo y tráfico del juego.</string>
+    <string name="dt_stat_units">objetos</string>
+    <string name="dt_activity_recent_empty">Aquí se guardan las últimas 50 del móvil.</string>
+    <string name="dt_activity_recent_item">• %1$s</string>
+    <string name="dt_activity_clear_all">Borrar todo</string>
+    <string name="dt_activity_clear_all_confirm">¿Borrar sesiones recientes?</string>
+    <string name="dt_activity_clear_all_confirm_desc">Se quitan todas las sesiones guardadas en este móvil.</string>
+
+    <!-- ==================== Trades (DataTradesPage) ====================== -->
+    <string name="dt_trades_bought">Comprado</string>
+    <string name="dt_trades_sold">Vendido</string>
+    <plurals name="dt_trades_count"><item quantity="one">%1$d trade</item><item quantity="other">%1$d trades</item></plurals>
+    <string name="dt_trades_filter_all">Todos</string>
+    <string name="dt_trades_search_hint">Buscar objetos o lugares</string>
+    <string name="dt_trades_clear_search">Borrar la búsqueda</string>
+    <string name="dt_trades_add">Añadir trade</string>
+    <string name="dt_trades_new">Nuevo trade</string>
+    <string name="dt_trades_movements">Movimientos</string>
+    <string name="dt_trades_remove">Quitar</string>
+    <string name="dt_trades_kind_buy">Compra</string>
+    <string name="dt_trades_kind_sell">Venta</string>
+    <string name="dt_trades_no_match">No hay trades que coincidan</string>
+    <string name="dt_trades_no_match_hint">Prueba otro filtro o búsqueda.</string>
+    <string name="dt_trades_empty">Sin trades todavía</string>
+    <string name="dt_trades_empty_hint">Las compras y ventas instantáneas se guardan al hacerlas. Las órdenes, al abrir su correo del mercado.</string>
+
+    <!-- Diálogo de alta manual. -->
+    <string name="dt_trades_item_hint">Objeto</string>
+    <string name="dt_trades_price_hint">Precio unitario</string>
+    <string name="dt_trades_qty_hint">Cantidad (1)</string>
+    <string name="dt_trades_market_title">Mercado</string>
+    <string name="dt_trades_market_fmt">Mercado: %1$s</string>
+    <string name="dt_trades_type_fmt">Tipo: %1$s</string>
+    <string name="dt_trades_need_item_price">Escribe objeto y precio</string>
+
+    <!-- =================== Uploads (DataUploadsPage) ===================== -->
+    <string name="dt_uploads_intro">Las últimas 100 subidas de esta sesión. Cada oferta capturada se guarda como precio.</string>
+    <string name="dt_uploads_empty_title">Sin subidas todavía</string>
+    <string name="dt_uploads_empty_hint">Inicia la captura en Resumen y abre el mercado del juego. Cada bloque de ofertas aparecerá aquí.</string>
+    <string name="dt_uploads_saved">Guardado</string>
+    <string name="dt_uploads_partial">Parcial</string>
+    <string name="dt_uploads_skipped">Omitido</string>
+
+    <!-- =================== Captura (DataCapturePage) ===================== -->
+    <!-- Primer bloque: las sesiones de captura (una tarjeta por bloque). -->
+    <string name="dt_capture_sessions_title">Sesiones de captura</string>
+    <string name="dt_capture_sessions_empty_title">Sin sesiones todavía</string>
+    <string name="dt_capture_sessions_empty_hint">Cada vez que inicies la captura se abre una sesión con lo que se capture.</string>
+    <string name="dt_capture_session_title">Sesión de captura</string>
+
+    <!-- Segundo bloque: los precios, agrupados por tanda de sincronización. -->
+    <string name="dt_capture_prices_title">Precios actualizados</string>
+    <string name="dt_capture_prices_empty_title">Sin cambios de precio todavía</string>
+    <string name="dt_capture_prices_empty_hint">Se apuntan aquí en cuanto la captura vea el mercado del juego.</string>
+    <!-- Resumen de una tanda: «12 precios · 5 objetos · 3 ciudades». -->
+    <string name="dt_capture_price_summary_fmt">%1$s · %2$s · %3$s</string>
+    <!-- Objeto, ciudad y precio viejo → nuevo; los importes ya llevan « s». -->
+    <string name="dt_capture_price_row">%1$s · %2$s → %3$s</string>
+    <!-- Cola del detalle cuando una tanda trae más filas de las que se abren. -->
+    <string name="dt_capture_price_more">… y %1$d precios más</string>
+    <string name="dt_capture_summary_fmt">%1$s · %2$s · %3$s · %4$s</string>
+    <!-- Horario de la sesión: «14:05 → 14:37» o «14:05 → en curso». -->
+    <string name="dt_capture_schedule_fmt">%1$s → %2$s</string>
+    <string name="dt_capture_running">en curso</string>
+    <!-- Detalle: ciudad, número de ofertas y rango de precio (mín – máx). -->
+    <string name="dt_capture_item_row">%1$s · %2$s · %3$s – %4$s</string>
+    <string name="dt_capture_detail_empty">Esta sesión no guardó detalle por objeto.</string>
+    <string name="dt_capture_close">Cerrar</string>
+    <plurals name="dt_capture_offers">
+        <item quantity="one">1 oferta</item>
+        <item quantity="other">%1$d ofertas</item>
+    </plurals>
+    <plurals name="dt_capture_items">
+        <item quantity="one">1 objeto</item>
+        <item quantity="other">%1$d objetos</item>
+    </plurals>
+    <plurals name="dt_capture_cities">
+        <item quantity="one">1 ciudad</item>
+        <item quantity="other">%1$d ciudades</item>
+    </plurals>
+    <plurals name="dt_capture_trades">
+        <item quantity="one">1 trade</item>
+        <item quantity="other">%1$d trades</item>
+    </plurals>
+    <plurals name="dt_capture_prices_count">
+        <item quantity="one">1 precio</item>
+        <item quantity="other">%1$d precios</item>
+    </plurals>
+
+    <!-- Fechas relativas de la pestaña. -->
+    <string name="dt_capture_ago_now">ahora</string>
+    <string name="dt_capture_ago_min">hace %1$d min</string>
+    <string name="dt_capture_ago_hour">hace %1$d h</string>
+    <string name="dt_capture_ago_day">hace %1$d día</string>
+    <string name="dt_capture_ago_days">hace %1$d días</string>
+
+    <!-- =================== Ajustes (DataSettingsPage) =================== -->
+
+    <string name="dt_settings_section_trackers">Rastreadores</string>
+    <string name="dt_settings_record_activity">Registrar actividad</string>
+    <string name="dt_settings_record_activity_desc">Una sesión empieza al salir de la ciudad o con Iniciar sesión, y termina con Terminar o tras 30 minutos ausente. Solo en el móvil.</string>
+    <string name="dt_settings_record_trades">Registrar trades</string>
+    <string name="dt_settings_record_trades_desc">Guarda tus compras y ventas instantáneas, y las órdenes al abrir su correo.</string>
+    <string name="dt_settings_clear_activity">Borrar historial</string>
+    <string name="dt_settings_clear_trades">Borrar trades</string>
+    <string name="dt_settings_clear_activity_confirm">¿Borrar historial de actividad?</string>
+    <string name="dt_settings_clear_activity_confirm_desc">Se borran las sesiones recientes guardadas en este móvil.</string>
+    <string name="dt_settings_activity_cleared">Historial borrado</string>
+    <string name="dt_settings_clear_trades_confirm">¿Borrar todos los trades?</string>
+    <string name="dt_settings_clear_trades_confirm_desc">Se eliminan las compras y ventas registradas. No se puede deshacer.</string>
+    <string name="dt_settings_trades_cleared">Trades borrados</string>
+
+    <string name="dt_settings_section_logs">Registros y ayuda</string>
+    <string name="dt_settings_log_info">Información y superiores</string>
+    <string name="dt_settings_log_debug">Depuración</string>
+    <string name="dt_settings_log_level">Nivel de registro</string>
+    <string name="dt_settings_logs">Registros</string>
+    <string name="dt_settings_crashes">Fallos</string>
+
+    <string name="dt_settings_section_pcapdroid">PCAPdroid</string>
+    <string name="dt_settings_pcap_note">La captura solo se enciende con el botón Capturar. PCAPdroid pide permiso la primera vez y lo recuerda; si además pones la misma clave API aquí y en PCAPdroid, no pregunta nunca.</string>
+    <string name="dt_settings_api_key">Clave API de PCAPdroid</string>
+    <string name="dt_settings_api_key_empty">Clave API: (sin configurar)</string>
+    <string name="dt_settings_api_key_fmt">Clave API: %1$s…</string>
+
+    <string name="dt_settings_section_battery">Batería</string>
+    <string name="dt_settings_allow_bg">Permitir captura en segundo plano</string>
+    <string name="dt_settings_battery_note">Evita que Android corte la captura con la pantalla apagada.</string>
+    <string name="dt_settings_battery_unavailable">Ajustes de batería no disponibles</string>
+
+    <!-- Sesión pasada en la misma pantalla y ficha del mob. -->
+    <string name="dt_activity_past_badge">Sesión pasada</string>
+    <string name="dt_activity_past_title">Sesión del %1$s</string>
+    <string name="dt_activity_back">Volver</string>
+    <string name="dt_activity_mob_deaths">Muertes: %1$d</string>
+    <string name="dt_activity_mob_maxhp">Vida máxima: %1$s</string>
+    <string name="dt_activity_mob_damage">Daño que le hiciste: %1$s</string>
+    <string name="dt_activity_mob_kill_line">· Vida %1$s · daño %2$s · %3$d golpes</string>
+    <string name="dt_activity_mob_more">… y %1$d más</string>
+    <string name="dt_activity_mob_no_detail">Sin detalle de vida/daño en esta sesión.</string>
+
+    <string name="dt_activity_mobs_no_session">Se verá cuando haya una sesión en curso.</string>
+    <string name="dt_activity_damage_by">Daño por personaje:</string>
+    <string name="dt_activity_damage_source">· %1$s: %2$s (%3$d golpes)</string>
+    <string name="dt_activity_damage_self">Tú</string>
+    <string name="dt_activity_damage_unknown">Desconocido</string>
+    <string name="dt_activity_mob_detail_by">Detalle de cada muerte:</string>
+</resources>

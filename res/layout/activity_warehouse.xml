@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Pantalla Almacén dentro de UN solo panel y con DOS scrolls internos.
+
+    Antes todo iba en un único RecyclerView (cabecera, existencias e historial
+    como tipos de fila): para ver el historial había que bajar la página
+    entera y las existencias desaparecían. Ahora:
+
+      wh_header      cabecera fija: subtítulo, contadores y filtro de mercado
+      wh_panel       panel único de la página (fondo, esquinas y márgenes)
+      wh_stock_card  mitad superior: existencias con SU propio scroll
+      wh_sales_card  mitad inferior: historial con chips, lista y paginación
+
+    Las dos mitades comparten la superficie del panel, pero conservan un scroll
+    cada una a propósito: son dos listas independientes y unificarlas obligaría
+    a atravesar todas las existencias para llegar al historial. El conjunto
+    termina 8dp por encima de la barra de navegación, como Mercado.
+
+    La cabecera del historial y su pie se inflan una vez y se rellenan a mano;
+    la lista solo contiene filas de venta.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:orientation="vertical">
+
+    <!-- La barra superior la pinta activity_pager (view_appbar); esta página no
+         la incluye para no duplicar appbar/menu/campana. -->
+
+
+    <LinearLayout
+        android:id="@+id/wh_panel"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginLeft="@dimen/panel_margin"
+        android:layout_marginTop="@dimen/panel_gap"
+        android:layout_marginRight="@dimen/panel_margin"
+        android:layout_marginBottom="@dimen/panel_gap"
+        android:layout_weight="1"
+        android:background="@drawable/bg_panel"
+        android:clipToOutline="true"
+        android:orientation="vertical">
+
+    <LinearLayout
+        android:id="@+id/wh_header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingLeft="12dp"
+        android:paddingTop="12dp"
+        android:paddingRight="12dp" />
+        <LinearLayout
+            android:id="@+id/wh_stock_card"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:padding="6dp">
+
+            <!-- Título de la mitad: antes flotaba sobre el fondo negro,
+                 entre la cabecera y las filas de existencias. -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingLeft="8dp"
+                android:paddingTop="2dp"
+                android:paddingRight="8dp"
+                android:paddingBottom="6dp">
+
+                <TextView
+                    style="@style/CardTitle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/wh_stocks_title" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="8dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/wh_list_hint"
+                    android:textColor="@color/text_muted"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/wh_stock_list"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:clipToPadding="false"
+                android:scrollbars="none" />
+
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/wh_sales_card"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:padding="6dp">
+
+            <LinearLayout
+                android:id="@+id/wh_sales_head"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/wh_sales_list"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:clipToPadding="false"
+                android:scrollbars="none" />
+
+            <LinearLayout
+                android:id="@+id/wh_sales_foot"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+</LinearLayout>

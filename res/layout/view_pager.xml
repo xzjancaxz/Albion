@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Barra de paginación numerada reutilizable (ver Pager.java).
+
+    ‹  …  números …  ›
+    Página X de Y
+
+    Los números y los puntos suspensivos los crea Pager.render en tiempo de
+    ejecución dentro de pager_numbers; aquí solo viven la estructura y los
+    botones de los extremos. La etiqueta inferior abre el diálogo para saltar a
+    una página concreta. Las flechas y las celdas (Pager#cellView) tienen 48dp
+    de zona pulsable; el glifo y el número conservan su tamaño.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingTop="2dp"
+    android:paddingBottom="2dp">
+
+    <LinearLayout
+        android:id="@+id/pager_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/pager_prev"
+            android:layout_width="48dp"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:background="@drawable/bg_chip"
+            android:clickable="true"
+            android:contentDescription="@string/pager_prev_desc"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="@string/pager_prev"
+            android:textColor="@color/text_secondary"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:id="@+id/pager_numbers"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="6dp"
+            android:layout_marginRight="6dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="horizontal" />
+
+        <TextView
+            android:id="@+id/pager_next"
+            android:layout_width="48dp"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:background="@drawable/bg_chip"
+            android:clickable="true"
+            android:contentDescription="@string/pager_next_desc"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="@string/pager_next"
+            android:textColor="@color/text_secondary"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/pager_label"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:paddingTop="1dp"
+        android:paddingBottom="1dp"
+        android:textColor="@color/text_muted"
+        android:textSize="10sp" />
+
+</LinearLayout>

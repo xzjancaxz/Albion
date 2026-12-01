@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    English translation of the navigation shell strings (values-es is the
+    default). Same names and same format arguments as res/values/strings_shell.xml.
+-->
+<resources>
+
+    <!-- Top bar. -->
+    <string name="shell_menu">Open menu</string>
+    <string name="shell_menu_glyph">☰</string>
+    <string name="shell_notices">Notifications</string>
+    <string name="shell_badge">Saved notifications</string>
+    <string name="shell_badge_count">%1$d notifications</string>
+
+    <!-- Side drawer. -->
+    <string name="shell_drawer_subtitle">ALBION TRADING</string>
+    <string name="shell_drawer_section">SECTIONS</string>
+    <string name="shell_drawer_home">Home</string>
+    <string name="shell_drawer_orders">Orders</string>
+    <string name="shell_drawer_warehouse">Warehouse</string>
+    <string name="shell_drawer_market">Market</string>
+    <string name="shell_drawer_catalog">Catalog</string>
+    <string name="shell_drawer_settings">Settings</string>
+    <string name="shell_drawer_footer">Local data · no cloud</string>
+
+    <!-- Short hint shown when swiping to another section. -->
+    <string name="shell_swipe_hint">Go to %1$s</string>
+
+    <!-- Notifications panel. -->
+    <string name="shell_notices_empty">No notifications yet.</string>
+    <string name="shell_notices_clear_all">Clear all</string>
+    <string name="shell_notices_clear_title">Delete all notifications?</string>
+    <string name="shell_notices_clear_message">Saved notifications will be removed. This cannot be undone.</string>
+    <string name="shell_notices_clear_confirm">Clear all</string>
+    <string name="shell_notice_remove">Remove notification</string>
+    <string name="shell_notice_bubble_close">Dismiss notice</string>
+
+    <!-- Price sync notices (Market). -->
+    <string name="shell_sync_progress_title">Updating prices</string>
+    <string name="shell_sync_preparing">Calculating batches…</string>
+    <string name="shell_sync_progress">%1$d of %2$d batches</string>
+    <string name="shell_sync_progress_eta">%1$d of %2$d batches · %3$s left</string>
+    <string name="shell_sync_done_title">Prices updated</string>
+    <string name="shell_sync_done_detail">%1$d prices changed</string>
+    <string name="shell_sync_done_detail_failed">%1$d prices changed · %2$d failed batches</string>
+    <string name="shell_sync_error_title">Could not update prices</string>
+    <string name="shell_sync_cancelled_title">Sync cancelled</string>
+    <string name="shell_sync_cancelled_detail">It stopped when you left the screen; whatever was downloaded is saved.</string>
+    <string name="shell_eta_sec">%1$d s</string>
+    <string name="shell_eta_min">%1$d min</string>
+    <string name="shell_eta_min_sec">%1$d min %2$d s</string>
+    <string name="shell_eta_hour">%1$d h %2$d min</string>
+</resources>

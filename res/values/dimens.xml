@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Medidas comunes de la app.
+
+    Se declaran una vez y cada layout las usa; en res/values-w320dp,
+    values-w360dp, values-w600dp y values-land hay versiones ajustadas para
+    pantallas estrechas, anchas, de tableta u horizontales. Así el diseño se
+    adapta solo y no hay que retocar dp a mano para cada móvil.
+-->
+<resources>
+    <!-- Margen exterior de una pantalla. -->
+    <dimen name="page_pad">12dp</dimen>
+    <!-- Relleno interior de una tarjeta. -->
+    <dimen name="card_pad">14dp</dimen>
+    <!-- Hueco entre tarjetas. -->
+    <dimen name="card_gap">8dp</dimen>
+    <!--
+        Hueco VERTICAL entre tarjetas apiladas. Es una medida aparte de
+        card_gap a propósito: los calificadores de ancho (w320dp/w360dp)
+        existen y el sistema los prefiere a la orientación, así que solo un
+        nombre que ellos no declaren puede variar en values-land. En vertical
+        vale lo mismo que card_gap.
+    -->
+    <dimen name="card_gap_v">8dp</dimen>
+    <!--
+        Panel de contenido: una sola superficie redondeada por pantalla, con el
+        contenido (y su scroll) dentro. Estos dos valores los comparten el
+        paginador, la pantalla de Datos y las pantallas independientes para que
+        el borde quede siempre en el mismo sitio; no se ajustan por ancho para
+        no romper esa alineación.
+    -->
+    <dimen name="panel_margin">12dp</dimen>
+    <dimen name="panel_gap">8dp</dimen>
+    <!-- Alto de un campo o botón de formulario. -->
+    <dimen name="input_h">44dp</dimen>
+    <!-- Fila del botón de volver de la calculadora. -->
+    <dimen name="back_row_h">24dp</dimen>
+</resources>

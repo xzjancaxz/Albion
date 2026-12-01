@@ -1,0 +1,17 @@
+// Construcción con Gradle (Fase 2). El build.sh manual sigue intacto: esto
+// solo se usa cuando el APK de Gradle demuestra que hace lo mismo.
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = "albion-trading"
+include ":app"

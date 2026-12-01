@@ -1,0 +1,227 @@
+package com.dsh.albiontracker.ui;
+
+import android.content.Context;
+import android.os.Bundle;
+import android.view.GestureDetector;
+import android.view.MotionEvent;
+import android.view.View;
+
+import androidx.fragment.app.FragmentActivity;
+
+/**
+ * Base de todas las pantallas: aplica el idioma elegido en Ajustes antes de
+ * crear recursos y vistas.
+ *
+ * <p>Extiende {@link FragmentActivity} para que las pantallas puedan alojar
+ * fragmentos AndroidX con {@code getSupportFragmentManager()}. No requiere
+ * registro en el manifest ni cambios en las clases hijas: basta con que
+ * extiendan {@code BaseActivity} en lugar de {@code Activity}.</p>
+ *
+ * <p>Aquí vive también el <b>deslizamiento horizontal</b> entre secciones: el
+ * gesto se observa en {@link #dispatchTouchEvent(MotionEvent)} con un
+ * {@link GestureDetector} que nunca consume eventos, y la decisión de navegar
+ * la toma el {@link AppShell}, que se registra con
+ * {@link #setSwipeListener(SwipeListener)}. La jerarquía de vistas no se toca:
+ * el scroll vertical y los toques de las listas siguen llegando a su destino
+ * normal.</p>
+ */
+public class BaseActivity extends FragmentActivity {
+
+    /** Desplazamiento horizontal mínimo, en píxeles, para aceptar un gesto. */
+    protected static final float SWIPE_MIN_PX = 120f;
+
+    /**
+     * Aviso de deslizamiento horizontal ya validado. Lo registra el shell; una
+     * pantalla que no es sección (Calculadora, Nueva orden) nunca lo recibe.
+     */
+    public interface SwipeListener {
+
+        /**
+         * @param toRight {@code true} si el dedo fue de izquierda a derecha
+         *                (sección anterior); {@code false} si fue al revés
+         *                (sección siguiente)
+         */
+        void onSwipe(boolean toRight);
+    }
+
+    protected GestureDetector swipeDetector;
+    private SwipeListener swipeListener;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        swipeDetector = new GestureDetector(this, new SwipeGesture());
+        // El gesto es solo un fling: mantener pulsado sigue siendo de las vistas.
+        swipeDetector.setIsLongpressEnabled(false);
+    }
+
+    @Override
+    protected void attachBaseContext(Context base) {
+        Context wrapped = LocaleHelper.wrap(base);
+        super.attachBaseContext(wrapped != null ? wrapped : base);
+    }
+
+    /**
+     * Registra quién atiende el deslizamiento (normalmente el {@link AppShell}).
+     * Sin registro, el gesto se observa pero no hace nada.
+     */
+    public void setSwipeListener(SwipeListener listener) {
+        swipeListener = listener;
+    }
+
+    /**
+     * Alimenta el detector con cada evento de la ventana y reparte el evento
+     * normal: nunca devuelve {@code true} por el gesto, así que no roba toques
+     * ni scroll.
+     */
+    private float swipeDownX;
+    private float swipeDownY;
+    private boolean following;
+    private boolean navigating;
+
+    /**
+     * Arrastre horizontal con seguimiento del dedo. Se desplaza el contenido
+     * (con {@code scrollTo}, que repinta de verdad) y no la ventana: mover el
+     * decor dejaba restos del fotograma anterior a la vista.
+     */
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        if (swipeListener == null) {
+            return super.dispatchTouchEvent(event);
+        }
+        final float slop = swipeDp(18);
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                swipeDownX = event.getX();
+                swipeDownY = event.getY();
+                following = false;
+                navigating = false;
+                break;
+            case MotionEvent.ACTION_MOVE: {
+                if (navigating) {
+                    return true;
+                }
+                if (!following) {
+                    float dx = event.getX() - swipeDownX;
+                    float dy = event.getY() - swipeDownY;
+                    if (Math.abs(dx) > slop && Math.abs(dx) > 1.6f * Math.abs(dy)) {
+                        following = true;
+                        MotionEvent cancel = MotionEvent.obtain(event);
+                        cancel.setAction(MotionEvent.ACTION_CANCEL);
+                        super.dispatchTouchEvent(cancel);
+                        cancel.recycle();
+                    }
+                }
+                if (following) {
+                    float dx = event.getX() - swipeDownX;
+                    scrollContentTo((int) (dx * 0.55f));
+                    return true;
+                }
+                break;
+            }
+            case MotionEvent.ACTION_UP: {
+                if (!following || navigating) {
+                    following = false;
+                    break;
+                }
+                float dx = event.getX() - swipeDownX;
+                float width = getResources().getDisplayMetrics().widthPixels;
+                following = false;
+                if (Math.abs(dx) > width * 0.18f) {
+                    navigating = true;
+                    final boolean toRight = dx > 0;
+                    final float target = (toRight ? 0.35f : -0.35f) * width;
+                    animateScrollTo((int) target, new Runnable() {
+                        @Override
+                        public void run() {
+                            scrollContentTo(0);
+                            swipeListener.onSwipe(toRight);
+                        }
+                    });
+                } else {
+                    animateScrollTo(0, null);
+                }
+                return true;
+            }
+            case MotionEvent.ACTION_CANCEL:
+                if (following) {
+                    following = false;
+                    animateScrollTo(0, null);
+                    return true;
+                }
+                break;
+            default:
+                break;
+        }
+        return super.dispatchTouchEvent(event);
+    }
+
+    /** Mueve el contenido de la pantalla en horizontal, repintando la ventana. */
+    private void scrollContentTo(int dx) {
+        View content = findViewById(android.R.id.content);
+        if (content != null) {
+            content.scrollTo(-dx, 0);
+        }
+    }
+
+    /** Lleva el contenido a {@code dx} con una animación corta. */
+    private void animateScrollTo(final int dx, final Runnable done) {
+        final View content = findViewById(android.R.id.content);
+        if (content == null) {
+            if (done != null) {
+                done.run();
+            }
+            return;
+        }
+        final int from = -content.getScrollX();
+        android.animation.ValueAnimator animator =
+                android.animation.ValueAnimator.ofInt(from, dx);
+        animator.setDuration(140L);
+        animator.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(android.animation.ValueAnimator animation) {
+                scrollContentTo((Integer) animation.getAnimatedValue());
+            }
+        });
+        animator.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator animation) {
+                if (done != null) {
+                    done.run();
+                }
+            }
+        });
+        animator.start();
+    }
+
+    /** Convierte dp en píxeles con la densidad de la pantalla. */
+    protected int swipeDp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    /** Traduce el {@code onFling} del detector en un aviso horizontal. */
+    private final class SwipeGesture extends GestureDetector.SimpleOnGestureListener {
+
+        @Override
+        public boolean onFling(MotionEvent first, MotionEvent last,
+                               float velocityX, float velocityY) {
+            if (first == null || last == null) {
+                return false;
+            }
+            float dx = last.getX() - first.getX();
+            float dy = last.getY() - first.getY();
+            // Ni un desplazamiento corto ni un gesto más vertical que horizontal.
+            if (Math.abs(dx) <= SWIPE_MIN_PX) {
+                return false;
+            }
+            if (Math.abs(dx) <= 2f * Math.abs(dy)) {
+                return false;
+            }
+            SwipeListener listener = swipeListener;
+            if (listener != null) {
+                listener.onSwipe(dx > 0f);
+            }
+            return false;
+        }
+    }
+}

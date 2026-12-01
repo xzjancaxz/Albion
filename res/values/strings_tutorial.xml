@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tutorial del cliente de datos: título y sección. -->
+    <string name="tutorial_title">Tutorial</string>
+    <string name="tutorial_section">Inicio rápido</string>
+
+    <!-- Paso 1: iniciar la captura. -->
+    <string name="tutorial_step1_title">Inicia la captura</string>
+    <string name="tutorial_step1_body">Instala PCAPdroid, pulsa Iniciar captura en Resumen y acepta lo que pida. La primera vez elige «Siempre».</string>
+    <string name="tutorial_step1_hint">Abre Albion después de iniciar la captura.</string>
+
+    <!-- Paso 2: jugar con la captura activa. -->
+    <string name="tutorial_step2_title">Juega a Albion</string>
+    <string name="tutorial_step2_body">Inicia la captura antes de entrar al juego, o cambia de zona una vez. Abre el mercado y pulsa varios objetos.</string>
+    <string name="tutorial_step2_hint">Datos → Captura muestra cada bloque de ofertas guardado. Todo queda en tu móvil.</string>
+
+    <!-- Paso 3: actividad y trades. -->
+    <string name="tutorial_step3_title">Actividad y trades</string>
+    <string name="tutorial_step3_body">Actividad muestra la sesión actual: plata, fama, loot, recolección, kills y muertes. Una sesión empieza al salir de la ciudad.</string>
+    <string name="tutorial_step3_hint">Trades lista lo comprado y vendido. Los instantáneos se guardan al hacerlos.</string>
+
+    <!-- Paso 4: ajustes y resolución de problemas. -->
+    <string name="tutorial_step4_title">Ajusta o resuelve problemas</string>
+    <string name="tutorial_step4_body">En Ajustes están los interruptores y el nivel de registro.</string>
+    <string name="tutorial_step4_hint">Si el personaje o la ubicación no aparecen, cambia de zona una vez. Usa Ver registros si algo falla.</string>
+</resources>

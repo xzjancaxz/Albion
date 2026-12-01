@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RETIRADO: este layout no lo referencia ningún R.layout ni ningún <include>.
+     El catálogo pinta ahora una lista plana, sin cabeceras de tier.
+     Se conserva el archivo (sin borrarlo) solo como referencia histórica. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/tier_header"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/bg_deep"
+    android:letterSpacing="0.12"
+    android:paddingLeft="10dp"
+    android:paddingTop="7dp"
+    android:paddingRight="10dp"
+    android:paddingBottom="5dp"
+    android:singleLine="true"
+    android:textColor="@color/gold"
+    android:textSize="12sp"
+    android:textStyle="bold" />

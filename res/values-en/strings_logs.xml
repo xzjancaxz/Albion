@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Log and crash-log viewer. -->
+    <string name="log_title_logs">Logs</string>
+    <string name="log_title_crash">Crash logs</string>
+    <string name="log_empty">No logs yet.</string>
+    <string name="log_copy">Copy</string>
+    <string name="log_copied">Copied</string>
+    <string name="log_clear">Clear logs</string>
+    <string name="log_clear_title">Clear the logs?</string>
+    <string name="log_clear_message">The logs saved on this phone will be erased. This cannot be undone.</string>
+    <string name="log_local">Logs stay on this phone only.</string>
+</resources>

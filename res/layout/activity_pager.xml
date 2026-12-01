@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Pantalla única con las seis secciones dentro de un pager horizontal.
+
+    La barra superior es la común de la app (view_appbar); de momento
+    PagerActivity solo pinta el título en ella. El pager ocupa el resto de la
+    altura (0dp + weight en este LinearLayout vertical) y contiene una página
+    por sección: Inicio, Órdenes, Almacén, Mercado, Catálogo y Ajustes.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:orientation="vertical">
+
+    <include layout="@layout/view_appbar" />
+
+    <HorizontalScrollView
+        android:id="@+id/pager_chips_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/pager_chips"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+
+    </HorizontalScrollView>
+
+    <com.dsh.albiontracker.ui.pager.SwipePager
+        android:id="@+id/pager"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <include layout="@layout/view_bottom_nav" />
+
+</LinearLayout>

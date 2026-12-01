@@ -1,0 +1,35 @@
+# Artefactos de compilación
+out/
+gen/
+tests-out/
+*.class
+dist/
+*.apk
+# Copias de seguridad locales
+_referencia-estable/
+*.txt.bak
+
+# Gradle
+.gradle/
+build/
+app/build/
+local.properties
+
+# Temporales de los scripts
+.classes.txt
+.sources.txt
+.test-sources.txt
+.javac.log
+.b.txt
+
+# Clave de firma: NUNCA se versiona. Son credenciales, no código.
+# Quien tenga estos tres archivos puede firmar una actualización que se
+# instala encima de la app instalada, conservando datos y permisos.
+keystore.jks
+.kspass
+.keypass
+*.jks
+*.keystore
+
+# Estado de Gradle/Kotlin fuera de sus carpetas
+.kotlin/

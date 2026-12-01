@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Identificador para colgar la lista desplegada en el contenedor. -->
+    <item name="inline_menu_tag" type="id" />
+    <!-- Marca los campos que abren un desplegable. -->
+    <item name="inline_menu_anchor" type="id" />
+    <!-- Contenedor del CatalogPage en CatalogActivity. Fijo a propósito: el
+         FragmentManager restaura el fragmento por id al recrear la Activity. -->
+    <item name="catalog_fragment_container" type="id" />
+    <!-- Opciones del aviso de precio (por debajo / por encima del objetivo). -->
+    <item name="alert_radio_below" type="id" />
+    <item name="alert_radio_above" type="id" />
+</resources>

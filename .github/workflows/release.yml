@@ -1,0 +1,108 @@
+name: build-release
+
+# Se dispara al subir un tag vX.Y.Z: compila, firma y publica la Release.
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle 9.9.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.9.2'
+
+      - name: SDK de Android
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-34 build-tools;34.0.0'
+
+      - name: Clave de firma
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "Falta el secret KEYSTORE_BASE64"; exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > keystore.jks
+          printf '%s' "$KEYSTORE_PASSWORD" > .kspass
+          printf '%s' "$KEY_PASSWORD" > .keypass
+
+      - name: Versión desde el tag
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || {
+            echo "El tag debe ser vX.Y.Z (es: $GITHUB_REF_NAME)"; exit 1; }
+          CODE=$(echo "$VERSION" | awk -F. '{printf "%d%02d%02d", $1, $2, $3}')
+          grep -qE '^        versionCode .*' app/build.gradle || {
+            echo "app/build.gradle: falta 'versionCode' con la indentación esperada"; exit 1; }
+          grep -qE '^        versionName .*' app/build.gradle || {
+            echo "app/build.gradle: falta 'versionName' con la indentación esperada"; exit 1; }
+          sed -i "s/^        versionCode .*/        versionCode $CODE/" app/build.gradle
+          sed -i "s/^        versionName .*/        versionName \"$VERSION\"/" app/build.gradle
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Clases Kotlin para las pruebas
+        run: |
+          export PATH="$PATH:$ANDROID_HOME/build-tools/34.0.0"
+          gradle --no-daemon -q :app:compileReleaseKotlin
+
+      - name: Pruebas automáticas
+        run: |
+          export PATH="$PATH:$ANDROID_HOME/build-tools/34.0.0"
+          bash test.sh
+
+      - name: Compilar y firmar
+        run: |
+          gradle --no-daemon -q :app:assembleRelease
+          # ALTO-05: el mismo script que gradle.sh, para que el APK publicado y
+          # el local sean idénticos (una sola clave del proyecto).
+          bash sign_apk.sh app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs \
+            app/build/outputs/apk/release/app-release.apk
+
+      - name: Notas de la versión
+        run: |
+          LINE=$(grep "^${VERSION}|" assets/changelog.txt | head -1 || true)
+          # BAJO-13: una versión etiquetada sin entrada en el changelog no puede
+          # publicarse con un cuerpo genérico («Versión X»): se falla el paso.
+          if [ -z "$LINE" ]; then
+            echo "assets/changelog.txt no tiene ninguna entrada para ${VERSION}" >&2
+            exit 1
+          fi
+          TITLE=$(echo "$LINE" | cut -d'|' -f2)
+          {
+            echo "## $TITLE"
+            echo
+            echo "$LINE" | cut -d'|' -f3- | tr '|' '\n' | sed -E 's/^[MNC]:/- /'
+          } > release-notes.md
+          cat release-notes.md
+
+      - name: Renombrar el APK
+        run: cp app/build/outputs/apk/release/app-release.apk "albion-trading-${VERSION}.apk"
+
+      - name: Publicar Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: albion-trading-*.apk
+          name: Albion Tracker ${{ env.VERSION }}
+          body_path: release-notes.md
+          draft: false
+          prerelease: false
