@@ -14,6 +14,13 @@
 
     <queries>
         <package android:name="com.emanuelef.remote_capture" />
+        <!-- targetSdk 34: sin esta visibilidad, queryIntentActivities no ve el
+             instalador del sistema que atiende el APK y la actualización no se
+             abría nunca. Debe coincidir con el intent de UpdateDownloader.install. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="application/vnd.android.package-archive" />
+        </intent>
     </queries>
 
 

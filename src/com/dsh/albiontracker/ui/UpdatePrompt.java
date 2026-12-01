@@ -455,8 +455,14 @@ public final class UpdatePrompt {
                                             askInstallPermission(activity);
                                             return;
                                         }
-                                        if (!UpdateDownloader.install(activity, apk)) {
-                                            Ui.toast(activity, R.string.upd_install_error);
+                                        final int installResult =
+                                                UpdateDownloader.install(activity, apk);
+                                        if (installResult != UpdateDownloader.INSTALL_OK) {
+                                            Ui.toast(activity,
+                                                    installResult
+                                                            == UpdateDownloader.INSTALL_NO_INSTALLER
+                                                            ? R.string.upd_install_no_installer
+                                                            : R.string.upd_install_error);
                                             apk.delete();
                                         }
                                     }

@@ -19,8 +19,17 @@ public final class CaptureKeepAlive {
 
     private static final long RESTART_COOLDOWN_MS = 60_000L;
 
+    /**
+     * Tope de reinicios automáticos de la captura (SA1-04). Cada reinicio
+     * lanza dos intents de control a PCAPdroid y puede robar el foco; sin tope,
+     * una captura que sigue sin datos se reiniciaba para siempre. El contador
+     * se persiste en Ajustes y solo se reinicia cuando vuelven a llegar datos.
+     */
+    private static final int MAX_AUTO_RESTARTS = 3;
+
     private static long lastRestartAt;
     private static boolean warnedOff;
+    private static boolean warnedRestarts;
 
     private CaptureKeepAlive() {
     }
@@ -58,14 +67,39 @@ public final class CaptureKeepAlive {
             // estar escuchando (tras un reinicio de la app, por ejemplo).
             CaptureService.start(context);
             if (CaptureReceiver.receivedBytes() > 0L) {
+                // Hay datos: la captura está sana. Se rearma el tope de
+                // reinicios para una próxima racha sin datos.
+                if (settings.captureRestartCount() != 0) {
+                    settings.setCaptureRestartCount(0);
+                }
+                warnedRestarts = false;
                 return;
             }
-            // VPN activa pero sin datos: normalmente el exportador está mal
-            // configurado. Reiniciar exige un intent de control, que sin clave
-            // API vuelve a preguntar, así que solo se hace con clave puesta.
+            if (CaptureReceiver.hasClient()) {
+                // Receptor vivo con el cliente aceptado: el exportador está
+                // conectado y el mercado puede estar simplemente tranquilo.
+                // Reiniciar aquí no arreglaba nada y sí robaba el foco.
+                com.dsh.albiontracker.AppLog.debug("Capture",
+                        "VPN sin bytes todavía pero con cliente aceptado: no se reinicia");
+                return;
+            }
+            // VPN activa pero sin datos ni cliente: normalmente el exportador
+            // está mal configurado. Reiniciar exige un intent de control, que
+            // sin clave API vuelve a preguntar, así que solo se hace con clave
+            // puesta.
             if (settings.pcapdroidApiKey().length() == 0) {
                 com.dsh.albiontracker.AppLog.debug("Capture",
                         "VPN sin datos y sin clave API: no se reinicia sola");
+                return;
+            }
+            if (settings.captureRestartCount() >= MAX_AUTO_RESTARTS) {
+                if (!warnedRestarts) {
+                    warnedRestarts = true;
+                    com.dsh.albiontracker.AppLog.log("Capture",
+                            "VPN sin datos: " + MAX_AUTO_RESTARTS
+                                    + " reinicios automáticos sin éxito; no se reintenta"
+                                    + " hasta que vuelvan a llegar datos");
+                }
                 return;
             }
             long now = System.currentTimeMillis();
@@ -73,6 +107,7 @@ public final class CaptureKeepAlive {
                 return;
             }
             lastRestartAt = now;
+            settings.setCaptureRestartCount(settings.captureRestartCount() + 1);
             CaptureControl.stop(context);
             restartLater(context);
             com.dsh.albiontracker.AppLog.log("Capture",
