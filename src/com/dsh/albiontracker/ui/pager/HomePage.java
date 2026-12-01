@@ -23,6 +23,7 @@ import com.dsh.albiontracker.ui.NewOrderActivity;
 import com.dsh.albiontracker.ui.Ui;
 import com.dsh.albiontracker.ui.DateDialog;
 import com.dsh.albiontracker.ui.GoldChart;
+import com.google.android.material.chip.Chip;
 
 import java.util.Calendar;
 import java.util.List;
@@ -188,13 +189,13 @@ public class HomePage extends BasePage {
 
     /** Chips 1D / 7D / 30D / 90D / 1Y del precio del oro. */
     private void bindGoldRange(View root) {
-        final TextView day = (TextView) root.findViewById(R.id.main_gold_1d);
-        final TextView week = (TextView) root.findViewById(R.id.main_gold_7d);
-        final TextView month = (TextView) root.findViewById(R.id.main_gold_30d);
+        final Chip day = (Chip) root.findViewById(R.id.main_gold_1d);
+        final Chip week = (Chip) root.findViewById(R.id.main_gold_7d);
+        final Chip month = (Chip) root.findViewById(R.id.main_gold_30d);
         if (day == null || week == null || month == null) {
             return;
         }
-        final TextView[] chips = {day, week, month};
+        final Chip[] chips = {day, week, month};
         // La API de oro devuelve SIEMPRE un punto por hora y el histórico guarda
         // como mucho ~742 puntos (~31 días): no hay más que pedir. Por eso el
         // tercer chip es 31D con el máximo disponible y ya no hay «Todo»: el
@@ -213,11 +214,9 @@ public class HomePage extends BasePage {
         }
     }
 
-    private void markGoldChip(TextView[] chips, int active) {
+    private void markGoldChip(Chip[] chips, int active) {
         for (int i = 0; i < chips.length; i++) {
-            chips[i].setTextColor(i == active
-                    ? getResources().getColor(R.color.gold, null)
-                    : getResources().getColor(R.color.text_secondary, null));
+            chips[i].setChecked(i == active);
         }
     }
 
