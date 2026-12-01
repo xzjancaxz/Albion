@@ -16,13 +16,14 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
 
 NAME=albion-trading
-export VERSION_NAME=9.0.0
-export VERSION_CODE=90000
+# La versión NO se fija aquí: gradle.sh la resuelve en un solo sitio
+# (variable de entorno → tag vX.Y.Z → app/build.gradle). Este script solo
+# prepara y prueba; el APK lo firma gradle.sh con esa misma versión.
 
 # Solo se borran artefactos regenerables. dist/ NO se vacía: ahí viven los APK
 # de versiones anteriores (7.21.1, 8.0.0…), que antes se perdían en cada build.
 rm -rf out gen dex tests-out .javac.log
-rm -f "dist/$NAME-unsigned.apk" "dist/$NAME-aligned.apk" "dist/$NAME-$VERSION_NAME.apk"
+rm -f "dist/$NAME-unsigned.apk" "dist/$NAME-aligned.apk"
 mkdir -p dist
 
 echo "[1/3] compilación (recursos + javac)"

@@ -104,8 +104,12 @@ fi
 # avisos de android.app.Fragment y los 7 de Activity.onBackPressed() ya no
 # existen. Subirlo es una regresión.
 WARNINGS_MAX=0
-if [ "$total_warnings" -gt "$WARNINGS_MAX" ]; then
-  echo "[compile] ERROR: $total_warnings avisos superan el límite de $WARNINGS_MAX." >&2
+# La exención de la deprecación conocida es real: se compara el contador SIN
+# esas deprecaciones. Antes se comparaba el total con 0, así que cualquier
+# deprecación pasaba la primera puerta y moría en esta con un mensaje falso.
+real_warnings=$((total_warnings - deprecation_warnings))
+if [ "$real_warnings" -gt "$WARNINGS_MAX" ]; then
+  echo "[compile] ERROR: $real_warnings avisos (sin contar la deprecación conocida, $deprecation_warnings) superan el límite de $WARNINGS_MAX." >&2
   echo "[compile] Si el aumento es intencionado, sube WARNINGS_MAX y justifícalo." >&2
   exit 1
 fi
