@@ -1,7 +1,8 @@
 package com.dsh.albiontracker.ui;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import android.content.DialogInterface;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -52,7 +53,7 @@ public final class DateDialog {
                     calendar.get(Calendar.DAY_OF_MONTH), null);
         }
 
-        final AlertDialog dialog = new AlertDialog.Builder(activity, R.style.AppDialog)
+        final AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
                 .setView(content)
                 .create();
         if (cancel != null) {
