@@ -56,6 +56,30 @@ public final class SyncScheduler {
         return nowMs + INTERVAL_MS;
     }
 
+    /**
+     * True si un precio guardado en {@code priceAtMs} cuenta como viejo.
+     *
+     * <p>Función pura (SA4-01): compara la antigüedad contra la cadencia, no
+     * contra un instante absoluto. Un {@code priceAtMs} futuro (reloj movido)
+     * no es viejo; un precio sin fecha (0) sí. {@link PriceRepository#idsStaleFor}
+     * usa esta misma comparación, así que la prueba no comprueba una copia de
+     * la fórmula: comprueba la que decide la sincronización real.</p>
+     */
+    public static boolean isStale(long nowMs, long priceAtMs) {
+        return isStale(nowMs, priceAtMs, STALE_MS);
+    }
+
+    /**
+     * Igual que {@link #isStale(long, long)} con una antigüedad concreta.
+     *
+     * <p>La usa {@link PriceRepository#idsStaleFor} con la ventana que pide
+     * cada sincronización (la manual pide todo con 0 ms). Así la comparación
+     * vive en un solo sitio y la prueba cubre también la ruta real.</p>
+     */
+    public static boolean isStale(long nowMs, long priceAtMs, long maxAgeMs) {
+        return priceAtMs <= 0L || nowMs - priceAtMs > maxAgeMs;
+    }
+
     /** Instante de la próxima pasada programada, o 0 si no hay ninguna. */
     public static long nextRun(Context context) {
         SharedPreferences prefs = prefs(context);

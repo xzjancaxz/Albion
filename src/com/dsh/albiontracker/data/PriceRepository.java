@@ -1005,7 +1005,7 @@ final class PriceRepository {
         }
         repository.acquireReader();
         try {
-            long cutoff = System.currentTimeMillis() - freshMs;
+            final long now = System.currentTimeMillis();
             java.util.ArrayList<String> list = new java.util.ArrayList<String>(unique);
             java.util.Map<String, Long> stored = new java.util.HashMap<String, Long>();
             // SQLite admite 999 argumentos por consulta: 500 ids + ciudad + calidad.
@@ -1046,7 +1046,8 @@ final class PriceRepository {
             for (int i = 0; i < list.size(); i++) {
                 String itemId = list.get(i);
                 Long updatedAt = stored.get(itemId);
-                if (updatedAt == null || updatedAt.longValue() < cutoff) {
+                if (updatedAt == null
+                        || SyncScheduler.isStale(now, updatedAt.longValue(), freshMs)) {
                     out.add(itemId);
                 }
             }

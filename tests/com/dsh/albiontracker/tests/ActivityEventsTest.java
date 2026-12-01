@@ -56,6 +56,16 @@ final class ActivityEventsTest {
                 0, 1L, 2, 50_000L, 5, Boolean.TRUE)), famePremium);
         Check.eqNum("con premium: 5 + 2,5 = 7,5 → 8", 8L, famePremium.fameTotal());
 
+        // El 50 % de premium se calcula sobre la fama de zona SIN multiplicador
+        // (clave 3), no sobre la clave 2. Con la fórmula vieja (base = clave 2)
+        // saldrían 15 en vez de 13.
+        ActivitySession famePremiumBase = session();
+        Check.ok(ActivityEvents.apply(event(ActivityEvents.UPDATE_FAME, map(
+                0, 1L, 2, 100_000L, 3, 50_000L, 5, Boolean.TRUE)), famePremiumBase),
+                "la fama premium con clave 3 se aplica");
+        Check.eqNum("premium sobre la fama sin multiplicar: 10 + 2,5 = 12,5 → 13",
+                13L, famePremiumBase.fameTotal());
+
         ActivitySession fameBonus = session();
         ActivityEvents.apply(event(ActivityEvents.UPDATE_FAME, map(
                 0, 1L, 2, 50_000L, 17, 1.0d)), fameBonus);
@@ -158,6 +168,24 @@ final class ActivityEventsTest {
                 map(0, 111L, 3, Boolean.TRUE, 5, 250_000L)), silverLoot),
                 "la plata de OtherGrabbedLoot no se suma aparte");
         Check.eqNum("no duplica el TakeSilver", 0L, silverLoot.silver());
+
+        // Botín de un objeto (clave 3 = false): sí suma unidades. Antes solo se
+        // probaba la rama que descarta la plata, así que la rama del objeto
+        // (ActivityEvents.applyGrabbedLoot) nunca se ejecutaba.
+        ActivitySession loot = session();
+        Check.ok(ActivityEvents.apply(event(ActivityEvents.OTHER_GRABBED_LOOT,
+                map(0, 1L, 3, Boolean.FALSE, 4, 1234L, 5, 2L)), loot),
+                "el botín de un objeto se aplica");
+        Check.eqNum("botín: 2 unidades", 2L, loot.lootUnits());
+
+        ActivitySession lootNoItem = session();
+        Check.ok(!ActivityEvents.apply(event(ActivityEvents.OTHER_GRABBED_LOOT,
+                map(0, 1L, 3, Boolean.FALSE, 5, 2L)), lootNoItem),
+                "botín sin objeto (clave 4 ausente) no se cuenta");
+        Check.ok(!ActivityEvents.apply(event(ActivityEvents.OTHER_GRABBED_LOOT,
+                map(0, 1L, 3, Boolean.FALSE, 4, 0L, 5, 2L)), lootNoItem),
+                "botín con objeto 0 no se cuenta");
+        Check.eqNum("y no suma botín", 0L, lootNoItem.lootUnits());
 
         // Mobs: verlo (NewMob) no es matarlo; la muerte llega en HealthUpdate.
         ActivitySession mobs = session();

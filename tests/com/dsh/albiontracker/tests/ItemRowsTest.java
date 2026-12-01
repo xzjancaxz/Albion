@@ -83,6 +83,61 @@ final class ItemRowsTest {
         }
         Check.ok(weapons > 100, "hay armas con Q/W/E (" + weapons + ")");
         Check.ok(withoutSpells > 100, "hay objetos sin habilidades (" + withoutSpells + ")");
+
+        rawRows();
+    }
+
+    /**
+     * La anotación del asset, sin normalizar: ningún token {@code @Q}, {@code @W}
+     * o {@code @E} puede aparecer en un objeto cuyo slot no sea de arma.
+     *
+     * <p>El bucle de arriba mide el resultado ya degradado a ACTIVA por el
+     * parser, así que nunca podría fallar (SA4B-03). Aquí se lee el campo de
+     * hechizos crudo de {@code item_info.txt} y se aplica el mismo criterio de
+     * arma que {@link ItemFacts#weaponSlot(String)}, que es lo que detectaría
+     * que el generador vuelve a anotar Q/W/E en un peto.</p>
+     */
+    private static void rawRows() throws IOException {
+        List<String> lines = Fs.lines(INFO);
+        int wrongRows = 0;
+        String firstWrong = "";
+        for (int i = 0; i < lines.size(); i++) {
+            String line = lines.get(i);
+            if (line.length() == 0) {
+                continue;
+            }
+            String[] parts = line.split("\\|", -1);
+            if (parts.length < 13 || parts[0].length() == 0) {
+                continue;
+            }
+            String slot = parts[6];
+            if (ItemFacts.weaponSlot(slot)) {
+                continue;
+            }
+            String[] tokens = parts[12].split(",");
+            for (int t = 0; t < tokens.length; t++) {
+                String token = tokens[t].trim();
+                int at = token.lastIndexOf('@');
+                if (at <= 0 || at >= token.length() - 1) {
+                    continue;
+                }
+                String code = token.substring(at + 1);
+                if (code.length() != 1) {
+                    continue;
+                }
+                char letter = Character.toUpperCase(code.charAt(0));
+                if (letter == 'Q' || letter == 'W' || letter == 'E') {
+                    wrongRows++;
+                    if (firstWrong.length() == 0) {
+                        firstWrong = parts[0] + " (" + slot + ") con token " + token;
+                    }
+                }
+            }
+        }
+        Check.eqNum("tokens @Q/@W/@E crudos fuera de un arma", 0, wrongRows);
+        if (wrongRows > 0) {
+            Check.ok(false, "primer token imposible en el asset: " + firstWrong);
+        }
     }
 
     /** Un arma: Q, W y E, y las pasivas aparte. */

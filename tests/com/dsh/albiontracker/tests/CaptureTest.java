@@ -198,6 +198,10 @@ final class CaptureTest {
         Check.ok(page.contains("priceLogRunRows"), "la tanda se abre objeto por objeto");
         Check.ok(page.contains("captureSessions"), "la pestaña lista las sesiones de captura");
         // El orden pedido: sesiones arriba, precios debajo.
+        Check.ok(page.contains("addSessionsBlock("),
+                "el bloque de sesiones existe con su llamada");
+        Check.ok(page.contains("addPricesBlock("),
+                "el bloque de precios existe con su llamada");
         Check.ok(page.indexOf("addSessionsBlock") < page.indexOf("addPricesBlock"),
                 "las sesiones van antes que los precios");
         // Los dos bloques llevan su título dentro de la tarjeta.
@@ -206,9 +210,12 @@ final class CaptureTest {
                 "cada bloque lleva su título");
         Check.ok(page.contains("blockRow("),
                 "las filas usan el bloque de Mercado (bg_input) dentro de la tarjeta");
-        Check.ok(Fs.read(SRC + "/data/Repository.java").contains("priceLogRuns"),
+        Check.ok(Fs.read(SRC + "/data/Repository.java").contains("priceLogRunRows("),
                 "Repository agrupa el histórico por tanda");
-        Check.ok(Fs.read(SRC + "/data/PriceLogRun.java").length() > 0,
-                "existe la tanda de precios (PriceLogRun)");
+        String priceLogRun = Fs.read(SRC + "/data/PriceLogRun.java");
+        Check.ok(priceLogRun.contains("runId()"),
+                "PriceLogRun expone runId() para abrir su tanda");
+        Check.ok(page.contains("priceLogRunRows("),
+                "la pestaña abre las filas de una tanda con priceLogRunRows(");
     }
 }

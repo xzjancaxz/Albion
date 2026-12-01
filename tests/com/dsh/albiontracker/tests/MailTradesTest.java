@@ -172,15 +172,27 @@ final class MailTradesTest {
 
     private static void dateForms() {
         // Ticks .NET (2026-11-22 12:00 UTC), milisegundos y segundos.
-        // 2026-11-22 12:00 UTC en cada una de las tres formas.
-        Check.eqNum("fecha en ticks .NET", 1795348800000L,
-                MailTrades.millis(639309456000000000L));
-        Check.eqNum("fecha en milisegundos", 1795348800000L,
-                MailTrades.millis(1795348800000L));
-        Check.eqNum("fecha en segundos", 1795348800000L,
-                MailTrades.millis(1795348800L));
-        Check.ok(MailTrades.millis(0L) > 1700000000000L,
-                "fecha ausente: se usa la de ahora");
+        // El valor esperado es el que produce convertMillis para la fecha fija
+        // (no "ahora": millis recorta a System.currentTimeMillis() cualquier
+        // instante > now + 24 h, así que una fecha fija futura pasaría sin
+        // convertirse de verdad).
+        long fixedTicks = 639309456000000000L;
+        long fixedMs = (fixedTicks - 621355968000000000L) / 10000L;
+        Check.eqNum("la fecha fija son las 12:00 UTC de 2026-11-22",
+                1795348800000L, fixedMs);
+        Check.eqNum("fecha en ticks .NET", fixedMs,
+                MailTrades.millis(fixedTicks));
+        Check.eqNum("fecha en milisegundos", fixedMs,
+                MailTrades.millis(fixedMs));
+        Check.eqNum("fecha en segundos", fixedMs,
+                MailTrades.millis(fixedMs / 1000L));
+
+        // Una fecha ausente (0) se sustituye por "ahora", no por 1970.
+        long before = System.currentTimeMillis();
+        long absent = MailTrades.millis(0L);
+        long after = System.currentTimeMillis();
+        Check.ok(absent >= before - 60_000L && absent <= after + 60_000L,
+                "fecha ausente: se usa la de ahora (±60 s)");
     }
 
     private static void dedupeKey() {
