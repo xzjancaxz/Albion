@@ -8,7 +8,7 @@ repositorio (no en el layout por defecto de Gradle): `src/`, `tests/`, `res/`, `
 
 ```
 bash gradle.sh         # APK de release firmado en dist/
-bash test.sh           # compila tests/ y ejecuta las 738 comprobaciones
+bash test.sh           # compila tests/ y ejecuta las 764 comprobaciones
 bash build.sh          # compile.sh + test.sh + APK delegado en gradle.sh
 bash compile.sh        # aapt + javac, con 0 avisos obligatorios
 ```
@@ -26,9 +26,15 @@ bash compile.sh        # aapt + javac, con 0 avisos obligatorios
 - `test.sh --reuse` solo reutiliza `out/` si `out/.compiled` (lo escribe `compile.sh`) es más
   nuevo que todo `src/`, `res/` y el manifiesto; si no, recompila.
 
-Requiere `$HOME/android.jar`, OpenJDK 21 y `aapt` en el SDK. `libs/` es el classpath del camino
-manual (AndroidX: RecyclerView, `fragment` 1.8.5, `activity` 1.8.2 y sus dependencias). `dist/` no
-se vacía en cada compilación: los APK de versiones anteriores se conservan.
+Requiere la plataforma **Android 36** (`$HOME/android-sdk/platforms/android-36/android.jar`),
+OpenJDK 21 y `aapt` en el SDK. Si falta la plataforma 36, los scripts usan la más nueva que haya y,
+como último recurso, `$HOME/android.jar`. `libs/` es el classpath del camino manual: los AAR/JAR
+resueltos por Gradle (`releaseRuntimeClasspath`) extraídos a `libs/`, con una sola versión de cada
+artefacto (core 1.18.0, activity 1.13.0, fragment 1.9.1, recyclerview 1.4.0 y sus transitivas).
+`dist/` no se vacía en cada compilación: los APK de versiones anteriores se conservan.
+
+`compileSdk` y `targetSdk` son **36** (Android 16) y `minSdk` 26. El dibujo borde a borde y el
+predictive back se aplican desde `BaseActivity`, así que el mismo código cubre Android 14 y 15/16.
 
 ## Restricciones del compilador
 

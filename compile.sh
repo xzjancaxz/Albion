@@ -10,14 +10,16 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
 
-JAR="${ANDROID_JAR:-$HOME/android.jar}"
-# En CI (ubuntu) no existe $HOME/android.jar: se toma el de la plataforma del
-# SDK que instala el workflow. En el dispositivo se sigue usando el de $HOME.
-if [ ! -f "$JAR" ] && [ -n "${ANDROID_HOME:-}" ]; then
-  for candidate in "$ANDROID_HOME"/platforms/android-*/android.jar; do
+# Modernización: se compila contra la plataforma más nueva instalada (36).
+# $HOME/android.jar se queda como último respaldo para entornos antiguos.
+ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
+JAR="${ANDROID_JAR:-$ANDROID_HOME/platforms/android-36/android.jar}"
+if [ ! -f "$JAR" ]; then
+  for candidate in $(ls -1d "$ANDROID_HOME"/platforms/android-*/android.jar 2>/dev/null | sort -V -r); do
     [ -f "$candidate" ] && JAR="$candidate" && break
   done
 fi
+[ -f "$JAR" ] || JAR="$HOME/android.jar"
 # AndroidX (Fase 2): RecyclerView y sus dependencias, copiadas de la caché de
 # Gradle a libs/ para que el camino manual siga compilando.
 LIBS="$ROOT/libs"
@@ -28,7 +30,7 @@ if [ ! -f "$FRAMEWORK" ]; then
   FRAMEWORK="$JAR"
 fi
 MIN_API=26
-TARGET_API=34
+TARGET_API=36
 NAME=albion-trading
 
 # build.sh exporta la versión real; aquí hay una válida por si se invoca solo.

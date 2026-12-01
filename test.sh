@@ -12,13 +12,14 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
 
-JAR="${ANDROID_JAR:-$HOME/android.jar}"
-# En CI no existe $HOME/android.jar: se usa el de la plataforma del SDK.
-if [ ! -f "$JAR" ] && [ -n "${ANDROID_HOME:-}" ]; then
-  for candidate in "$ANDROID_HOME"/platforms/android-*/android.jar; do
+ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
+JAR="${ANDROID_JAR:-$ANDROID_HOME/platforms/android-36/android.jar}"
+if [ ! -f "$JAR" ]; then
+  for candidate in $(ls -1d "$ANDROID_HOME"/platforms/android-*/android.jar 2>/dev/null | sort -V -r); do
     [ -f "$candidate" ] && JAR="$candidate" && break
   done
 fi
+[ -f "$JAR" ] || JAR="$HOME/android.jar"
 MAIN=com.dsh.albiontracker.tests.TestMain
 
 # SA4-07: --reuse ya no da la caché por buena solo por existir. out/.compiled
