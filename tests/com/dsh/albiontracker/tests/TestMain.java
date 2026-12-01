@@ -45,6 +45,7 @@ public final class TestMain {
             ChangelogTest.run();
             ManifestTest.run();
             ModernizationTest.run();
+            AdaptiveLayoutTest.run();
             UpdateCheckerTest.run();
             ArchitectureTest.run();
         } catch (Exception failure) {

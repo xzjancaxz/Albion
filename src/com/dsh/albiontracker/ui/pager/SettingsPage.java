@@ -123,6 +123,49 @@ public class SettingsPage extends BasePage {
     // Ciclo de vida
     // ------------------------------------------------------------------
 
+    /** En tablet reparte las tarjetas en dos columnas legibles. */
+    private void applyAdaptiveColumns(View root) {
+        Activity activity = getActivity();
+        if (activity == null || !com.dsh.albiontracker.ui.WindowSize.isAtLeastMedium(activity)) {
+            return;
+        }
+        android.widget.LinearLayout content =
+                (android.widget.LinearLayout) root.findViewById(R.id.settings_content);
+        if (content == null || content.getChildCount() < 2) {
+            return;
+        }
+        int count = content.getChildCount();
+        java.util.List<View> cards = new java.util.ArrayList<View>(count);
+        for (int i = 0; i < count; i++) {
+            cards.add(content.getChildAt(i));
+        }
+        content.removeAllViews();
+        android.widget.LinearLayout columns = new android.widget.LinearLayout(activity);
+        columns.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        android.widget.LinearLayout left = new android.widget.LinearLayout(activity);
+        left.setOrientation(android.widget.LinearLayout.VERTICAL);
+        android.widget.LinearLayout right = new android.widget.LinearLayout(activity);
+        right.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int gap = ClientUi.dp(activity, 10);
+        android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
+                0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        columns.addView(left, lp);
+        android.widget.LinearLayout.LayoutParams rp = new android.widget.LinearLayout.LayoutParams(
+                0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        rp.leftMargin = gap;
+        columns.addView(right, rp);
+        int half = (count + 1) / 2;
+        for (int i = 0; i < count; i++) {
+            View card = cards.get(i);
+            if (i < half) {
+                left.addView(card);
+            } else {
+                right.addView(card);
+            }
+        }
+        content.addView(columns);
+    }
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -160,6 +203,7 @@ public class SettingsPage extends BasePage {
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
         final View root = inflater.inflate(R.layout.activity_settings, container, false);
+        applyAdaptiveColumns(root);
 
         premiumSwitch = (MaterialSwitch) root.findViewById(R.id.switch_premium);
         // Estado inicial en el mismo frame, igual que en SettingsActivity.

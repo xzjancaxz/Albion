@@ -3,6 +3,7 @@ package com.dsh.albiontracker.ui.pager;
 import com.dsh.albiontracker.AppLog;
 
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -271,6 +272,25 @@ public final class PagerActivity extends BaseActivity {
         // El pager ya mueve las páginas: el swipe de BaseActivity sobra aquí y
         // se comía el gesto antes de que llegara al pager.
         setSwipeListener(null);
+        applyAdaptiveWidth();
+    }
+
+    /** En pantallas anchas el contenido se centra con un ancho legible. */
+    private void applyAdaptiveWidth() {
+        android.view.ViewGroup page =
+                (android.view.ViewGroup) findViewById(R.id.pager);
+        if (page == null) {
+            return;
+        }
+        int inset = com.dsh.albiontracker.ui.WindowSize.centeredInset(this);
+        page.setPadding(inset, 0, inset, 0);
+        page.setClipToPadding(false);
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        applyAdaptiveWidth();
     }
 
     /** Al cambiar de versión, muestra una vez las novedades. */

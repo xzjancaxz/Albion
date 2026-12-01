@@ -114,6 +114,7 @@
 
                 <!-- Rejilla 2x2 de KPI: cifra grande + contexto en una línea. -->
                 <LinearLayout
+                    android:id="@+id/main_kpi_row1"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal">
@@ -212,6 +213,7 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/main_kpi_row2"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal">

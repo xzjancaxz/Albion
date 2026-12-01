@@ -61,6 +61,26 @@ public class HomePage extends BasePage {
     private TextView goldPrice;
     private View welcomeCard;
 
+    /** En tablet/ventana ancha los cuatro KPI caben en una sola fila. */
+    private void applyAdaptiveKpis(View root, Activity activity) {
+        if (!com.dsh.albiontracker.ui.WindowSize.isAtLeastMedium(activity)) {
+            return;
+        }
+        android.widget.LinearLayout row1 =
+                (android.widget.LinearLayout) root.findViewById(R.id.main_kpi_row1);
+        android.widget.LinearLayout row2 =
+                (android.widget.LinearLayout) root.findViewById(R.id.main_kpi_row2);
+        if (row1 == null || row2 == null) {
+            return;
+        }
+        while (row2.getChildCount() > 0) {
+            View child = row2.getChildAt(0);
+            row2.removeViewAt(0);
+            row1.addView(child);
+        }
+        row2.setVisibility(View.GONE);
+    }
+
     /** Descarta respuestas de recargas antiguas que llegan tarde. */
     private int reloadToken;
 
@@ -85,6 +105,7 @@ public class HomePage extends BasePage {
         summaryStock = (TextView) root.findViewById(R.id.main_summary_stock);
         summaryEstimated = (TextView) root.findViewById(R.id.main_summary_estimated);
         welcomeCard = root.findViewById(R.id.main_welcome);
+        applyAdaptiveKpis(root, activity);
         chart = (GoldChart) root.findViewById(R.id.main_gold_chart);
         goldPrice = (TextView) root.findViewById(R.id.main_gold_price);
         bindGoldRange(root);
