@@ -12,10 +12,12 @@ import java.util.TreeSet;
  * <p>Formato real (lo que lee {@code Db.importCatalog}):
  * {@code item_id|nombre|categoria|subcategoria|tier|enchant|blackmarket}.</p>
  *
- * <p>No se fija el número exacto de líneas ni de nodos: eso obligaría a tocar
- * la prueba cada vez que se regenere el asset. Se comprueban los invariantes
- * del formato (campos, ids únicos, rangos, categorías conocidas), que es lo
- * que de verdad rompe la app si cambia.</p>
+ * <p>El asset real tiene 11.400 líneas válidas y 78 nodos
+ * categoría/subcategoría; las pruebas fijan una cota inferior (11.400 y 78)
+ * para detectar un catálogo truncado sin romper cada vez que se regenere con
+ * más objetos. Además se comprueban los invariantes del formato (campos, ids
+ * únicos, rangos, categorías conocidas), que es lo que de verdad rompe la app
+ * si cambia.</p>
  *
  * <p>Si esto falla, la app arranca con un catálogo incompleto o con precios de
  * Mercado Negro para objetos que no se venden allí: mejor romper el build.</p>
@@ -107,7 +109,7 @@ final class CatalogTest {
             }
         }
 
-        Check.ok(nonEmpty > 0, "el catálogo tiene objetos ("
+        Check.ok(nonEmpty >= 11400, "el catálogo tiene al menos 11.400 objetos ("
                 + nonEmpty + " líneas con datos)");
         Check.eqNum("líneas con exactamente 7 campos" + suffix(exampleBadFields),
                 0L, badFields);
@@ -119,7 +121,7 @@ final class CatalogTest {
         Check.eqNum("categorías no vacías", 0L, badCategory);
         Check.eqNum("categorías dentro de la lista del juego", 0L, unknownCategory);
         Check.eqNum("subcategorías no vacías", 0L, badSubcategory);
-        Check.ok(!nodes.isEmpty(), "hay nodos categoría/subcategoría ("
+        Check.ok(nodes.size() >= 78, "hay al menos 78 nodos categoría/subcategoría ("
                 + nodes.size() + ")");
 
         Set<String> missing = new TreeSet<String>();

@@ -48,6 +48,7 @@ final class AlertRepository {
     }
 
     public void addAlert(String itemId, String city, int quality, String direction, long target) {
+        repository.acquireReader();
         try {
             ContentValues values = new ContentValues();
             values.put("item_id", itemId);
@@ -59,19 +60,25 @@ final class AlertRepository {
             db().insert("alerts", null, values);
         } catch (RuntimeException error) {
             AppLog.log("DB", "addAlert falló: " + error);
+        } finally {
+            repository.releaseReader();
         }
     }
 
     public void removeAlert(long id) {
+        repository.acquireReader();
         try {
             db().delete("alerts", "_id=?", new String[]{String.valueOf(id)});
         } catch (RuntimeException error) {
             AppLog.log("DB", "removeAlert falló: " + error);
+        } finally {
+            repository.releaseReader();
         }
     }
 
     public List<Repository.Alert> alerts() {
         List<Repository.Alert> out = new ArrayList<Repository.Alert>();
+        repository.acquireReader();
         Cursor c = null;
         try {
             c = db().rawQuery("SELECT a._id, a.item_id, a.city, a.quality, a.direction,"
@@ -99,6 +106,7 @@ final class AlertRepository {
             // lista vacía
         } finally {
             Repository.closeQuietly(c);
+            repository.releaseReader();
         }
         return out;
     }
@@ -116,18 +124,23 @@ final class AlertRepository {
      * nunca. Sin confirmación siguen en la base y se vuelven a ofrecer.</p>
      */
     public List<Repository.Alert> takeTriggeredAlerts() {
-        List<Repository.Alert> triggered = new ArrayList<Repository.Alert>();
-        List<Repository.Alert> all = alerts();
-        for (int i = 0; i < all.size(); i++) {
-            Repository.Alert alert = all.get(i);
-            long price = repository.priceAt(alert.city, alert.itemId, alert.quality);
-            if (isTriggered(alert.direction, alert.target, price)) {
-                triggered.add(alert);
+        repository.acquireReader();
+        try {
+            List<Repository.Alert> triggered = new ArrayList<Repository.Alert>();
+            List<Repository.Alert> all = alerts();
+            for (int i = 0; i < all.size(); i++) {
+                Repository.Alert alert = all.get(i);
+                long price = repository.priceAt(alert.city, alert.itemId, alert.quality);
+                if (isTriggered(alert.direction, alert.target, price)) {
+                    triggered.add(alert);
+                }
             }
+            pending.clear();
+            pending.addAll(triggered);
+            return triggered;
+        } finally {
+            repository.releaseReader();
         }
-        pending.clear();
-        pending.addAll(triggered);
-        return triggered;
     }
 
     /**
@@ -154,24 +167,30 @@ final class AlertRepository {
      * @return número de avisos borrados de la base
      */
     public int confirmTriggeredAlerts() {
-        int removed = 0;
-        java.util.Iterator<Repository.Alert> iterator = pending.iterator();
-        while (iterator.hasNext()) {
-            Repository.Alert alert = iterator.next();
-            try {
-                int rows = db().delete("alerts", "_id=?",
-                        new String[]{String.valueOf(alert.id)});
-                removed += rows;
-                iterator.remove();
-            } catch (RuntimeException error) {
-                AppLog.log("DB", "confirmTriggeredAlerts falló: " + error);
-                // se queda pendiente para el siguiente intento
+        repository.acquireReader();
+        try {
+            int removed = 0;
+            java.util.Iterator<Repository.Alert> iterator = pending.iterator();
+            while (iterator.hasNext()) {
+                Repository.Alert alert = iterator.next();
+                try {
+                    int rows = db().delete("alerts", "_id=?",
+                            new String[]{String.valueOf(alert.id)});
+                    removed += rows;
+                    iterator.remove();
+                } catch (RuntimeException error) {
+                    AppLog.log("DB", "confirmTriggeredAlerts falló: " + error);
+                    // se queda pendiente para el siguiente intento
+                }
             }
+            return removed;
+        } finally {
+            repository.releaseReader();
         }
-        return removed;
     }
 
     public boolean isFavorite(String itemId, String market, int quality) {
+        repository.acquireReader();
         Cursor c = null;
         try {
             c = db().rawQuery("SELECT 1 FROM favorites WHERE item_id=? AND market=?"
@@ -183,6 +202,7 @@ final class AlertRepository {
             return false;
         } finally {
             Repository.closeQuietly(c);
+            repository.releaseReader();
         }
     }
 
@@ -190,6 +210,7 @@ final class AlertRepository {
         if (itemId == null || market == null) {
             return;
         }
+        repository.acquireReader();
         try {
             if (on) {
                 ContentValues values = new ContentValues();
@@ -206,19 +227,25 @@ final class AlertRepository {
             }
         } catch (RuntimeException error) {
             AppLog.log("DB", "setFavorite falló: " + error);
+        } finally {
+            repository.releaseReader();
         }
     }
 
     public void clearFavorites() {
+        repository.acquireReader();
         try {
             db().delete("favorites", null, null);
         } catch (RuntimeException error) {
             AppLog.failure("Repository", "Repository#clearFavorites", error);
             // nada
+        } finally {
+            repository.releaseReader();
         }
     }
 
     public int favoritesCount() {
+        repository.acquireReader();
         Cursor c = null;
         try {
             c = db().rawQuery("SELECT COUNT(*) FROM favorites", null);
@@ -227,12 +254,14 @@ final class AlertRepository {
             return 0;
         } finally {
             Repository.closeQuietly(c);
+            repository.releaseReader();
         }
     }
 
     /** Favoritos con nombre y datos del objeto, los más recientes primero. */
     public List<Repository.Favorite> favorites() {
         List<Repository.Favorite> out = new ArrayList<Repository.Favorite>();
+        repository.acquireReader();
         Cursor c = null;
         try {
             c = db().rawQuery("SELECT f.item_id, f.market, f.quality, f.added_at,"
@@ -256,6 +285,7 @@ final class AlertRepository {
             // lista vacía
         } finally {
             Repository.closeQuietly(c);
+            repository.releaseReader();
         }
         return out;
     }

@@ -8,7 +8,7 @@ repositorio (no en el layout por defecto de Gradle): `src/`, `tests/`, `res/`, `
 
 ```
 bash gradle.sh         # APK de release firmado en dist/
-bash test.sh           # compila tests/ y ejecuta las 665 comprobaciones
+bash test.sh           # compila tests/ y ejecuta las 738 comprobaciones
 bash build.sh          # compile.sh + test.sh + APK delegado en gradle.sh
 bash compile.sh        # aapt + javac, con 0 avisos obligatorios
 ```
@@ -19,8 +19,12 @@ bash compile.sh        # aapt + javac, con 0 avisos obligatorios
 - `build.sh` — `compile.sh` → `test.sh` → `gradle.sh`. Si las pruebas fallan, no se firma nada.
   El APK lo produce `gradle.sh`; la cadena manual ya no puede generar un APK funcional desde que
   la app usa AndroidX (le falta `androidx/recyclerview/R$attr`, que solo fusiona Gradle).
-- `gradle.sh` — `assembleRelease`/`assembleDebug` (R8) y firma con `sign_apk.sh`. La versión se
-  copia de `build.sh` a `app/build.gradle` antes de compilar.
+- `gradle.sh` — `assembleRelease`/`assembleDebug` (R8) y firma con `sign_apk.sh`. La versión
+  tiene una sola fuente: `VERSION_NAME`/`VERSION_CODE` del entorno, si no el tag `vX.Y.Z`
+  más reciente y, si no hay tag, los valores de `app/build.gradle`. Esos valores se copian a
+  `app/build.gradle` antes de compilar.
+- `test.sh --reuse` solo reutiliza `out/` si `out/.compiled` (lo escribe `compile.sh`) es más
+  nuevo que todo `src/`, `res/` y el manifiesto; si no, recompila.
 
 Requiere `$HOME/android.jar`, OpenJDK 21 y `aapt` en el SDK. `libs/` es el classpath del camino
 manual (AndroidX: RecyclerView, `fragment` 1.8.5, `activity` 1.8.2 y sus dependencias). `dist/` no

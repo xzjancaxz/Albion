@@ -33,13 +33,28 @@ if [ "${1:-}" = "debug" ]; then
 fi
 
 NAME=albion-trading
-VERSION_NAME=$(grep '^export VERSION_NAME=' build.sh | cut -d= -f2)
-VERSION_CODE=$(grep '^export VERSION_CODE=' build.sh | cut -d= -f2)
+# Una sola fuente de versión (SA4-04), por orden de prioridad:
+#   1. VERSION_NAME/VERSION_CODE del entorno (CI o un build puntual).
+#   2. El tag git más reciente (vX.Y.Z), que es lo que publica el CI.
+#   3. Los valores de app/build.gradle, si no hay tag.
+# Antes build.sh fijaba 9.0.0 y un tag posterior producía un APK que no se
+# instalaba encima (INSTALL_FAILED_VERSION_DOWNGRADE).
+if [ -z "${VERSION_NAME:-}" ]; then
+  VERSION_NAME=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//' || true)
+fi
+if [ -z "${VERSION_NAME:-}" ]; then
+  VERSION_NAME=$(sed -n 's/^        versionName "\(.*\)"/\1/p' app/build.gradle | head -1)
+fi
 VERSION_NAME=${VERSION_NAME:-0.0.0}
+if [ -z "${VERSION_CODE:-}" ]; then
+  if echo "$VERSION_NAME" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+    VERSION_CODE=$(echo "$VERSION_NAME" | awk -F. '{printf "%d%02d%02d", $1, $2, $3}')
+  else
+    VERSION_CODE=$(sed -n 's/^        versionCode \([0-9]*\).*/\1/p' app/build.gradle | head -1)
+  fi
+fi
 VERSION_CODE=${VERSION_CODE:-0}
 
-# La versión se copia del build.sh ANTES de compilar: si se hiciera después,
-# el APK saldría con la versión anterior.
 # Comprobar el patrón ANTES de sed: si cambia la indentación de build.gradle,
 # sed no reemplaza nada y el APK se publicaría con la versión vieja sin avisar.
 if ! grep -qE '^        versionCode .*' app/build.gradle; then
@@ -68,12 +83,11 @@ mkdir -p dist
 DEST="dist/$NAME-$VERSION_NAME-gradle.apk"
 cp "$OUT" "$DEST"
 
-# Rotación de clave (2026-11-22): AGP firma con la clave vieja; el script
-# compartido vuelve a firmar con las dos (vieja + nueva) y el linaje para que el
-# APK se instale ENCIMA del que está firmado con la clave vieja, sin desinstalar.
-# ALTO-05: gradle.sh y el workflow de CI usan el MISMO script (sign_apk.sh), e
-# incluye las comprobaciones de todos los ficheros de contraseña que lee
-# (BAJO-12) y la verificación final con apksigner.
+# sign_apk.sh vuelve a firmar el APK con la clave de release del proyecto:
+# UNA sola clave y sin --lineage (la rotación de clave se retiró; el comentario
+# anterior daba por hecho un linaje que no existe). ALTO-05: gradle.sh y el
+# workflow de CI usan el MISMO script (sign_apk.sh), con las comprobaciones de
+# todos los ficheros de contraseña que lee (BAJO-12) y la verificación final.
 bash "$ROOT/sign_apk.sh" "$DEST"
 
 echo "[gradle] APK: $DEST ($(wc -c < "$DEST") bytes)"

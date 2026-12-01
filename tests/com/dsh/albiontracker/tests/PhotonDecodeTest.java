@@ -55,6 +55,18 @@ final class PhotonDecodeTest {
         Check.eqNum("el CompressedLong de 64 bits conserva su valor",
                 ticks, ((Number) longEvent.params.get(Integer.valueOf(1))).longValue());
 
+        // --- 252 con códigos altos y con short negativo -------------------
+        PhotonMessage fame300 = first(message(4, eventBody(1, params(1,
+                entry(252, 4, shortValue(300))))));
+        Check.ok(fame300 != null, "el evento con 252 = 300 se decodifica");
+        Check.eqNum("el 252 admite códigos por encima de 255", 300L, fame300.eventCode);
+
+        PhotonMessage fameNegative = first(message(4, eventBody(1, params(1,
+                entry(252, 4, shortValue(-1))))));
+        Check.ok(fameNegative != null, "el evento con 252 negativo se decodifica");
+        Check.eqNum("un 252 negativo se recompone sin signo (65535)",
+                65535L, fameNegative.eventCode);
+
         // --- OperationResponse: código en 253 -----------------------------
         ByteArrayOutputStream response = new ByteArrayOutputStream();
         response.write(1);          // cabecera: siempre 1 en Albion
@@ -75,9 +87,10 @@ final class PhotonDecodeTest {
 
         // --- OperationRequest: también 253 --------------------------------
         PhotonMessage moveRequest = first(message(2, requestBody(1, params(1,
-                entry(253, 4, shortValue(22))))));
+                entry(253, 4, shortValue(300))))));
         Check.ok(moveRequest != null, "la petición se decodifica");
-        Check.eqNum("la petición también toma el código de 253", 22L, moveRequest.opCode);
+        Check.eqNum("el 253 también admite códigos por encima de 255",
+                300L, moveRequest.opCode);
     }
 
     // ------------------------------------------------------------------

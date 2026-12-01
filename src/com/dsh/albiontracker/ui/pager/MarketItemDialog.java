@@ -993,12 +993,28 @@ final class MarketItemDialog {
                                 if (repoAlert == null) {
                                     return;
                                 }
-                                repoAlert.addAlert(item.id(), alertMarket, alertQuality,
-                                        alertDirection, alertValue);
+                                // SA3-01: si la escritura falla, se registra y
+                                // NO se avisa de un aviso que no existe.
+                                boolean created;
+                                try {
+                                    repoAlert.addAlert(item.id(), alertMarket, alertQuality,
+                                            alertDirection, alertValue);
+                                    created = true;
+                                } catch (RuntimeException error) {
+                                    AppLog.failure("MarketItemDialog",
+                                            "MarketItemDialog#addAlert", error);
+                                    created = false;
+                                }
+                                final boolean saved = created;
                                 DataThread.post(new Runnable() {
                                     @Override
                                     public void run() {
-                                        Ui.toast(activity, R.string.alert_created);
+                                        if (!alive()) {
+                                            return;
+                                        }
+                                        Ui.toast(activity, saved
+                                                ? R.string.alert_created
+                                                : R.string.err_storage);
                                     }
                                 });
                             }

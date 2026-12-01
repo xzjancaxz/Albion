@@ -49,10 +49,14 @@ Si no coincide, no lo instales.
 - Red solo para los iconos de los objetos y, si activas la sincronización, para los precios
   públicos de AODP.
 - Todo se guarda en el teléfono (SQLite y preferencias), fuera de las copias de Android. La copia
-  de seguridad es manual: **Ajustes → Exportar/Importar JSON**.
+  de seguridad es manual: **Ajustes → Exportar/Importar JSON**. Si vienes de la versión 1,
+  **Ajustes → Copia de seguridad → Exportar datos de la versión 1** vuelca esas tablas a JSON.
 - Permisos: `INTERNET` y `ACCESS_NETWORK_STATE` (iconos y precios), `FOREGROUND_SERVICE` y
-  `FOREGROUND_SERVICE_DATA_SYNC` (captura opcional), `POST_NOTIFICATIONS` (avisos) y
-  `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (sincronización programada).
+  `FOREGROUND_SERVICE_DATA_SYNC` (captura opcional), `POST_NOTIFICATIONS` (avisos),
+  `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (sincronización programada),
+  `RECEIVE_BOOT_COMPLETED` (volver a programar la sincronización automática tras reiniciar
+  el móvil) y `REQUEST_INSTALL_PACKAGES` (abrir el instalador del sistema para la
+  autoactualización; la app comprueba antes el permiso y la firma del APK).
 
 ## Limitaciones conocidas
 

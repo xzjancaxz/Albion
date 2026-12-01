@@ -84,6 +84,33 @@ public final class Settings {
     }
 
     /**
+     * True si ya se avisó una vez de que quedan datos de la versión 1 sin
+     * convertir (migración 1 → 2). El aviso no se repite en cada arranque.
+     */
+    public boolean legacyV1NoticeShown() {
+        return prefs.getBoolean("legacy_v1_notice_shown", false);
+    }
+
+    /** Marca el aviso de datos de la versión 1 como ya mostrado. */
+    public void setLegacyV1NoticeShown() {
+        prefs.edit().putBoolean("legacy_v1_notice_shown", true).apply();
+    }
+
+    /**
+     * Reinicios automáticos de la captura intentados (SA1-04). Se persiste
+     * para que reiniciar la app no reinicie también el contador y el vigilante
+     * pueda entrar en un bucle stop/start sin límite.
+     */
+    public int captureRestartCount() {
+        return prefs.getInt("capture_restart_count", 0);
+    }
+
+    /** Guarda el número de reinicios automáticos de la captura. */
+    public void setCaptureRestartCount(int count) {
+        prefs.edit().putInt("capture_restart_count", count < 0 ? 0 : count).apply();
+    }
+
+    /**
      * Clave de la API de PCAPdroid.
      *
      * <p>El valor se guarda cifrado (AES/GCM con una clave del Android

@@ -817,6 +817,19 @@ public final class CaptureReceiver {
         return running;
     }
 
+    /**
+     * ¿Hay un cliente aceptado y validado (PCAPdroid conectado) ahora mismo?
+     *
+     * <p>Lo usa el vigilante de captura: con el receptor vivo y el cliente
+     * conectado no se reinicia nada aunque aún no hayan llegado bytes (el
+     * mercado puede estar tranquilo).</p>
+     */
+    public static boolean hasClient() {
+        synchronized (LOCK) {
+            return client != null;
+        }
+    }
+
     public static long receivedBytes() {
         return bytes;
     }

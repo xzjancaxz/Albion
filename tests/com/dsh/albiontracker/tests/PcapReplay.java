@@ -24,11 +24,13 @@ public final class PcapReplay {
     public static void main(String[] args) throws IOException {
         if (args.length < 1) {
             System.out.println("uso: PcapReplay <archivo.pcap>");
+            System.exit(2);
             return;
         }
         File file = new File(args[0]);
         if (!file.isFile()) {
             System.out.println("no existe: " + file.getAbsolutePath());
+            System.exit(2);
             return;
         }
         PcapStream stream = new PcapStream();
@@ -46,6 +48,13 @@ public final class PcapReplay {
         }
         System.out.println("archivo:      " + file.getName() + " (" + file.length() + " bytes)");
         System.out.println("paquetes:     " + stream.packetCount());
+        // Un archivo que no aporta ni un paquete no es un éxito: antes un .pcap
+        // inválido acababa en "paquetes: 0" con código de salida 0.
+        if (stream.packetCount() == 0) {
+            System.out.println("error: el archivo no contiene paquetes Photon reconocibles");
+            System.exit(1);
+            return;
+        }
         System.out.println("ofertas:      " + stream.orderCount());
         System.out.println("personaje:    " + (stream.character().length() == 0 ? "(sin datos)" : stream.character()));
         System.out.println("objectId:     " + (stream.objectId() == 0L ? "(sin datos)" : String.valueOf(stream.objectId())));

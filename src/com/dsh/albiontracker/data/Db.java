@@ -83,7 +83,6 @@ final class Db extends SQLiteOpenHelper {
     /** Tablas de la versión 1 y el nombre con el que se conservan. */
     private static final String[] V1_TABLES = {
             "orders", "stock", "sales", "prices", "price_log", "catalog"};
-
     private static final String SQL_ITEMS =
             "CREATE TABLE IF NOT EXISTS items("
                     + "item_id TEXT PRIMARY KEY, "
@@ -356,6 +355,13 @@ final class Db extends SQLiteOpenHelper {
      * {@code *_v1} y se crea el esquema nuevo con {@link #onCreate(SQLiteDatabase)}.
      * Se renombra cada tabla por separado y con tolerancia a fallos: una tabla
      * ausente no debe impedir la migración ni destruir datos.</p>
+     *
+     * <p>Las {@code *_v1} no se convierten ni se borran: el esquema v1 se
+     * perdió al reiniciar el historial del repositorio, así que mapear sus
+     * columnas sería adivinar. Como la app actual no las lee, Ajustes → Copia
+     * de seguridad ofrece «Exportar datos de la versión 1», que vuelca todas
+     * las columnas de esas tablas a JSON sin tocar la base (ver
+     * {@code Repository#exportLegacyV1Json()}).</p>
      *
      * <p>2 → 3: solo cambia el catálogo (más columnas). {@code items} es de
      * solo lectura y se regenera desde el asset, por lo que se descarta y se

@@ -150,6 +150,7 @@ final class PriceRepository {
 
     /** Recorta el diario ahora mismo (una vez por arranque). */
     public void trimLogNow() {
+        repository.acquireReader();
         try {
             SQLiteDatabase db = db();
             Cursor c = db.rawQuery("SELECT _id FROM " + Db.T_PRICE_LOG
@@ -168,6 +169,8 @@ final class PriceRepository {
         } catch (RuntimeException error) {
             AppLog.failure("Repository", "Repository#trimLogNow", error);
             // sin recorte si falla
+        } finally {
+            repository.releaseReader();
         }
     }
 
@@ -208,12 +211,18 @@ final class PriceRepository {
         if (!validPriceKey(city, itemId, quality)) {
             return 0L;
         }
-        long found = Repository.readPrice(db(), city, itemId, quality);
-        return found < 0L ? 0L : found;
+        repository.acquireReader();
+        try {
+            long found = Repository.readPrice(db(), city, itemId, quality);
+            return found < 0L ? 0L : found;
+        } finally {
+            repository.releaseReader();
+        }
     }
 
     /** Precio guardado de un objeto en una ciudad y calidad, o 0. */
     public long priceAt(String city, String itemId, int quality) {
+        repository.acquireReader();
         Cursor c = null;
         try {
             c = db().rawQuery("SELECT price FROM prices WHERE city=? AND item_id=?"
@@ -224,6 +233,7 @@ final class PriceRepository {
             return 0L;
         } finally {
             Repository.closeQuietly(c);
+            repository.releaseReader();
         }
     }
 
@@ -259,43 +269,48 @@ final class PriceRepository {
         if (unique.isEmpty()) {
             return out;
         }
-        java.util.ArrayList<String> ids = new java.util.ArrayList<String>(unique);
-        // SQLite admite 999 argumentos por consulta: 500 ids + ciudad + calidad.
-        final int chunkSize = 500;
-        for (int start = 0; start < ids.size(); start += chunkSize) {
-            int end = start + chunkSize;
-            if (end > ids.size()) {
-                end = ids.size();
-            }
-            int count = end - start;
-            StringBuilder selection = new StringBuilder(48 + count * 3)
-                    .append("city = ? AND quality = ? AND item_id IN (");
-            String[] args = new String[count + 2];
-            args[0] = key;
-            args[1] = Integer.toString(quality);
-            for (int i = 0; i < count; i++) {
-                if (i > 0) {
-                    selection.append(',');
+        repository.acquireReader();
+        try {
+            java.util.ArrayList<String> ids = new java.util.ArrayList<String>(unique);
+            // SQLite admite 999 argumentos por consulta: 500 ids + ciudad + calidad.
+            final int chunkSize = 500;
+            for (int start = 0; start < ids.size(); start += chunkSize) {
+                int end = start + chunkSize;
+                if (end > ids.size()) {
+                    end = ids.size();
                 }
-                selection.append('?');
-                args[i + 2] = ids.get(start + i);
-            }
-            selection.append(')');
-            Cursor c = null;
-            try {
-                c = db().query(Db.T_PRICES, new String[]{"item_id", "price"},
-                        selection.toString(), args, null, null, null);
-                while (c.moveToNext()) {
-                    String itemId = c.getString(0);
-                    if (itemId != null && itemId.length() > 0) {
-                        out.put(itemId, Long.valueOf(c.getLong(1)));
+                int count = end - start;
+                StringBuilder selection = new StringBuilder(48 + count * 3)
+                        .append("city = ? AND quality = ? AND item_id IN (");
+                String[] args = new String[count + 2];
+                args[0] = key;
+                args[1] = Integer.toString(quality);
+                for (int i = 0; i < count; i++) {
+                    if (i > 0) {
+                        selection.append(',');
                     }
+                    selection.append('?');
+                    args[i + 2] = ids.get(start + i);
                 }
-            } finally {
-                Repository.closeQuietly(c);
+                selection.append(')');
+                Cursor c = null;
+                try {
+                    c = db().query(Db.T_PRICES, new String[]{"item_id", "price"},
+                            selection.toString(), args, null, null, null);
+                    while (c.moveToNext()) {
+                        String itemId = c.getString(0);
+                        if (itemId != null && itemId.length() > 0) {
+                            out.put(itemId, Long.valueOf(c.getLong(1)));
+                        }
+                    }
+                } finally {
+                    Repository.closeQuietly(c);
+                }
             }
+            return out;
+        } finally {
+            repository.releaseReader();
         }
-        return out;
     }
 
     /**
@@ -311,7 +326,12 @@ final class PriceRepository {
         if (keyCity == null || keyItem == null || quality < 1 || quality > 5) {
             return 0L;
         }
-        return readUpdatedAt(db(), keyCity, keyItem, quality);
+        repository.acquireReader();
+        try {
+            return readUpdatedAt(db(), keyCity, keyItem, quality);
+        } finally {
+            repository.releaseReader();
+        }
     }
 
     /**
@@ -339,43 +359,48 @@ final class PriceRepository {
         if (unique.isEmpty()) {
             return out;
         }
-        java.util.ArrayList<String> ids = new java.util.ArrayList<String>(unique);
-        // SQLite admite 999 argumentos por consulta: 500 ids + ciudad + calidad.
-        final int chunkSize = 500;
-        for (int start = 0; start < ids.size(); start += chunkSize) {
-            int end = start + chunkSize;
-            if (end > ids.size()) {
-                end = ids.size();
-            }
-            int count = end - start;
-            StringBuilder selection = new StringBuilder(48 + count * 3)
-                    .append("city = ? AND quality = ? AND item_id IN (");
-            String[] args = new String[count + 2];
-            args[0] = key;
-            args[1] = Integer.toString(quality);
-            for (int i = 0; i < count; i++) {
-                if (i > 0) {
-                    selection.append(',');
+        repository.acquireReader();
+        try {
+            java.util.ArrayList<String> ids = new java.util.ArrayList<String>(unique);
+            // SQLite admite 999 argumentos por consulta: 500 ids + ciudad + calidad.
+            final int chunkSize = 500;
+            for (int start = 0; start < ids.size(); start += chunkSize) {
+                int end = start + chunkSize;
+                if (end > ids.size()) {
+                    end = ids.size();
                 }
-                selection.append('?');
-                args[i + 2] = ids.get(start + i);
-            }
-            selection.append(')');
-            Cursor c = null;
-            try {
-                c = db().query(Db.T_PRICES, new String[]{"item_id", "updated_at"},
-                        selection.toString(), args, null, null, null);
-                while (c.moveToNext()) {
-                    String itemId = c.getString(0);
-                    if (itemId != null && itemId.length() > 0) {
-                        out.put(itemId, Long.valueOf(c.getLong(1)));
+                int count = end - start;
+                StringBuilder selection = new StringBuilder(48 + count * 3)
+                        .append("city = ? AND quality = ? AND item_id IN (");
+                String[] args = new String[count + 2];
+                args[0] = key;
+                args[1] = Integer.toString(quality);
+                for (int i = 0; i < count; i++) {
+                    if (i > 0) {
+                        selection.append(',');
                     }
+                    selection.append('?');
+                    args[i + 2] = ids.get(start + i);
                 }
-            } finally {
-                Repository.closeQuietly(c);
+                selection.append(')');
+                Cursor c = null;
+                try {
+                    c = db().query(Db.T_PRICES, new String[]{"item_id", "updated_at"},
+                            selection.toString(), args, null, null, null);
+                    while (c.moveToNext()) {
+                        String itemId = c.getString(0);
+                        if (itemId != null && itemId.length() > 0) {
+                            out.put(itemId, Long.valueOf(c.getLong(1)));
+                        }
+                    }
+                } finally {
+                    Repository.closeQuietly(c);
+                }
             }
+            return out;
+        } finally {
+            repository.releaseReader();
         }
-        return out;
     }
 
     /**
@@ -387,7 +412,12 @@ final class PriceRepository {
      * {@link #setPrice(String, String, int, long, long)}.</p>
      */
     public void setPrice(String city, String itemId, int quality, long price) {
-        setPrice(city, itemId, quality, price, newPriceRunId());
+        repository.acquireReader();
+        try {
+            setPrice(city, itemId, quality, price, newPriceRunId());
+        } finally {
+            repository.releaseReader();
+        }
     }
 
     /**
@@ -405,21 +435,26 @@ final class PriceRepository {
         if (price < 0L) {
             throw new IllegalArgumentException("price < 0: " + price);
         }
-        write(new Write<Void>() {
-            @Override
-            public Void run(SQLiteDatabase db) {
-                db.beginTransaction();
-                try {
-                    String name = Repository.resolveItemName(db, itemId);
-                    Repository.writePrice(db, city, itemId, name, quality, price,
-                            System.currentTimeMillis(), runId);
-                    db.setTransactionSuccessful();
-                } finally {
-                    db.endTransaction();
+        repository.acquireReader();
+        try {
+            write(new Write<Void>() {
+                @Override
+                public Void run(SQLiteDatabase db) {
+                    db.beginTransaction();
+                    try {
+                        String name = Repository.resolveItemName(db, itemId);
+                        Repository.writePrice(db, city, itemId, name, quality, price,
+                                System.currentTimeMillis(), runId);
+                        db.setTransactionSuccessful();
+                    } finally {
+                        db.endTransaction();
+                    }
+                    return null;
                 }
-                return null;
-            }
-        });
+            });
+        } finally {
+            repository.releaseReader();
+        }
     }
 
     /**
@@ -449,7 +484,12 @@ final class PriceRepository {
      * @return cuántos precios cambiaron realmente (0 si ninguno)
      */
     public int applyQuotes(List<PriceApi.Quote> quotes) {
-        return applyQuotes(quotes, newPriceRunId());
+        repository.acquireReader();
+        try {
+            return applyQuotes(quotes, newPriceRunId());
+        } finally {
+            repository.releaseReader();
+        }
     }
 
     /**
@@ -465,79 +505,84 @@ final class PriceRepository {
         if (quotes == null || quotes.isEmpty()) {
             return 0;
         }
-        return write(new Write<Integer>() {
-            @Override
-            public Integer run(SQLiteDatabase db) {
-                long now = System.currentTimeMillis();
-                int changed = 0;
-                // Nombres ya resueltos en este lote: antes se hacía un SELECT
-                // por cada precio cambiado (100 por lote) dentro de la misma
-                // transacción.
-                java.util.Map<String, String> names =
-                        new java.util.HashMap<String, String>();
-                db.beginTransaction();
-                try {
-                    for (int i = 0; i < quotes.size(); i++) {
-                        PriceApi.Quote quote = quotes.get(i);
-                        if (quote == null) {
-                            continue;
-                        }
-                        String city = Repository.textOrNull(quote.city());
-                        String itemId = Repository.textOrNull(quote.itemId());
-                        int quality = quote.quality();
-                        if (city == null || itemId == null || quality < 1 || quality > 5) {
-                            continue;
-                        }
-                        long price = quote.price();
-                        if (price <= 0L) {
-                            continue; // sin dato: se conserva el precio guardado
-                        }
-                        // La fecha que se guarda es la del dato de AODP, no la
-                        // de la sincronizacion: asi el "hace N min" del
-                        // dialogo es real.
-                        long updatedAt = quoteUpdatedAt(quote, now);
-                        long previous = Repository.readPrice(db, city, itemId, quality);
-                        if (previous == price) {
-                            // Sin cambio real no se escribe nada: ni la fila ni
-                            // el updated_at. Ese updated_at es la fecha del
-                            // dato de AODP, y refrescarla sin cambio falsearia
-                            // la frescura que consulta idsStaleFor().
-                            continue;
-                        }
-                        ContentValues values = new ContentValues();
-                        values.put("city", city);
-                        values.put("item_id", itemId);
-                        values.put("quality", quality);
-                        values.put("price", price);
-                        values.put("updated_at", updatedAt);
-                        db.insertWithOnConflict(Db.T_PRICES, null, values,
-                                SQLiteDatabase.CONFLICT_REPLACE);
+        repository.acquireReader();
+        try {
+            return write(new Write<Integer>() {
+                @Override
+                public Integer run(SQLiteDatabase db) {
+                    long now = System.currentTimeMillis();
+                    int changed = 0;
+                    // Nombres ya resueltos en este lote: antes se hacía un SELECT
+                    // por cada precio cambiado (100 por lote) dentro de la misma
+                    // transacción.
+                    java.util.Map<String, String> names =
+                            new java.util.HashMap<String, String>();
+                    db.beginTransaction();
+                    try {
+                        for (int i = 0; i < quotes.size(); i++) {
+                            PriceApi.Quote quote = quotes.get(i);
+                            if (quote == null) {
+                                continue;
+                            }
+                            String city = Repository.textOrNull(quote.city());
+                            String itemId = Repository.textOrNull(quote.itemId());
+                            int quality = quote.quality();
+                            if (city == null || itemId == null || quality < 1 || quality > 5) {
+                                continue;
+                            }
+                            long price = quote.price();
+                            if (price <= 0L) {
+                                continue; // sin dato: se conserva el precio guardado
+                            }
+                            // La fecha que se guarda es la del dato de AODP, no la
+                            // de la sincronizacion: asi el "hace N min" del
+                            // dialogo es real.
+                            long updatedAt = quoteUpdatedAt(quote, now);
+                            long previous = Repository.readPrice(db, city, itemId, quality);
+                            if (previous == price) {
+                                // Sin cambio real no se escribe nada: ni la fila ni
+                                // el updated_at. Ese updated_at es la fecha del
+                                // dato de AODP, y refrescarla sin cambio falsearia
+                                // la frescura que consulta idsStaleFor().
+                                continue;
+                            }
+                            ContentValues values = new ContentValues();
+                            values.put("city", city);
+                            values.put("item_id", itemId);
+                            values.put("quality", quality);
+                            values.put("price", price);
+                            values.put("updated_at", updatedAt);
+                            db.insertWithOnConflict(Db.T_PRICES, null, values,
+                                    SQLiteDatabase.CONFLICT_REPLACE);
 
-                        String itemName = names.get(itemId);
-                        if (itemName == null) {
-                            itemName = Repository.resolveItemName(db, itemId);
-                            names.put(itemId, itemName);
+                            String itemName = names.get(itemId);
+                            if (itemName == null) {
+                                itemName = Repository.resolveItemName(db, itemId);
+                                names.put(itemId, itemName);
+                            }
+                            ContentValues log = new ContentValues();
+                            log.put("city", city);
+                            log.put("item_id", itemId);
+                            log.put("item_name", itemName);
+                            log.put("quality", quality);
+                            log.put("old_price", previous < 0L ? 0L : previous);
+                            log.put("new_price", price);
+                            log.put("at", now);
+                            log.put("run_id", runId < 0L ? 0L : runId);
+                            db.insertOrThrow(Db.T_PRICE_LOG, null, log);
+                            trimPriceLog(db);
+                            changed++;
                         }
-                        ContentValues log = new ContentValues();
-                        log.put("city", city);
-                        log.put("item_id", itemId);
-                        log.put("item_name", itemName);
-                        log.put("quality", quality);
-                        log.put("old_price", previous < 0L ? 0L : previous);
-                        log.put("new_price", price);
-                        log.put("at", now);
-                        log.put("run_id", runId < 0L ? 0L : runId);
-                        db.insertOrThrow(Db.T_PRICE_LOG, null, log);
-                        trimPriceLog(db);
-                        changed++;
+                        db.setTransactionSuccessful();
+                    } finally {
+                        db.endTransaction();
                     }
-                    db.setTransactionSuccessful();
-                } finally {
-                    db.endTransaction();
+                    return Integer.valueOf(changed);
                 }
-                return Integer.valueOf(changed);
-            }
-        }).intValue();
+            }).intValue();
+        } finally {
+            repository.releaseReader();
+        }
     }
 
     /** Formato ISO que manda AODP en las fechas de precio (siempre en UTC). */
@@ -646,23 +691,31 @@ final class PriceRepository {
         if (quality < 1 || quality > 5) {
             return;
         }
-        write(new Write<Void>() {
-            @Override
-            public Void run(SQLiteDatabase db) {
-                db.delete(Db.T_PRICES, "city = ? AND item_id = ? AND quality = ?",
-                        new String[]{market, itemId, Integer.toString(quality)});
-                return null;
-            }
-        });
+        repository.acquireReader();
+        try {
+            write(new Write<Void>() {
+                @Override
+                public Void run(SQLiteDatabase db) {
+                    db.delete(Db.T_PRICES, "city = ? AND item_id = ? AND quality = ?",
+                            new String[]{market, itemId, Integer.toString(quality)});
+                    return null;
+                }
+            });
+        } finally {
+            repository.releaseReader();
+        }
     }
 
     /** Borra los precios guardados (al cambiar de servidor no valen). */
     public void clearPrices() {
+        repository.acquireReader();
         try {
             db().delete("prices", null, null);
         } catch (RuntimeException error) {
             AppLog.failure("Repository", "Repository#clearPrices", error);
             // nada
+        } finally {
+            repository.releaseReader();
         }
     }
 
@@ -672,59 +725,69 @@ final class PriceRepository {
         if (ids == null || ids.isEmpty()) {
             return out;
         }
-        java.util.Map<String, Long> best = new java.util.HashMap<String, Long>();
-        for (int i = 0; i < ids.size(); i += 400) {
-            int to = Math.min(ids.size(), i + 400);
-            java.util.List<String> chunk = ids.subList(i, to);
-            StringBuilder marks = new StringBuilder();
-            for (int k = 0; k < chunk.size(); k++) {
-                if (k > 0) {
-                    marks.append(",");
+        repository.acquireReader();
+        try {
+            java.util.Map<String, Long> best = new java.util.HashMap<String, Long>();
+            for (int i = 0; i < ids.size(); i += 400) {
+                int to = Math.min(ids.size(), i + 400);
+                java.util.List<String> chunk = ids.subList(i, to);
+                StringBuilder marks = new StringBuilder();
+                for (int k = 0; k < chunk.size(); k++) {
+                    if (k > 0) {
+                        marks.append(",");
+                    }
+                    marks.append("?");
                 }
-                marks.append("?");
-            }
-            String[] args = chunk.toArray(new String[chunk.size()]);
-            Cursor cursor = null;
-            try {
-                cursor = db().rawQuery("SELECT item_id, quality, price FROM prices"
-                        + " WHERE price > 0 AND item_id IN (" + marks + ")", args);
-                while (cursor.moveToNext()) {
-                    String id = cursor.getString(0);
-                    int quality = cursor.getInt(1);
-                    long price = cursor.getLong(2);
-                    Long current = best.get(id);
-                    if (current == null || price < current.longValue()) {
-                        best.put(id, price);
-                        out.put(id, quality);
+                String[] args = chunk.toArray(new String[chunk.size()]);
+                Cursor cursor = null;
+                try {
+                    cursor = db().rawQuery("SELECT item_id, quality, price FROM prices"
+                            + " WHERE price > 0 AND item_id IN (" + marks + ")", args);
+                    while (cursor.moveToNext()) {
+                        String id = cursor.getString(0);
+                        int quality = cursor.getInt(1);
+                        long price = cursor.getLong(2);
+                        Long current = best.get(id);
+                        if (current == null || price < current.longValue()) {
+                            best.put(id, price);
+                            out.put(id, quality);
+                        }
+                    }
+                } catch (RuntimeException error) {
+                    return out;
+                } finally {
+                    if (cursor != null) {
+                        cursor.close();
                     }
                 }
-            } catch (RuntimeException error) {
-                return out;
-            } finally {
-                if (cursor != null) {
-                    cursor.close();
-                }
             }
+            return out;
+        } finally {
+            repository.releaseReader();
         }
-        return out;
     }
 
     /** Precio mínimo entre todas las calidades, por objeto. */
     public java.util.Map<String, Long> pricesForAnyQuality(String city, java.util.List<String> ids) {
-        java.util.Map<String, Long> out = new java.util.HashMap<String, Long>();
-        for (int q = 1; q <= 5; q++) {
-            java.util.Map<String, Long> found = pricesFor(city, q, ids);
-            if (found == null) {
-                continue;
-            }
-            for (java.util.Map.Entry<String, Long> e : found.entrySet()) {
-                Long current = out.get(e.getKey());
-                if (current == null || e.getValue().longValue() < current.longValue()) {
-                    out.put(e.getKey(), e.getValue());
+        repository.acquireReader();
+        try {
+            java.util.Map<String, Long> out = new java.util.HashMap<String, Long>();
+            for (int q = 1; q <= 5; q++) {
+                java.util.Map<String, Long> found = pricesFor(city, q, ids);
+                if (found == null) {
+                    continue;
+                }
+                for (java.util.Map.Entry<String, Long> e : found.entrySet()) {
+                    Long current = out.get(e.getKey());
+                    if (current == null || e.getValue().longValue() < current.longValue()) {
+                        out.put(e.getKey(), e.getValue());
+                    }
                 }
             }
+            return out;
+        } finally {
+            repository.releaseReader();
         }
-        return out;
     }
 
     /**
@@ -739,23 +802,28 @@ final class PriceRepository {
         if (city == null || ids == null || ids.isEmpty()) {
             return out;
         }
-        for (int quality = 1; quality <= 5; quality++) {
-            java.util.Map<String, Long> found = pricesFor(city, quality, ids);
-            if (found == null) {
-                continue;
-            }
-            for (java.util.Map.Entry<String, Long> e : found.entrySet()) {
-                long price = e.getValue() == null ? 0L : e.getValue().longValue();
-                if (price <= 0L) {
+        repository.acquireReader();
+        try {
+            for (int quality = 1; quality <= 5; quality++) {
+                java.util.Map<String, Long> found = pricesFor(city, quality, ids);
+                if (found == null) {
                     continue;
                 }
-                Repository.Deal current = out.get(e.getKey());
-                if (current == null || price < current.price) {
-                    out.put(e.getKey(), new Repository.Deal(city, price, quality));
+                for (java.util.Map.Entry<String, Long> e : found.entrySet()) {
+                    long price = e.getValue() == null ? 0L : e.getValue().longValue();
+                    if (price <= 0L) {
+                        continue;
+                    }
+                    Repository.Deal current = out.get(e.getKey());
+                    if (current == null || price < current.price) {
+                        out.put(e.getKey(), new Repository.Deal(city, price, quality));
+                    }
                 }
             }
+            return out;
+        } finally {
+            repository.releaseReader();
         }
-        return out;
     }
 
     /**
@@ -766,6 +834,7 @@ final class PriceRepository {
     public java.util.Map<String, Repository.Deal> cheapestByItem() {
         java.util.Map<String, Repository.Deal> out =
                 new java.util.HashMap<String, Repository.Deal>();
+        repository.acquireReader();
         Cursor cursor = null;
         try {
             cursor = db().rawQuery(
@@ -786,6 +855,7 @@ final class PriceRepository {
             if (cursor != null) {
                 cursor.close();
             }
+            repository.releaseReader();
         }
         return out;
     }
@@ -800,6 +870,7 @@ final class PriceRepository {
         if (itemId == null || itemId.length() == 0) {
             return null;
         }
+        repository.acquireReader();
         Cursor cursor = null;
         try {
             cursor = db().rawQuery("SELECT city, price, quality FROM prices"
@@ -813,6 +884,7 @@ final class PriceRepository {
             return null;
         } finally {
             Repository.closeQuietly(cursor);
+            repository.releaseReader();
         }
     }
 
@@ -822,6 +894,7 @@ final class PriceRepository {
         if (itemId == null) {
             return out;
         }
+        repository.acquireReader();
         Cursor cursor = null;
         try {
             cursor = db().rawQuery("SELECT weight, damage, slot FROM items WHERE item_id = ?",
@@ -837,6 +910,7 @@ final class PriceRepository {
             if (cursor != null) {
                 cursor.close();
             }
+            repository.releaseReader();
         }
         return out;
     }
@@ -848,44 +922,49 @@ final class PriceRepository {
         if (city == null || ids == null || ids.isEmpty()) {
             return out;
         }
-        java.util.Set<String> withPrice = new java.util.HashSet<String>();
-        for (int i = 0; i < ids.size(); i += 500) {
-            int to = Math.min(ids.size(), i + 500);
-            java.util.List<String> chunk = ids.subList(i, to);
-            StringBuilder marks = new StringBuilder();
-            for (int k = 0; k < chunk.size(); k++) {
-                if (k > 0) {
-                    marks.append(",");
+        repository.acquireReader();
+        try {
+            java.util.Set<String> withPrice = new java.util.HashSet<String>();
+            for (int i = 0; i < ids.size(); i += 500) {
+                int to = Math.min(ids.size(), i + 500);
+                java.util.List<String> chunk = ids.subList(i, to);
+                StringBuilder marks = new StringBuilder();
+                for (int k = 0; k < chunk.size(); k++) {
+                    if (k > 0) {
+                        marks.append(",");
+                    }
+                    marks.append("?");
                 }
-                marks.append("?");
-            }
-            String[] args = new String[chunk.size() + 2];
-            args[0] = city;
-            args[1] = String.valueOf(quality);
-            for (int k = 0; k < chunk.size(); k++) {
-                args[k + 2] = chunk.get(k);
-            }
-            Cursor cursor = null;
-            try {
-                cursor = db().rawQuery("SELECT item_id FROM prices WHERE city = ?"
-                        + " AND quality = ? AND item_id IN (" + marks + ")", args);
-                while (cursor.moveToNext()) {
-                    withPrice.add(cursor.getString(0));
+                String[] args = new String[chunk.size() + 2];
+                args[0] = city;
+                args[1] = String.valueOf(quality);
+                for (int k = 0; k < chunk.size(); k++) {
+                    args[k + 2] = chunk.get(k);
                 }
-            } catch (RuntimeException error) {
-                return out;
-            } finally {
-                if (cursor != null) {
-                    cursor.close();
+                Cursor cursor = null;
+                try {
+                    cursor = db().rawQuery("SELECT item_id FROM prices WHERE city = ?"
+                            + " AND quality = ? AND item_id IN (" + marks + ")", args);
+                    while (cursor.moveToNext()) {
+                        withPrice.add(cursor.getString(0));
+                    }
+                } catch (RuntimeException error) {
+                    return out;
+                } finally {
+                    if (cursor != null) {
+                        cursor.close();
+                    }
                 }
             }
+            for (int i = 0; i < ids.size(); i++) {
+                if (!withPrice.contains(ids.get(i))) {
+                    out.add(ids.get(i));
+                }
+            }
+            return out;
+        } finally {
+            repository.releaseReader();
         }
-        for (int i = 0; i < ids.size(); i++) {
-            if (!withPrice.contains(ids.get(i))) {
-                out.add(ids.get(i));
-            }
-        }
-        return out;
     }
 
     /**
@@ -924,66 +1003,72 @@ final class PriceRepository {
             // Sincronización manual: se pide todo, sin mirar la antigüedad.
             return new java.util.ArrayList<String>(unique);
         }
-        long cutoff = System.currentTimeMillis() - freshMs;
-        java.util.ArrayList<String> list = new java.util.ArrayList<String>(unique);
-        java.util.Map<String, Long> stored = new java.util.HashMap<String, Long>();
-        // SQLite admite 999 argumentos por consulta: 500 ids + ciudad + calidad.
-        final int chunkSize = 500;
-        for (int start = 0; start < list.size(); start += chunkSize) {
-            int end = start + chunkSize;
-            if (end > list.size()) {
-                end = list.size();
-            }
-            int count = end - start;
-            StringBuilder selection = new StringBuilder(48 + count * 3)
-                    .append("city = ? AND quality = ? AND item_id IN (");
-            String[] args = new String[count + 2];
-            args[0] = key;
-            args[1] = Integer.toString(quality);
-            for (int i = 0; i < count; i++) {
-                if (i > 0) {
-                    selection.append(',');
+        repository.acquireReader();
+        try {
+            final long now = System.currentTimeMillis();
+            java.util.ArrayList<String> list = new java.util.ArrayList<String>(unique);
+            java.util.Map<String, Long> stored = new java.util.HashMap<String, Long>();
+            // SQLite admite 999 argumentos por consulta: 500 ids + ciudad + calidad.
+            final int chunkSize = 500;
+            for (int start = 0; start < list.size(); start += chunkSize) {
+                int end = start + chunkSize;
+                if (end > list.size()) {
+                    end = list.size();
                 }
-                selection.append('?');
-                args[i + 2] = list.get(start + i);
-            }
-            selection.append(')');
-            Cursor c = null;
-            try {
-                c = db().query(Db.T_PRICES, new String[]{"item_id", "updated_at"},
-                        selection.toString(), args, null, null, null);
-                while (c.moveToNext()) {
-                    String itemId = c.getString(0);
-                    if (itemId != null && itemId.length() > 0) {
-                        stored.put(itemId, Long.valueOf(c.getLong(1)));
+                int count = end - start;
+                StringBuilder selection = new StringBuilder(48 + count * 3)
+                        .append("city = ? AND quality = ? AND item_id IN (");
+                String[] args = new String[count + 2];
+                args[0] = key;
+                args[1] = Integer.toString(quality);
+                for (int i = 0; i < count; i++) {
+                    if (i > 0) {
+                        selection.append(',');
                     }
+                    selection.append('?');
+                    args[i + 2] = list.get(start + i);
                 }
-            } finally {
-                Repository.closeQuietly(c);
+                selection.append(')');
+                Cursor c = null;
+                try {
+                    c = db().query(Db.T_PRICES, new String[]{"item_id", "updated_at"},
+                            selection.toString(), args, null, null, null);
+                    while (c.moveToNext()) {
+                        String itemId = c.getString(0);
+                        if (itemId != null && itemId.length() > 0) {
+                            stored.put(itemId, Long.valueOf(c.getLong(1)));
+                        }
+                    }
+                } finally {
+                    Repository.closeQuietly(c);
+                }
             }
+            for (int i = 0; i < list.size(); i++) {
+                String itemId = list.get(i);
+                Long updatedAt = stored.get(itemId);
+                if (updatedAt == null
+                        || SyncScheduler.isStale(now, updatedAt.longValue(), freshMs)) {
+                    out.add(itemId);
+                }
+            }
+            // De más viejo a más nuevo (los que no tienen fila, primero): con un
+            // tope por pasada, este orden garantiza que la rotación alcance a todo
+            // el catálogo en vez de refrescar siempre los mismos objetos.
+            final java.util.Map<String, Long> ages = stored;
+            java.util.Collections.sort(out, new java.util.Comparator<String>() {
+                @Override
+                public int compare(String left, String right) {
+                    Long a = ages.get(left);
+                    Long b = ages.get(right);
+                    long av = a == null ? 0L : a.longValue();
+                    long bv = b == null ? 0L : b.longValue();
+                    return av < bv ? -1 : (av > bv ? 1 : 0);
+                }
+            });
+            return out;
+        } finally {
+            repository.releaseReader();
         }
-        for (int i = 0; i < list.size(); i++) {
-            String itemId = list.get(i);
-            Long updatedAt = stored.get(itemId);
-            if (updatedAt == null || updatedAt.longValue() < cutoff) {
-                out.add(itemId);
-            }
-        }
-        // De más viejo a más nuevo (los que no tienen fila, primero): con un
-        // tope por pasada, este orden garantiza que la rotación alcance a todo
-        // el catálogo en vez de refrescar siempre los mismos objetos.
-        final java.util.Map<String, Long> ages = stored;
-        java.util.Collections.sort(out, new java.util.Comparator<String>() {
-            @Override
-            public int compare(String left, String right) {
-                Long a = ages.get(left);
-                Long b = ages.get(right);
-                long av = a == null ? 0L : a.longValue();
-                long bv = b == null ? 0L : b.longValue();
-                return av < bv ? -1 : (av > bv ? 1 : 0);
-            }
-        });
-        return out;
     }
 
     /**
@@ -1007,6 +1092,7 @@ final class PriceRepository {
             orderBy = orderBy + " LIMIT " + limit;
         }
         List<PriceLog> out = new ArrayList<PriceLog>();
+        repository.acquireReader();
         Cursor c = null;
         try {
             c = db().query(Db.T_PRICE_LOG, PRICE_LOG_COLS, selection, args,
@@ -1016,13 +1102,19 @@ final class PriceRepository {
             }
         } finally {
             Repository.closeQuietly(c);
+            repository.releaseReader();
         }
         return out;
     }
 
     /** Borra una entrada del histórico de precios. */
     public int deletePriceLog(long id) {
-        return db().delete(Db.T_PRICE_LOG, "_id = ?", Repository.idArgs(id));
+        repository.acquireReader();
+        try {
+            return db().delete(Db.T_PRICE_LOG, "_id = ?", Repository.idArgs(id));
+        } finally {
+            repository.releaseReader();
+        }
     }
 
     /** Milisegundos de un minuto: las filas antiguas se agrupan por minuto. */
@@ -1056,6 +1148,7 @@ final class PriceRepository {
             sql = sql + " LIMIT " + limit;
         }
         List<PriceLogRun> out = new ArrayList<PriceLogRun>();
+        repository.acquireReader();
         Cursor c = null;
         try {
             c = db().rawQuery(sql, null);
@@ -1071,6 +1164,7 @@ final class PriceRepository {
             }
         } finally {
             Repository.closeQuietly(c);
+            repository.releaseReader();
         }
         return out;
     }
@@ -1084,6 +1178,7 @@ final class PriceRepository {
      * @param limit       máximo de filas; {@code <= 0} sin límite
      */
     public List<PriceLog> priceLogRunRows(long runId, long minuteStart, int limit) {
+        repository.acquireReader();
         String selection;
         String[] args;
         if (runId > 0L) {
@@ -1111,6 +1206,7 @@ final class PriceRepository {
             }
         } finally {
             Repository.closeQuietly(c);
+            repository.releaseReader();
         }
         return out;
     }

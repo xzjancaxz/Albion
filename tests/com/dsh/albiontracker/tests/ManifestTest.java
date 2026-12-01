@@ -54,6 +54,10 @@ final class ManifestTest {
             "\\bminSdk\\s+(\\d+)");
     private static final Pattern GRADLE_TARGET_SDK = Pattern.compile(
             "\\btargetSdk\\s+(\\d+)");
+    private static final Pattern QUERIES_BLOCK = Pattern.compile(
+            "<queries>(.*?)</queries>", Pattern.DOTALL);
+    private static final Pattern QUERY_INTENT = Pattern.compile(
+            "<intent>(.*?)</intent>", Pattern.DOTALL);
 
     private ManifestTest() {
     }
@@ -67,6 +71,28 @@ final class ManifestTest {
                 "el paquete es " + PACKAGE);
         Check.ok(text.contains("android:allowBackup=\"false\""),
                 "allowBackup desactivado (los datos no salen en copias de Android)");
+
+        // Visibilidad de paquetes para targetSdk 34: sin el <intent> de VIEW el
+        // instalador del APK no aparece en queryIntentActivities (la
+        // autoactualización no se abría) y sin el <package> no se ve PCAPdroid.
+        Matcher queries = QUERIES_BLOCK.matcher(text);
+        boolean hasQueries = queries.find();
+        Check.ok(hasQueries, "hay bloque <queries> para la visibilidad de paquetes");
+        String queriesBlock = hasQueries ? queries.group(1) : "";
+        Check.ok(queriesBlock.contains(
+                        "<package android:name=\"com.emanuelef.remote_capture\""),
+                "PCAPdroid sigue declarado dentro de <queries>");
+        boolean viewArchive = false;
+        Matcher queryIntent = QUERY_INTENT.matcher(queriesBlock);
+        while (queryIntent.find()) {
+            String body = queryIntent.group(1);
+            if (body.contains("android.intent.action.VIEW")
+                    && body.contains("application/vnd.android.package-archive")) {
+                viewArchive = true;
+            }
+        }
+        Check.ok(viewArchive, "el instalador de APK es visible: VIEW + "
+                + "application/vnd.android.package-archive");
 
         List<String> missingPermissions = new ArrayList<String>();
         for (int i = 0; i < REQUIRED_PERMISSIONS.length; i++) {

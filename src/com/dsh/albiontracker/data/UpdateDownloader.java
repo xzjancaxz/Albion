@@ -163,6 +163,13 @@ public final class UpdateDownloader {
         return null;
     }
 
+    /** El instalador se abrió con el APK descargado. */
+    public static final int INSTALL_OK = 0;
+    /** Falló la preparación (APK ausente, firma distinta o error al abrir). */
+    public static final int INSTALL_ERROR = 1;
+    /** No hay ningún instalador del sistema visible para el MIME del APK. */
+    public static final int INSTALL_NO_INSTALLER = 2;
+
     /**
      * Abre el instalador de Android con el APK descargado.
      *
@@ -170,15 +177,16 @@ public final class UpdateDownloader {
      * misma clave que la instalada (Android lo exigiría igualmente al instalar;
      * así se rechaza antes de abrir el instalador).</p>
      *
-     * @return {@code false} si no se pudo abrir
+     * @return {@link #INSTALL_OK} si se abrió; si no, el motivo para que la
+     *         pantalla pueda avisar de verdad al usuario
      */
-    public static boolean install(Activity activity, File apk) {
+    public static int install(Activity activity, File apk) {
         if (activity == null || apk == null || !apk.exists() || apk.length() <= 0L) {
-            return false;
+            return INSTALL_ERROR;
         }
         if (!sameSignerAsInstalled(activity, apk)) {
             discard(apk);
-            return false;
+            return INSTALL_ERROR;
         }
         try {
             Uri uri = FileProvider.getUriForFile(activity, AUTHORITY, apk);
@@ -190,19 +198,20 @@ public final class UpdateDownloader {
             // declare application/vnd.android.package-archive podía recibir el
             // content:// con permiso de lectura. Se fija el paquete del
             // instalador DEL SISTEMA que resuelve el intent; si no hay ninguno,
-            // no se abre nada.
+            // no se abre nada y se avisa (antes solo quedaba una línea en el
+            // registro y el usuario veía un «no se pudo» genérico).
             String installer = systemInstaller(activity, intent);
             if (installer == null) {
                 com.dsh.albiontracker.AppLog.log("Update",
                         "sin instalador del sistema para el APK");
-                return false;
+                return INSTALL_NO_INSTALLER;
             }
             intent.setPackage(installer);
             activity.startActivity(intent);
-            return true;
+            return INSTALL_OK;
         } catch (RuntimeException error) {
             com.dsh.albiontracker.AppLog.failure("Update", "UpdateDownloader#install", error);
-            return false;
+            return INSTALL_ERROR;
         }
     }
 

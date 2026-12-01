@@ -310,11 +310,22 @@ public final class Icons {
             attempt = n;
             RETRY_COUNT.put(view, Integer.valueOf(n + 1));
         }
+        // SA3-03: el Handler es estático y vivía más que la fila; una
+        // referencia fuerte a la ImageView retenía la vista y su Activity
+        // hasta 7,5 s. Con WeakReference la fila puede reciclarse y el aviso
+        // simplemente se descarta; además no se llama a load() sobre una vista
+        // ya desprendida.
+        final java.lang.ref.WeakReference<ImageView> ref =
+                new java.lang.ref.WeakReference<ImageView>(view);
         RETRY_HANDLER.postDelayed(new Runnable() {
             @Override
             public void run() {
-                if (key.equals(view.getTag())) {
-                    load(view, itemId, px, quality);
+                ImageView target = ref.get();
+                if (target == null || !target.isAttachedToWindow()) {
+                    return; // la fila ya no existe o se desmontó
+                }
+                if (key.equals(target.getTag())) {
+                    load(target, itemId, px, quality);
                 }
             }
         }, VIEW_RETRY_MS * (attempt + 1L));
@@ -350,14 +361,19 @@ public final class Icons {
 
     /** Entrega en el hilo de UI y solo si la vista sigue esperando esta clave. */
     private static final class ViewTarget implements Target {
-        private final ImageView view;
+        /**
+         * SA3-03: referencia débil. WAITERS guarda este destino mientras dura
+         * la descarga; con un campo fuerte, cerrar una pantalla dejaba la fila
+         * (y su Activity) viva hasta que terminara la descarga.
+         */
+        private final java.lang.ref.WeakReference<ImageView> view;
         private final String key;
         private final String itemId;
         private final int px;
         private final int quality;
 
         ViewTarget(ImageView view, String key, String itemId, int px, int quality) {
-            this.view = view;
+            this.view = new java.lang.ref.WeakReference<ImageView>(view);
             this.key = key;
             this.itemId = itemId;
             this.px = px;
@@ -366,35 +382,41 @@ public final class Icons {
 
         @Override
         public void deliver(final Bitmap bitmap, final boolean permanent) {
+            final ImageView target = view.get();
+            if (target == null) {
+                return; // la fila ya no existe: el bitmap queda en MEMORY
+            }
             if (bitmap == null) {
                 // Fallo pasajero (sin red, timeout, 5xx): se reintenta sola un
                 // par de veces mientras la fila siga esperando este icono. Antes
                 // el «?» se quedaba hasta volver a entrar en la pantalla.
-                if (!permanent) {
-                    scheduleRetry(view, itemId, px, quality, key);
+                if (!permanent && target.isAttachedToWindow()) {
+                    scheduleRetry(target, itemId, px, quality, key);
                 }
                 // Sin render en el servidor: se deja un icono genérico para que
                 // la fila no quede con un hueco vacío.
-                view.post(new Runnable() {
+                target.post(new Runnable() {
                     @Override
                     public void run() {
-                        if (key.equals(view.getTag())) {
-                            view.setImageResource(R.drawable.ic_item_placeholder);
+                        ImageView current = view.get();
+                        if (current != null && key.equals(current.getTag())) {
+                            current.setImageResource(R.drawable.ic_item_placeholder);
                         }
                     }
                 });
                 return;
             }
-            view.post(new Runnable() {
+            target.post(new Runnable() {
                 @Override
                 public void run() {
-                    if (!key.equals(view.getTag())) {
+                    ImageView current = view.get();
+                    if (current == null || !key.equals(current.getTag())) {
                         return; // vista reciclada para otro item
                     }
-                    view.setImageBitmap(bitmap);
+                    current.setImageBitmap(bitmap);
                     AlphaAnimation fade = new AlphaAnimation(0f, 1f);
                     fade.setDuration(FADE_MS);
-                    view.startAnimation(fade);
+                    current.startAnimation(fade);
                 }
             });
         }

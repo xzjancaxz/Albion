@@ -30,6 +30,8 @@ final class Protocol18Test {
     static void run() {
         Check.group("Photon: listas y anidamiento de Protocol18");
         validList();
+        validNested();
+        exactDepth();
         listLongerThanPayload();
         tooDeep();
     }
@@ -54,6 +56,86 @@ final class Protocol18Test {
         Check.eqNum("la lista conserva su tamaño", 3L, list.size());
         Check.eqNum("la lista conserva el primer valor", 10L,
                 ((Number) list.get(0)).longValue());
+    }
+
+    /**
+     * Listas anidadas de verdad (2-4 niveles), que es lo que traen los mensajes
+     * reales del juego: el valor interior se conserva.
+     */
+    private static void validNested() {
+        PhotonMessage message = first(packet(PhotonDecoder.TYPE_EVENT,
+                eventBody(1, 1, entry(1, 64, nestedLists(4, 77)))));
+        Check.ok(message != null, "el evento con 4 listas anidadas se decodifica");
+        Object param = message == null || message.params == null
+                ? null : message.params.get(Integer.valueOf(1));
+        Check.ok(param instanceof List, "el parámetro anidado llega como List");
+        Object node = innermost(param, 4);
+        Check.ok(node instanceof List, "el cuarto nivel también es una lista");
+        if (node instanceof List) {
+            List<?> leaf = (List<?>) node;
+            Check.eqNum("la lista interna conserva su tamaño", 1L, leaf.size());
+            Check.eqNum("la lista interna conserva el valor", 77L,
+                    ((Number) leaf.get(0)).longValue());
+        }
+    }
+
+    /**
+     * El límite real es {@code MAX_DEPTH = 64}: 64 listas se aceptan y 65 se
+     * rechazan como mensaje mal formado (sin tirar el proceso).
+     */
+    private static void exactDepth() {
+        PhotonMessage atLimit = first(packet(PhotonDecoder.TYPE_EVENT,
+                eventBody(1, 1, entry(1, 64, nestedLists(64, 42)))));
+        Check.ok(atLimit != null, "el anidamiento de 64 niveles no tira el proceso");
+        Object param = atLimit == null || atLimit.params == null
+                ? null : atLimit.params.get(Integer.valueOf(1));
+        Object node = innermost(param, 64);
+        Object value = node instanceof List && ((List<?>) node).size() == 1
+                ? ((List<?>) node).get(0) : null;
+        Check.ok(value instanceof Number, "64 listas anidadas se aceptan y conservan el valor");
+        if (value instanceof Number) {
+            Check.eqNum("el valor del nivel 64", 42L, ((Number) value).longValue());
+        }
+
+        PhotonMessage overLimit = first(packet(PhotonDecoder.TYPE_EVENT,
+                eventBody(1, 1, entry(1, 64, nestedLists(65, 42)))));
+        Check.ok(overLimit != null, "el anidamiento de 65 niveles no tira el proceso");
+        Check.ok(overLimit != null && overLimit.params == null,
+                "el anidamiento de 65 niveles se descarta");
+    }
+
+    /**
+     * Listas anidadas: {@code levels} listas encadenadas, la última de tipo 68
+     * (lista de enteros de 16 bits) con un único valor.
+     */
+    private static byte[] nestedLists(int levels, int leafValue) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        for (int i = 0; i < levels - 2; i++) {
+            out.write(64); // elemento: otra lista
+            writeAll(out, leb128(1));
+        }
+        // Última lista de tipo 64: un solo elemento, que es la lista de enteros.
+        out.write(68);
+        writeAll(out, leb128(1));
+        // Lista de enteros (68): cuenta y valor.
+        writeAll(out, leb128(1));
+        writeShort(out, leafValue);
+        return out.toByteArray();
+    }
+
+    /** Baja {@code levels} niveles de lista y devuelve el nodo más interno. */
+    private static Object innermost(Object node, int levels) {
+        for (int i = 1; i < levels; i++) {
+            if (!(node instanceof List)) {
+                return null;
+            }
+            List<?> list = (List<?>) node;
+            if (list.isEmpty()) {
+                return null;
+            }
+            node = list.get(0);
+        }
+        return node;
     }
 
     /**

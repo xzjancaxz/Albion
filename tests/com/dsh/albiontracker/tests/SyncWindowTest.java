@@ -29,12 +29,17 @@ final class SyncWindowTest {
         Check.ok(SyncScheduler.nextAt(now) - now == SyncScheduler.STALE_MS,
                 "la ventana de frescura y la cadencia coinciden");
 
-        // Un instante absoluto no puede servir como duración: el corte tiene que
-        // caer en el futuro reciente, no en 1970.
-        long cutoff = now - SyncScheduler.STALE_MS;
-        Check.ok(cutoff > 0L && cutoff < now,
-                "el corte de antigüedad cae entre 1970 y ahora");
-        Check.ok(now - SyncScheduler.STALE_MS == now - 3_600_000L,
-                "el corte está a una hora del presente");
+        // La decisión de verdad la toma SyncScheduler.isStale (la misma que usa
+        // PriceRepository.idsStaleFor): se prueba la comparación, no la copia
+        // de la fórmula. Un instante absoluto usado como duración dejaría el
+        // corte en 1970 y estos casos lo detectan.
+        Check.ok(SyncScheduler.isStale(now, now - 2L * 3_600_000L),
+                "un precio de hace 2 h está viejo");
+        Check.ok(!SyncScheduler.isStale(now, now - 5L * 60_000L),
+                "un precio de hace 5 min sigue fresco");
+        Check.ok(!SyncScheduler.isStale(now, now - SyncScheduler.STALE_MS),
+                "el corte es estricto: justo una hora todavía no está viejo");
+        Check.ok(!SyncScheduler.isStale(now, now + 3_600_000L),
+                "un precio con fecha futura (reloj movido) no está viejo");
     }
 }

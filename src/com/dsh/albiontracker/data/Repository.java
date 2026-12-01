@@ -144,6 +144,13 @@ public final class Repository {
      */
     private volatile boolean warmSettled;
 
+    /**
+     * Lectores activos de la conexión. Los repositorios registran uno antes de
+     * consultar y lo sueltan en su {@code finally}; {@link #close()} solo
+     * cierra de verdad cuando no queda ninguno (ver {@link ReaderGate}).
+     */
+    private final ReaderGate<Db> readers = new ReaderGate<Db>();
+
     // Repositorios enfocados. Se crean en el inicializador del campo y son
     // `final`: la fachada no cambia de colaboradores en toda su vida. Pasar
     // `this` es seguro porque el constructor de cada uno solo guarda la
@@ -436,32 +443,54 @@ public final class Repository {
 
     /** Número de precios guardados (0 en una instalación nueva). */
     public int priceCount() {
-        SQLiteDatabase database = db();
-        android.database.Cursor cursor = null;
+        acquireReader();
         try {
-            cursor = database.rawQuery("SELECT COUNT(*) FROM prices", null);
-            return cursor.moveToFirst() ? cursor.getInt(0) : 0;
-        } catch (RuntimeException error) {
-            return 0;
-        } finally {
-            if (cursor != null) {
-                cursor.close();
+            SQLiteDatabase database = db();
+            android.database.Cursor cursor = null;
+            try {
+                cursor = database.rawQuery("SELECT COUNT(*) FROM prices", null);
+                return cursor.moveToFirst() ? cursor.getInt(0) : 0;
+            } catch (RuntimeException error) {
+                return 0;
+            } finally {
+                if (cursor != null) {
+                    cursor.close();
+                }
             }
+        } finally {
+            releaseReader();
         }
+    }
+
+    /**
+     * Registra un lector antes de pedir la conexión con {@link #database()}.
+     *
+     * <p>Lo llaman los repositorios enfocados al entrar en un método que toca
+     * SQLite y lo sueltan con {@link #releaseReader()} en su {@code finally}.
+     * Así {@link #close()} no cierra la conexión mientras otro hilo la está
+     * usando.</p>
+     */
+    void acquireReader() {
+        readers.acquire();
+    }
+
+    /**
+     * Suelta la reserva del lector y, si era el último, cierra las conexiones
+     * que {@link #close()} hubo de aplazar.
+     */
+    void releaseReader() {
+        closeHelpers(readers.release());
     }
 
     /**
      * Cierra la base de datos. Idempotente y reabrible: la siguiente llamada
      * abre una instancia nueva.
      *
-     * <p>No se puede impedir que otro hilo esté usando la conexión que ya
-     * recibió ({{@link #db()} la entrega fuera de este monitor y los
-     * repositorios no la devuelven). Por eso, además de cerrar aquí sin
-     * dejar escapar excepciones, las escrituras reintentan con una conexión
-     * nueva si la que tenían quedó cerrada (ver {@code TradeRepository}) y
-     * las lecturas ya toleran el fallo de consulta. Cerrar durante una
-     * escritura deja, como mucho, un reintento, nunca una pérdida silenciosa
-     * ni una excepción que tumbe la pantalla.</p>
+     * <p>Los lectores se coordinan con {@link ReaderGate}: si otro hilo está a
+     * mitad de una consulta, el cierre se aplaza y lo ejecuta el
+     * {@code releaseReader()} del último lector. La conexión se desvincula en
+     * el acto, así que una lectura posterior ya abre una instancia nueva; la
+     * antigua solo se destruye cuando nadie la usa.</p>
      */
     public void close() {
         Db current;
@@ -472,11 +501,18 @@ public final class Repository {
         if (current == null) {
             return;
         }
-        try {
-            current.close();
-        } catch (RuntimeException error) {
-            AppLog.failure("Repository", "Repository#close", error);
-            // Ya estaba cerrada (o el proveedor falló): no hay nada que hacer.
+        closeHelpers(readers.requestClose(current));
+    }
+
+    /** Cierra la lista de conexiones que devuelve la puerta de lectores. */
+    private static void closeHelpers(List<Db> helpers) {
+        for (int i = 0; i < helpers.size(); i++) {
+            try {
+                helpers.get(i).close();
+            } catch (RuntimeException error) {
+                AppLog.failure("Repository", "Repository#close", error);
+                // Ya estaba cerrada (o el proveedor falló): no hay nada que hacer.
+            }
         }
     }
 
@@ -1291,6 +1327,17 @@ public final class Repository {
      */
     public List<Flip> findFlips(String origin, String destination, int quality,
                                 int tier, int enchant, double taxRate) {
+        acquireReader();
+        try {
+            return findFlipsLocked(origin, destination, quality, tier, enchant, taxRate);
+        } finally {
+            releaseReader();
+        }
+    }
+
+    /** Cálculo de oportunidades con la conexión ya reservada. */
+    private List<Flip> findFlipsLocked(String origin, String destination, int quality,
+                                       int tier, int enchant, double taxRate) {
         List<Flip> out = new ArrayList<Flip>();
         Cursor c = null;
         try {
@@ -1408,6 +1455,16 @@ public final class Repository {
         if (saleTaxBp < 0 || saleTaxBp > 10000) {
             throw new IllegalArgumentException("saleTaxBp fuera de rango: " + saleTaxBp);
         }
+        acquireReader();
+        try {
+            return statsLocked(saleTaxBp);
+        } finally {
+            releaseReader();
+        }
+    }
+
+    /** Resumen con la conexión ya reservada; ver {@link #stats(int)}. */
+    private Stats statsLocked(int saleTaxBp) {
         SQLiteDatabase db = db();
 
         // Inversión de mercado: capital comprometido en lo que falta por recibir.
@@ -1479,20 +1536,36 @@ public final class Repository {
      * importa igual (lo ausente no se toca).</p>
      */
     public String exportJson() throws JSONException {
-        SQLiteDatabase db = db();
-        JSONObject root = new JSONObject();
-        root.put("version", EXPORT_VERSION);
-        root.put("exportedAt", System.currentTimeMillis());
-        root.put("orders", exportOrders(db));
-        root.put("stock", exportStock(db));
-        root.put("sales", exportSales(db));
-        root.put("trades", exportTrades(db));
-        root.put("captures", exportCaptures(db));
-        root.put("prices", exportPrices(db));
-        root.put("priceLog", exportPriceLog(db));
-        root.put("favorites", exportFavorites(db));
-        root.put("alerts", exportAlerts(db));
-        return root.toString();
+        acquireReader();
+        try {
+            SQLiteDatabase db = db();
+            // Una copia de seguridad tiene que ser un corte coherente. Sin
+            // transacción, una venta escrita entre exportStock y exportSales
+            // dejaba la copia con el almacén anterior y la venta nueva, y al
+            // restaurarla el almacén se duplicaba. La transacción de lectura
+            // congela las nueve colecciones en un mismo instante.
+            db.beginTransactionNonExclusive();
+            try {
+                JSONObject root = new JSONObject();
+                root.put("version", EXPORT_VERSION);
+                root.put("exportedAt", System.currentTimeMillis());
+                root.put("orders", exportOrders(db));
+                root.put("stock", exportStock(db));
+                root.put("sales", exportSales(db));
+                root.put("trades", exportTrades(db));
+                root.put("captures", exportCaptures(db));
+                root.put("prices", exportPrices(db));
+                root.put("priceLog", exportPriceLog(db));
+                root.put("favorites", exportFavorites(db));
+                root.put("alerts", exportAlerts(db));
+                db.setTransactionSuccessful();
+                return root.toString();
+            } finally {
+                db.endTransaction();
+            }
+        } finally {
+            releaseReader();
+        }
     }
 
     /**
@@ -1522,6 +1595,16 @@ public final class Repository {
         if (version > EXPORT_VERSION) {
             throw new JSONException("copia de una versión más nueva (" + version + ")");
         }
+        acquireReader();
+        try {
+            return importLocked(root);
+        } finally {
+            releaseReader();
+        }
+    }
+
+    /** Importación con la conexión ya reservada; ver {@link #importJson}. */
+    private ImportSummary importLocked(JSONObject root) throws JSONException {
         SQLiteDatabase db = db();
         int orders = 0;
         int stock = 0;
@@ -1648,7 +1731,219 @@ public final class Repository {
         } finally {
             db.endTransaction();
         }
-        return new ImportSummary(orders, stock, sales, prices, priceLog);
+        return new ImportSummary(orders, stock, sales, prices, priceLog,
+                trades, captureSessions, captureRows);
+    }
+
+    /**
+     * Tablas {@code *_v1} que todavía conservan filas.
+     *
+     * <p>La migración 1 → 2 renombraba las tablas del esquema antiguo a
+     * {@code *_v1} y creaba las nuevas vacías, pero ninguna consulta leía las
+     * viejas: los datos del usuario quedaban conservados en disco e
+     * inaccesibles desde la app. Al no existir en el repositorio el esquema v1
+     * (se perdió al reiniciar el historial), una conversión automática de
+     * filas sería adivinar columnas y podría corromper datos. La decisión es
+     * conservarlas y ofrecer una exportación íntegra (todas las columnas tal
+     * cual están) desde Ajustes → Copia de seguridad.</p>
+     *
+     * @return nombres de tabla, ordenados; vacía si no hay nada pendiente
+     */
+    public List<String> pendingLegacyTables() {
+        List<String> out = new ArrayList<String>();
+        acquireReader();
+        Cursor c = null;
+        try {
+            SQLiteDatabase db = db();
+            c = db.rawQuery(
+                    "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name", null);
+            while (c.moveToNext()) {
+                String name = c.getString(0);
+                if (name != null && name.endsWith("_v1") && legacyTableHasRows(db, name)) {
+                    out.add(name);
+                }
+            }
+        } catch (RuntimeException error) {
+            AppLog.failure("Repository", "Repository#pendingLegacyTables", error);
+        } finally {
+            closeQuietly(c);
+            releaseReader();
+        }
+        return out;
+    }
+
+    /** True si la tabla tiene al menos una fila (sin lanzar por tablas raras). */
+    private static boolean legacyTableHasRows(SQLiteDatabase db, String table) {
+        Cursor c = null;
+        try {
+            c = db.rawQuery("SELECT 1 FROM \"" + quoted(table) + "\" LIMIT 1", null);
+            return c.moveToFirst();
+        } catch (RuntimeException error) {
+            return false;
+        } finally {
+            closeQuietly(c);
+        }
+    }
+
+    /**
+     * Vuelca a JSON las tablas {@code *_v1} pendientes, con sus columnas
+     * reales tal y como están en disco.
+     *
+     * <p>No se convierte nada al esquema actual: sin el esquema v1 conocido,
+     * mapear nombres libres a {@code item_id} sería una suposición. La copia
+     * conserva todas las columnas de cada fila, así que ningún dato se pierde
+     * y puede recuperarse con cualquier herramienta SQLite o volver a
+     * procesarse cuando se conozca el formato antiguo.</p>
+     *
+     * @return objeto JSON con {@code tables: [{name, columns, rows}]}
+     * @throws JSONException si no se puede componer el JSON
+     */
+    public String exportLegacyV1Json() throws JSONException {
+        acquireReader();
+        try {
+            SQLiteDatabase db = db();
+            JSONObject root = new JSONObject();
+            root.put("format", "albion-tracker-v1");
+            root.put("version", 1);
+            root.put("exportedAt", System.currentTimeMillis());
+            root.put("note", "Volcado íntegro de las tablas del esquema 1 conservadas"
+                    + " como *_v1. No sustituye a la copia de seguridad: es una"
+                    + " recuperación de datos antiguos.");
+            JSONArray tables = new JSONArray();
+            db.beginTransactionNonExclusive();
+            try {
+                List<String> names = pendingLegacyTablesLocked(db);
+                for (int i = 0; i < names.size(); i++) {
+                    tables.put(exportLegacyTable(db, names.get(i)));
+                }
+                root.put("tables", tables);
+                db.setTransactionSuccessful();
+            } finally {
+                db.endTransaction();
+            }
+            return root.toString();
+        } finally {
+            releaseReader();
+        }
+    }
+
+    /** Tablas *_v1 con filas, con la conexión ya reservada. */
+    private static List<String> pendingLegacyTablesLocked(SQLiteDatabase db) {
+        List<String> out = new ArrayList<String>();
+        Cursor c = null;
+        try {
+            c = db.rawQuery(
+                    "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name", null);
+            while (c.moveToNext()) {
+                String name = c.getString(0);
+                if (name != null && name.endsWith("_v1") && legacyTableHasRows(db, name)) {
+                    out.add(name);
+                }
+            }
+        } finally {
+            closeQuietly(c);
+        }
+        return out;
+    }
+
+    /** Una tabla completa (columnas + filas) como objeto JSON. */
+    private static JSONObject exportLegacyTable(SQLiteDatabase db, String table)
+            throws JSONException {
+        Cursor c = null;
+        try {
+            c = db.rawQuery("SELECT * FROM \"" + quoted(table) + "\"", null);
+            String[] names = c.getColumnNames();
+            List<Object[]> rows = new ArrayList<Object[]>();
+            while (c.moveToNext()) {
+                Object[] row = new Object[names.length];
+                for (int i = 0; i < names.length; i++) {
+                    switch (c.getType(i)) {
+                        case Cursor.FIELD_TYPE_NULL:
+                            row[i] = null;
+                            break;
+                        case Cursor.FIELD_TYPE_INTEGER:
+                            row[i] = Long.valueOf(c.getLong(i));
+                            break;
+                        case Cursor.FIELD_TYPE_FLOAT:
+                            row[i] = Double.valueOf(c.getDouble(i));
+                            break;
+                        default:
+                            row[i] = c.getString(i);
+                            break;
+                    }
+                }
+                rows.add(row);
+            }
+            return legacyTableJson(table, names, rows);
+        } finally {
+            closeQuietly(c);
+        }
+    }
+
+    /**
+     * Compone el JSON de una tabla a partir de nombres de columna y filas.
+     *
+     * <p>Se separa de {@link #exportLegacyTable(SQLiteDatabase, String)} para
+     * poder probar la exportación con una tabla v1 sintética sin SQLite (la
+     * JVM de pruebas no trae Android).</p>
+     */
+    static JSONObject legacyTableJson(String table, String[] columns, List<Object[]> rows)
+            throws JSONException {
+        JSONObject out = new JSONObject();
+        out.put("name", table);
+        JSONArray names = new JSONArray();
+        for (int i = 0; i < columns.length; i++) {
+            names.put(columns[i]);
+        }
+        JSONArray body = new JSONArray();
+        List<java.util.Map<String, Object>> mapped = legacyRows(columns, rows);
+        for (int r = 0; r < mapped.size(); r++) {
+            java.util.Map<String, Object> values = mapped.get(r);
+            JSONObject item = new JSONObject();
+            for (java.util.Map.Entry<String, Object> entry : values.entrySet()) {
+                Object value = entry.getValue();
+                item.put(entry.getKey(), value == null ? JSONObject.NULL : value);
+            }
+            body.put(item);
+        }
+        out.put("columns", names);
+        out.put("rows", body);
+        return out;
+    }
+
+    /**
+     * Asocia cada fila con sus columnas, conservando el nombre real de cada
+     * una y el tipo (null, entero, decimal o texto).
+     *
+     * <p>Es puro Java a propósito: es la parte que garantiza que una columna
+     * del esquema v1 (por ejemplo {@code item_name}) no se confunda con una
+     * del esquema actual. Se prueba sin Android.</p>
+     */
+    static List<java.util.Map<String, Object>> legacyRows(String[] columns, List<Object[]> rows) {
+        List<java.util.Map<String, Object>> out =
+                new ArrayList<java.util.Map<String, Object>>();
+        for (int r = 0; r < rows.size(); r++) {
+            Object[] row = rows.get(r);
+            java.util.Map<String, Object> values =
+                    new java.util.LinkedHashMap<String, Object>();
+            for (int i = 0; i < columns.length; i++) {
+                Object value = i < row.length ? row[i] : null;
+                if (value instanceof Long || value instanceof Integer) {
+                    values.put(columns[i], Long.valueOf(((Number) value).longValue()));
+                } else if (value instanceof Double) {
+                    values.put(columns[i], Double.valueOf(((Double) value).doubleValue()));
+                } else {
+                    values.put(columns[i], value == null ? null : String.valueOf(value));
+                }
+            }
+            out.add(values);
+        }
+        return out;
+    }
+
+    /** Identificador SQL entrecomillado (los nombres salen de sqlite_master). */
+    private static String quoted(String identifier) {
+        return identifier.replace("\"", "\"\"");
     }
 
     private static JSONArray array(JSONObject root, String key) {
@@ -2449,6 +2744,16 @@ public final class Repository {
      * conservan.</p>
      */
     public void resetAll() {
+        acquireReader();
+        try {
+            resetAllLocked();
+        } finally {
+            releaseReader();
+        }
+    }
+
+    /** Borrado con la conexión ya reservada; ver {@link #resetAll()}. */
+    private void resetAllLocked() {
         // Mismo criterio que las escrituras de TradeRepository: si la conexión
         // se cerró en caliente o estaba ocupada, se reintenta con la actual.
         // Es un borrado idempotente, así que repetirlo es seguro.

@@ -79,6 +79,7 @@ final class ItemRepository {
         if (lineId == null || lineId.length() == 0) {
             return null;
         }
+        repository.acquireReader();
         Cursor c = null;
         try {
             c = db().query(Db.T_ITEMS, ITEM_COLS, "tier=? AND enchant=?",
@@ -94,6 +95,7 @@ final class ItemRepository {
             return null;
         } finally {
             Repository.closeQuietly(c);
+            repository.releaseReader();
         }
     }
 
@@ -106,6 +108,7 @@ final class ItemRepository {
         if (itemId == null || itemId.length() == 0) {
             return null;
         }
+        repository.acquireReader();
         Cursor c = null;
         try {
             c = db().query(Db.T_ITEMS, ITEM_COLS, "item_id = ?", new String[]{itemId},
@@ -116,6 +119,7 @@ final class ItemRepository {
             return null;
         } finally {
             Repository.closeQuietly(c);
+            repository.releaseReader();
         }
     }
 
@@ -133,7 +137,12 @@ final class ItemRepository {
      * @param limit       máximo de resultados; {@code <= 0} = sin límite
      */
     public List<Item> searchItems(String query, String category, String subcategory, int limit) {
-        return searchItems(query, category, subcategory, limit, false);
+        repository.acquireReader();
+        try {
+            return searchItems(query, category, subcategory, limit, false);
+        } finally {
+            repository.releaseReader();
+        }
     }
 
     /** Igual que el anterior, pudiendo limitar a objetos vendibles en el Mercado Negro. */
@@ -178,6 +187,7 @@ final class ItemRepository {
         String limitClause = limit > 0 ? Integer.toString(limit) : null;
         String[] selectionArgs = args.isEmpty() ? null : args.toArray(new String[args.size()]);
         List<Item> out = new ArrayList<Item>();
+        repository.acquireReader();
         Cursor c = null;
         try {
             c = db().query(Db.T_ITEMS, ITEM_COLS,
@@ -189,6 +199,7 @@ final class ItemRepository {
             }
         } finally {
             Repository.closeQuietly(c);
+            repository.releaseReader();
         }
         return out;
     }
@@ -201,7 +212,12 @@ final class ItemRepository {
      */
     @Deprecated
     public List<Item> searchItems(String query, int limit) {
-        return searchItems(query, null, null, limit);
+        repository.acquireReader();
+        try {
+            return searchItems(query, null, null, limit);
+        } finally {
+            repository.releaseReader();
+        }
     }
 
     /**
@@ -211,6 +227,7 @@ final class ItemRepository {
      */
     public List<String> categories() {
         Set<String> present = new HashSet<String>();
+        repository.acquireReader();
         Cursor c = null;
         try {
             c = db().rawQuery("SELECT DISTINCT category FROM " + Db.T_ITEMS, null);
@@ -222,6 +239,7 @@ final class ItemRepository {
             }
         } finally {
             Repository.closeQuietly(c);
+            repository.releaseReader();
         }
         List<String> out = new ArrayList<String>(present.size());
         for (int i = 0; i < CATEGORY_ORDER.length; i++) {
@@ -251,6 +269,7 @@ final class ItemRepository {
             args = new String[]{cat};
         }
         List<String> out = new ArrayList<String>();
+        repository.acquireReader();
         Cursor c = null;
         try {
             c = db().rawQuery("SELECT DISTINCT subcategory FROM " + Db.T_ITEMS
@@ -264,6 +283,7 @@ final class ItemRepository {
             }
         } finally {
             Repository.closeQuietly(c);
+            repository.releaseReader();
         }
         return out;
     }
@@ -285,6 +305,7 @@ final class ItemRepository {
      */
     public List<String[]> catalogTree() {
         List<String[]> rows = new ArrayList<String[]>();
+        repository.acquireReader();
         Cursor c = null;
         try {
             c = db().rawQuery("SELECT category, subcategory, COUNT(*) FROM " + Db.T_ITEMS
@@ -299,6 +320,7 @@ final class ItemRepository {
             }
         } finally {
             Repository.closeQuietly(c);
+            repository.releaseReader();
         }
         Collections.sort(rows, CATALOG_ROW_ORDER);
         return rows;
@@ -325,6 +347,7 @@ final class ItemRepository {
         String limitClause = limit > 0 ? Integer.toString(limit) : null;
         String[] selectionArgs = args.isEmpty() ? null : args.toArray(new String[args.size()]);
         List<Item> out = new ArrayList<Item>();
+        repository.acquireReader();
         Cursor c = null;
         try {
             c = db().query(Db.T_ITEMS, ITEM_COLS,
@@ -336,6 +359,7 @@ final class ItemRepository {
             }
         } finally {
             Repository.closeQuietly(c);
+            repository.releaseReader();
         }
         return out;
     }
@@ -358,6 +382,7 @@ final class ItemRepository {
         appendCategoryFilter(selection, args, cat, sub);
         String[] selectionArgs = args.isEmpty() ? null : args.toArray(new String[args.size()]);
         List<String> out = new ArrayList<String>();
+        repository.acquireReader();
         Cursor c = null;
         try {
             c = db().rawQuery("SELECT item_id FROM " + Db.T_ITEMS
@@ -371,12 +396,14 @@ final class ItemRepository {
             }
         } finally {
             Repository.closeQuietly(c);
+            repository.releaseReader();
         }
         return out;
     }
 
     /** Número de objetos del catálogo (0 si el asset no se pudo cargar). */
     public int itemCount() {
+        repository.acquireReader();
         Cursor c = null;
         try {
             c = db().rawQuery("SELECT COUNT(*) FROM " + Db.T_ITEMS, null);
@@ -386,6 +413,7 @@ final class ItemRepository {
             return 0;
         } finally {
             Repository.closeQuietly(c);
+            repository.releaseReader();
         }
     }
 
@@ -423,6 +451,7 @@ final class ItemRepository {
         if (city == null) {
             return out;
         }
+        repository.acquireReader();
         Cursor c = null;
         try {
             c = db().rawQuery(
@@ -441,6 +470,7 @@ final class ItemRepository {
             }
         } finally {
             Repository.closeQuietly(c);
+            repository.releaseReader();
         }
         return out;
     }
@@ -452,6 +482,7 @@ final class ItemRepository {
             return out;
         }
         final int chunk = 400;
+        repository.acquireReader();
         Cursor c = null;
         try {
             for (int start = 0; start < ids.size(); start += chunk) {
@@ -489,6 +520,7 @@ final class ItemRepository {
             // sin nombres
         } finally {
             Repository.closeQuietly(c);
+            repository.releaseReader();
         }
         return out;
     }
@@ -504,6 +536,7 @@ final class ItemRepository {
             return out;
         }
         final int chunk = 400;
+        repository.acquireReader();
         Cursor c = null;
         try {
             for (int start = 0; start < ids.size(); start += chunk) {
@@ -543,6 +576,7 @@ final class ItemRepository {
             // sin objetos
         } finally {
             Repository.closeQuietly(c);
+            repository.releaseReader();
         }
         return out;
     }
@@ -550,6 +584,7 @@ final class ItemRepository {
     /** Todos los ids del catálogo (sin calidad ni mercado). */
     public java.util.List<String> allItemIds() {
         java.util.List<String> out = new java.util.ArrayList<String>();
+        repository.acquireReader();
         Cursor cursor = null;
         try {
             cursor = db().rawQuery("SELECT item_id FROM items", null);
@@ -565,6 +600,7 @@ final class ItemRepository {
             if (cursor != null) {
                 cursor.close();
             }
+            repository.releaseReader();
         }
         return out;
     }
@@ -574,6 +610,7 @@ final class ItemRepository {
         if (itemId == null) {
             return "";
         }
+        repository.acquireReader();
         Cursor cursor = null;
         try {
             cursor = db().rawQuery("SELECT slot FROM items WHERE item_id = ?",
@@ -588,6 +625,7 @@ final class ItemRepository {
             if (cursor != null) {
                 cursor.close();
             }
+            repository.releaseReader();
         }
         return "";
     }

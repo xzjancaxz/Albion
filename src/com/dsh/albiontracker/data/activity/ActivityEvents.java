@@ -164,7 +164,17 @@ public final class ActivityEvents {
         double premiumBase = zoneBase != null && zoneBase.longValue() >= 0
                 ? zoneBase.longValue() / (double) ActivitySession.SCALE : zone;
         Double sack = doubleValue(params, 10);
-        boolean premium = booleanValue(params, 5);
+        // «Clave 5 ausente» significa «no se sabe», no «no premium». Si el
+        // paquete no la trae se usa lo que la sesión ya sepa (por ejemplo, de
+        // un TakeSilver anterior); solo es false si algún evento lo dijo o si
+        // todavía no se sabe nada.
+        boolean premium;
+        if (premiumFlag instanceof Boolean || premiumFlag instanceof Number) {
+            premium = booleanValue(params, 5);
+        } else {
+            Boolean known = session.premiumKnown();
+            premium = known != null && known.booleanValue();
+        }
         Double factor = doubleValue(params, 17);
         double premiumFame = premium ? premiumBase * 0.5d : 0d;
         // La bolsa (clave 10) llega en crudo, igual que la fama de zona.

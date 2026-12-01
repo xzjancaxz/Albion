@@ -5,6 +5,39 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), v
 > **Historial reiniciado en 9.0.0.** La serie 9 empieza aquí y no conserva el historial
 > anterior. Las entradas se cuentan desde la versión siguiente a la 9.0.0.
 
+## [9.1.0] - 2026-11-30
+
+Reparación de la auditoría ronda 4 (30 hallazgos).
+
+### Añadido
+- Ajustes → Copia de seguridad: **Exportar datos de la versión 1**. La migración 1→2 conservaba
+  las tablas antiguas como `*_v1` pero nada las leía; ahora se vuelcan íntegras (todas sus
+  columnas) a un JSON en el directorio de la app, con un aviso único.
+
+### Corregido
+- La fama premium usa el premium ya conocido por la sesión cuando UpdateFame no trae la clave 5.
+- La copia de seguridad se lee dentro de una transacción (corte coherente de las nueve colecciones).
+- Cerrar la conexión SQLite ya no falla lecturas en otros hilos: conteo de lectores y cierre aplazado.
+- El resumen de importación cuenta trades y capturas.
+- El instalador del APK vuelve a resolverse en Android 14 (visibilidad de paquetes) y, si no hay
+  instalador del sistema, se avisa con su propio mensaje.
+- El servicio de captura no se rearma sin intent, protege `startForeground` y usa START_NOT_STICKY.
+- Ofertas y cartas capturadas se guardan sobre una copia y solo se confirman al escribir: un fallo
+  ya no pierde el resto de la cola.
+- El vigilante de captura limita los reinicios automáticos (3, persistidos) y no reinicia con el
+  receptor vivo y cliente aceptado.
+- Escrituras de Trades y del diálogo de aviso protegidas: el fallo se registra y no se repinta una
+  UI desincronizada.
+- Los iconos ya no retienen la fila ni su Activity (WeakReference + `isAttachedToWindow`).
+
+### Cambiado
+- Una sola fuente de versión: entorno → tag `vX.Y.Z` → `app/build.gradle` (`build.sh` deja de
+  fijar 9.0.0). El comentario del linaje de firma dice la verdad (una clave, sin `--lineage`).
+- `compile.sh` compara los avisos sin la deprecación conocida con `WARNINGS_MAX`.
+- `test.sh --reuse` valida la frescura de `out/` por fecha, no solo por existencia.
+- Batería de pruebas: 738 comprobaciones (antes 665), con casos nuevos para v1, lector/cierre,
+  anidamiento de Protocol18, códigos 252/253, botín, fechas de cartas y catálogo.
+
 ## [9.0.0] - 2026-11-30
 
 Primera versión estable de la serie 9: base nueva del proyecto.

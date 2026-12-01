@@ -290,37 +290,53 @@ public final class CaptureService extends Service {
     }
 
     private void saveTradesLocked() {
+        final com.dsh.albiontracker.data.photon.PcapStream stream =
+                com.dsh.albiontracker.data.CaptureReceiver.stream();
         try {
+            // Copia SIN vaciar la cola (SA1-03): si una carta falla, el resto
+            // no se pierde. Solo se confirman las procesadas.
             java.util.List<com.dsh.albiontracker.data.mail.MailTrades.ParsedTrade> pending =
-                    com.dsh.albiontracker.data.CaptureReceiver.stream().takeTrades();
+                    stream.pendingTrades();
             if (pending.isEmpty()) {
                 return;
             }
             if (!new Settings(this).recordTrades()) {
                 com.dsh.albiontracker.AppLog.debug("Trades",
                         "registro desactivado: " + pending.size() + " cartas descartadas");
+                // Descartarlas es intencionado: no se reencolan en cada volcado.
+                stream.confirmTrades(pending.size());
                 return;
             }
             Repository repo = repositoryLocked();
             int saved = 0;
             int repeated = 0;
             int empty = 0;
-            for (int i = 0; i < pending.size(); i++) {
-                com.dsh.albiontracker.data.mail.MailTrades.ParsedTrade trade = pending.get(i);
-                if (trade.quantity <= 0) {
-                    // Cartas de orden caducada sin nada llenado: el cliente
-                    // de referencia tampoco las convierte en trade, y en la
-                    // lista solo añadirían filas de «0 unidades».
-                    empty++;
-                    continue;
+            int confirmed = 0;
+            try {
+                for (int i = 0; i < pending.size(); i++) {
+                    com.dsh.albiontracker.data.mail.MailTrades.ParsedTrade trade =
+                            pending.get(i);
+                    if (trade.quantity <= 0) {
+                        // Cartas de orden caducada sin nada llenado: el cliente
+                        // de referencia tampoco las convierte en trade, y en la
+                        // lista solo añadirían filas de «0 unidades».
+                        empty++;
+                    } else {
+                        String name = itemName(repo, trade.itemId);
+                        if (repo.addCapturedTrade(trade.itemId, name, trade.market,
+                                trade.kind, trade.unitPrice, trade.quantity, trade.at,
+                                trade.dedupe)) {
+                            saved++;
+                        } else {
+                            repeated++;
+                        }
+                    }
+                    confirmed++;
                 }
-                String name = itemName(repo, trade.itemId);
-                if (repo.addCapturedTrade(trade.itemId, name, trade.market, trade.kind,
-                        trade.unitPrice, trade.quantity, trade.at, trade.dedupe)) {
-                    saved++;
-                } else {
-                    repeated++;
-                }
+            } finally {
+                // Si una carta lanzó, las anteriores ya están escritas y las
+                // siguientes siguen en la cola para el próximo volcado.
+                stream.confirmTrades(confirmed);
             }
             com.dsh.albiontracker.AppLog.log("Trades", "cartas=" + saved
                     + " guardadas, " + repeated + " ya estaban, " + empty + " vacías");
@@ -351,10 +367,12 @@ public final class CaptureService extends Service {
     }
 
     private void saveOrdersLocked() {
+        final com.dsh.albiontracker.data.photon.PcapStream stream =
+                com.dsh.albiontracker.data.CaptureReceiver.stream();
         try {
-            com.dsh.albiontracker.data.photon.PcapStream stream =
-                    com.dsh.albiontracker.data.CaptureReceiver.stream();
-            java.util.List<java.util.Map<String, Object>> orders = stream.takeOrders();
+            // Copia SIN vaciar la cola (SA1-03): si una escritura falla, el
+            // resto de ofertas no se pierde; solo se confirman las procesadas.
+            java.util.List<java.util.Map<String, Object>> orders = stream.pendingOrders();
             if (orders.isEmpty()) {
                 return;
             }
@@ -364,34 +382,42 @@ public final class CaptureService extends Service {
             final java.util.Set<String> cities = new java.util.LinkedHashSet<String>();
             Repository repo = repositoryLocked();
             int saved = 0;
+            int confirmed = 0;
             // Un volcado del mercado es UNA tanda de precios: la pestaña
             // Captura los enseña juntos, no uno por uno.
             long priceRun = Repository.newPriceRunId();
-            for (int i = 0; i < orders.size(); i++) {
-                java.util.Map<String, Object> order = orders.get(i);
-                Object itemValue = order.get("itemId");
-                String item = itemValue == null ? "" : String.valueOf(itemValue);
-                Object priceValue = order.get("price");
-                long price = priceValue instanceof Number
-                        ? ((Number) priceValue).longValue() : 0L;
-                Object qualityValue = order.get("quality");
-                int quality = qualityValue instanceof Number
-                        ? ((Number) qualityValue).intValue() : 1;
-                if (item.length() > 0 && price > 0L) {
-                    Object cityValue = order.get("city");
-                    String raw = cityValue == null ? "" : String.valueOf(cityValue).trim();
-                    if (raw.length() == 0) {
-                        // Sin ciudad no se inventa una: la oferta se
-                        // descarta (PcapStream ya rechaza las zonas que no
-                        // son ciudad de mercado).
-                        continue;
+            try {
+                for (int i = 0; i < orders.size(); i++) {
+                    java.util.Map<String, Object> order = orders.get(i);
+                    Object itemValue = order.get("itemId");
+                    String item = itemValue == null ? "" : String.valueOf(itemValue);
+                    Object priceValue = order.get("price");
+                    long price = priceValue instanceof Number
+                            ? ((Number) priceValue).longValue() : 0L;
+                    Object qualityValue = order.get("quality");
+                    int quality = qualityValue instanceof Number
+                            ? ((Number) qualityValue).intValue() : 1;
+                    if (item.length() > 0 && price > 0L) {
+                        Object cityValue = order.get("city");
+                        String raw = cityValue == null
+                                ? "" : String.valueOf(cityValue).trim();
+                        if (raw.length() > 0) {
+                            String place = CaptureOffers.normalizeCity(raw);
+                            cities.add(place);
+                            repo.setPrice(place, item,
+                                    Math.max(1, Math.min(5, quality)), price, priceRun);
+                            saved++;
+                        }
+                        // Sin ciudad no se inventa una: la oferta se descarta
+                        // (PcapStream ya rechaza las zonas que no son ciudad
+                        // de mercado).
                     }
-                    String place = CaptureOffers.normalizeCity(raw);
-                    cities.add(place);
-                    repo.setPrice(place, item, Math.max(1, Math.min(5, quality)), price,
-                            priceRun);
-                    saved++;
+                    confirmed++;
                 }
+            } finally {
+                // Lo confirmado es lo ya escrito (o descartado a propósito);
+                // lo que falle y lo que llegue mientras tanto se queda.
+                stream.confirmOrders(confirmed);
             }
             com.dsh.albiontracker.AppLog.log("Photon", "precios guardados="
                     + saved + " ciudades=" + cities);
@@ -518,6 +544,15 @@ public final class CaptureService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent == null) {
+            // El sistema rearma el servicio tras matar el proceso. Sin el
+            // intent original no hay captura que reabrir: se registra y se
+            // para, en vez de abrir sesión y receptor en el aire (SA1-02).
+            AppLog.log("Captura",
+                    "servicio rearmado sin intent: se detiene (no se reabre la captura)");
+            stopSelf();
+            return START_NOT_STICKY;
+        }
         createChannel();
         Notification.Builder builder = new Notification.Builder(this, CHANNEL);
         builder.setContentTitle("Captura de datos activa")
@@ -527,7 +562,16 @@ public final class CaptureService extends Service {
         // El servicio pasa a primer plano ANTES de arrancar el receptor: el
         // sistema exige startForeground en los primeros segundos y arrancar
         // primero la captura dejaba una ventana sin servicio en primer plano.
-        startForeground(ID, builder.build());
+        // Se protege como en start(): Android 12+ puede rechazar el paso a
+        // primer plano y una excepción aquí mataba el proceso.
+        try {
+            startForeground(ID, builder.build());
+        } catch (RuntimeException error) {
+            AppLog.log("Captura",
+                    "no se pudo pasar a primer plano: se detiene el servicio: " + error);
+            stopSelf();
+            return START_NOT_STICKY;
+        }
         com.dsh.albiontracker.data.CaptureReceiver.setStopListener(receiverStopped);
         if (!com.dsh.albiontracker.data.CaptureReceiver.isRunning()) {
             // Captura nueva: no se heredan ensamblados Photon a medio hacer de
@@ -552,7 +596,10 @@ public final class CaptureService extends Service {
             return START_NOT_STICKY;
         }
         handler.post(openSessionTask);
-        return START_STICKY;
+        // START_STICKY rearmaba el servicio tras matar el proceso y lo abría
+        // sin PCAPdroid capturando (SA1-02). Ahora solo se rearma con el
+        // intent explícito del botón Capturar.
+        return START_NOT_STICKY;
     }
 
     /** Arranca el volcado periódico (idempotente). */

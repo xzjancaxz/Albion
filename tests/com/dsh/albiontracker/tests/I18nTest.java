@@ -68,6 +68,19 @@ final class I18nTest {
         Check.ok(emptyEs.isEmpty(), "ningún texto español vacío"
                 + (emptyEs.isEmpty() ? "" : " (vacíos: " + preview(emptyEs) + ")"));
 
+        // La misma comprobación en inglés: un valor vacío en values-en deja la
+        // pantalla en blanco al cambiar de idioma y la paridad de claves no lo
+        // detecta.
+        List<String> emptyEn = new ArrayList<String>();
+        for (Map.Entry<String, String> entry : en.entrySet()) {
+            if (entry.getValue().trim().length() == 0
+                    && !ALLOWED_EMPTY.contains(entry.getKey())) {
+                emptyEn.add(entry.getKey());
+            }
+        }
+        Check.ok(emptyEn.isEmpty(), "ningún texto inglés vacío"
+                + (emptyEn.isEmpty() ? "" : " (vacíos: " + preview(emptyEn) + ")"));
+
         // Mismos argumentos de formato en los dos idiomas: un %1$s de menos, un
         // %1$d cambiado por %1$s o un argumento reordenado rompen esa pantalla.
         List<String> badFormat = new ArrayList<String>();

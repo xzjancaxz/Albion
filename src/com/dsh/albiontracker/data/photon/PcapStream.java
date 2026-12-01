@@ -497,6 +497,34 @@ public final class PcapStream {
         return copy;
     }
 
+    /**
+     * Copia de las cartas pendientes <b>sin vaciarlas</b> (SA1-03).
+     *
+     * <p>El volcado antiguo vaciaba la cola antes de escribir: si una carta
+     * fallaba, el resto se daba por guardado sin estarlo. Ahora se guarda sobre
+     * una copia y solo se confirman las que de verdad se procesaron.</p>
+     */
+    public synchronized java.util.List<com.dsh.albiontracker.data.mail.MailTrades.ParsedTrade>
+            pendingTrades() {
+        return new java.util.ArrayList<com.dsh.albiontracker.data.mail.MailTrades.ParsedTrade>(
+                trades);
+    }
+
+    /**
+     * Quita las primeras {@code count} cartas, que ya están persistidas (o
+     * descartadas a propósito). Las que lleguen mientras se escribe se quedan
+     * en la cola para el siguiente volcado.
+     */
+    public synchronized void confirmTrades(int count) {
+        if (count <= 0) {
+            return;
+        }
+        int limit = Math.min(count, trades.size());
+        if (limit > 0) {
+            trades.subList(0, limit).clear();
+        }
+    }
+
     /** Códigos de operación de Albion ({@code OperationCodes} de la referencia). */
     private static final int OP_JOIN = 2;
     private static final int OP_CHANGE_CLUSTER = 41;
@@ -795,6 +823,32 @@ public final class PcapStream {
         orders.clear();
         orderIds.clear();
         return copy;
+    }
+
+    /**
+     * Copia de las ofertas pendientes <b>sin vaciarlas</b> (SA1-03).
+     *
+     * <p>Igual que con las cartas: el volcado ya no destruye la cola antes de
+     * escribir. Se guarda sobre esta copia y después se confirman solo las
+     * procesadas.</p>
+     */
+    public synchronized java.util.List<java.util.Map<String, Object>> pendingOrders() {
+        return new java.util.ArrayList<java.util.Map<String, Object>>(orders);
+    }
+
+    /**
+     * Quita las primeras {@code count} ofertas ya persistidas. No se toca el
+     * conjunto de ids vistos: repetir la misma oferta en la misma sesión no
+     * debe volver a encolarse.
+     */
+    public synchronized void confirmOrders(int count) {
+        if (count <= 0) {
+            return;
+        }
+        int limit = Math.min(count, orders.size());
+        if (limit > 0) {
+            orders.subList(0, limit).clear();
+        }
     }
 
     /**

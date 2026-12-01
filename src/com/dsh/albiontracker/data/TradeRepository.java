@@ -136,21 +136,26 @@ final class TradeRepository {
         if (quantity < 1) {
             throw new IllegalArgumentException("quantity < 1: " + quantity);
         }
-        write(new Write<Void>() {
-            @Override
-            public Void run(SQLiteDatabase database) {
-                ContentValues values = new ContentValues();
-                values.put("item_id", itemId);
-                values.put("item_name", itemName);
-                values.put("market", market);
-                values.put("kind", kind);
-                values.put("price", price);
-                values.put("quantity", quantity);
-                values.put("at", System.currentTimeMillis());
-                database.insertOrThrow("trades", null, values);
-                return null;
-            }
-        });
+        repository.acquireReader();
+        try {
+            write(new Write<Void>() {
+                @Override
+                public Void run(SQLiteDatabase database) {
+                    ContentValues values = new ContentValues();
+                    values.put("item_id", itemId);
+                    values.put("item_name", itemName);
+                    values.put("market", market);
+                    values.put("kind", kind);
+                    values.put("price", price);
+                    values.put("quantity", quantity);
+                    values.put("at", System.currentTimeMillis());
+                    database.insertOrThrow("trades", null, values);
+                    return null;
+                }
+            });
+        } finally {
+            repository.releaseReader();
+        }
     }
 
     /**
@@ -171,6 +176,7 @@ final class TradeRepository {
             AppLog.log("DB", "addCapturedTrade descartado: falta nombre, mercado o tipo");
             return false;
         }
+        repository.acquireReader();
         try {
             Long id = write(new Write<Long>() {
                 @Override
@@ -192,10 +198,13 @@ final class TradeRepository {
         } catch (RuntimeException error) {
             AppLog.log("DB", "addCapturedTrade falló: " + error);
             return false;
+        } finally {
+            repository.releaseReader();
         }
     }
 
     public void clearTrades() {
+        repository.acquireReader();
         try {
             write(new Write<Void>() {
                 @Override
@@ -207,10 +216,13 @@ final class TradeRepository {
         } catch (RuntimeException error) {
             AppLog.failure("Repository", "Repository#clearTrades", error);
             // nada que borrar
+        } finally {
+            repository.releaseReader();
         }
     }
 
     public void removeTrade(final long id) {
+        repository.acquireReader();
         try {
             write(new Write<Void>() {
                 @Override
@@ -223,12 +235,15 @@ final class TradeRepository {
         } catch (RuntimeException error) {
             AppLog.failure("Repository", "Repository#removeTrade", error);
             // nada
+        } finally {
+            repository.releaseReader();
         }
     }
 
     /** Trades filtrados por tipo ("buy"/"sell"/null) y texto. */
     public List<Repository.Trade> trades(String kind, String query) {
         List<Repository.Trade> out = new ArrayList<Repository.Trade>();
+        repository.acquireReader();
         Cursor c = null;
         try {
             StringBuilder selection = new StringBuilder();
@@ -269,6 +284,7 @@ final class TradeRepository {
             // lista vacía
         } finally {
             Repository.closeQuietly(c);
+            repository.releaseReader();
         }
         return out;
     }
@@ -276,6 +292,7 @@ final class TradeRepository {
     /** Suma y número de trades de un tipo ("buy"/"sell"/null = todos). */
     public long[] tradesSummary(String kind) {
         long[] out = new long[]{0L, 0L};
+        repository.acquireReader();
         Cursor c = null;
         try {
             c = db().rawQuery("SELECT COUNT(*), COALESCE(SUM(price*quantity),0) FROM trades"
@@ -290,6 +307,7 @@ final class TradeRepository {
             // ceros
         } finally {
             Repository.closeQuietly(c);
+            repository.releaseReader();
         }
         return out;
     }
@@ -302,25 +320,30 @@ final class TradeRepository {
         if (o == null) {
             throw new IllegalArgumentException("order == null");
         }
-        Long id = write(new Write<Long>() {
-            @Override
-            public Long run(SQLiteDatabase database) {
-                ContentValues values = new ContentValues();
-                values.put("market", o.market());
-                values.put("item_id", o.itemId());
-                values.put("item_name", o.itemName());
-                values.put("quality", o.quality());
-                values.put("base_price", o.basePrice());
-                values.put("tax_bp", o.taxBp());
-                values.put("price_with_tax", o.priceWithTax());
-                values.put("requested", o.requested());
-                values.put("received", o.received());
-                values.put("created_at", o.createdAt() > 0L
-                        ? o.createdAt() : System.currentTimeMillis());
-                return Long.valueOf(database.insertOrThrow(Db.T_ORDERS, null, values));
-            }
-        });
-        return id.longValue();
+        repository.acquireReader();
+        try {
+            Long id = write(new Write<Long>() {
+                @Override
+                public Long run(SQLiteDatabase database) {
+                    ContentValues values = new ContentValues();
+                    values.put("market", o.market());
+                    values.put("item_id", o.itemId());
+                    values.put("item_name", o.itemName());
+                    values.put("quality", o.quality());
+                    values.put("base_price", o.basePrice());
+                    values.put("tax_bp", o.taxBp());
+                    values.put("price_with_tax", o.priceWithTax());
+                    values.put("requested", o.requested());
+                    values.put("received", o.received());
+                    values.put("created_at", o.createdAt() > 0L
+                            ? o.createdAt() : System.currentTimeMillis());
+                    return Long.valueOf(database.insertOrThrow(Db.T_ORDERS, null, values));
+                }
+            });
+            return id.longValue();
+        } finally {
+            repository.releaseReader();
+        }
     }
 
     /**
@@ -336,36 +359,46 @@ final class TradeRepository {
         if (o.id() <= 0L) {
             throw new IllegalArgumentException("order.id <= 0: " + o.id());
         }
-        Integer updated = write(new Write<Integer>() {
-            @Override
-            public Integer run(SQLiteDatabase database) {
-                ContentValues values = new ContentValues();
-                values.put("market", o.market());
-                values.put("item_id", o.itemId());
-                values.put("item_name", o.itemName());
-                values.put("quality", o.quality());
-                values.put("base_price", o.basePrice());
-                values.put("tax_bp", o.taxBp());
-                values.put("price_with_tax", o.priceWithTax());
-                values.put("requested", o.requested());
-                values.put("received", o.received());
-                return Integer.valueOf(database.update(Db.T_ORDERS, values,
-                        "_id = ?", Repository.idArgs(o.id())));
-            }
-        });
-        return updated.intValue();
+        repository.acquireReader();
+        try {
+            Integer updated = write(new Write<Integer>() {
+                @Override
+                public Integer run(SQLiteDatabase database) {
+                    ContentValues values = new ContentValues();
+                    values.put("market", o.market());
+                    values.put("item_id", o.itemId());
+                    values.put("item_name", o.itemName());
+                    values.put("quality", o.quality());
+                    values.put("base_price", o.basePrice());
+                    values.put("tax_bp", o.taxBp());
+                    values.put("price_with_tax", o.priceWithTax());
+                    values.put("requested", o.requested());
+                    values.put("received", o.received());
+                    return Integer.valueOf(database.update(Db.T_ORDERS, values,
+                            "_id = ?", Repository.idArgs(o.id())));
+                }
+            });
+            return updated.intValue();
+        } finally {
+            repository.releaseReader();
+        }
     }
 
     /** Borra una orden. */
     public int deleteOrder(final long id) {
-        Integer deleted = write(new Write<Integer>() {
-            @Override
-            public Integer run(SQLiteDatabase database) {
-                return Integer.valueOf(database.delete(Db.T_ORDERS, "_id = ?",
-                        Repository.idArgs(id)));
-            }
-        });
-        return deleted.intValue();
+        repository.acquireReader();
+        try {
+            Integer deleted = write(new Write<Integer>() {
+                @Override
+                public Integer run(SQLiteDatabase database) {
+                    return Integer.valueOf(database.delete(Db.T_ORDERS, "_id = ?",
+                            Repository.idArgs(id)));
+                }
+            });
+            return deleted.intValue();
+        } finally {
+            repository.releaseReader();
+        }
     }
 
     /**
@@ -374,28 +407,33 @@ final class TradeRepository {
      * @param market mercado a filtrar; {@code null} para todas
      */
     public List<Order> listOrders(String market) {
-        SQLiteDatabase db = db();
-        String selection = null;
-        String[] args = null;
-        if (market != null) {
-            selection = "market = ?";
-            args = new String[]{market};
-        }
-        List<Order> out = new ArrayList<Order>();
-        Cursor c = null;
+        repository.acquireReader();
         try {
-            c = db.query(Db.T_ORDERS, Repository.ORDERS_COLS, selection, args,
-                    null, null, "created_at DESC, _id DESC");
-            while (c.moveToNext()) {
-                Order order = readOrder(c);
-                if (order != null) {
-                    out.add(order);
-                }
+            SQLiteDatabase db = db();
+            String selection = null;
+            String[] args = null;
+            if (market != null) {
+                selection = "market = ?";
+                args = new String[]{market};
             }
+            List<Order> out = new ArrayList<Order>();
+            Cursor c = null;
+            try {
+                c = db.query(Db.T_ORDERS, Repository.ORDERS_COLS, selection, args,
+                        null, null, "created_at DESC, _id DESC");
+                while (c.moveToNext()) {
+                    Order order = readOrder(c);
+                    if (order != null) {
+                        out.add(order);
+                    }
+                }
+            } finally {
+                Repository.closeQuietly(c);
+            }
+            return out;
         } finally {
-            Repository.closeQuietly(c);
+            repository.releaseReader();
         }
-        return out;
     }
 
     /**
@@ -409,37 +447,42 @@ final class TradeRepository {
         if (quantity < 1) {
             throw new IllegalArgumentException("quantity < 1: " + quantity);
         }
-        write(new Write<Void>() {
-            @Override
-            public Void run(SQLiteDatabase database) {
-                database.beginTransaction();
-                try {
-                    Order o = findOrder(database, orderId);
-                    if (o == null) {
-                        throw new IllegalArgumentException("orden inexistente: " + orderId);
-                    }
-                    int remaining = o.remaining();
-                    if (remaining > 0) {
-                        int qty = quantity < remaining ? quantity : remaining;
-                        addToStock(database, o, qty);
-                        int received = o.received() + qty;
-                        if (received >= o.requested()) {
-                            database.delete(Db.T_ORDERS, "_id = ?",
-                                    Repository.idArgs(orderId));
-                        } else {
-                            ContentValues values = new ContentValues();
-                            values.put("received", received);
-                            database.update(Db.T_ORDERS, values, "_id = ?",
-                                    Repository.idArgs(orderId));
+        repository.acquireReader();
+        try {
+            write(new Write<Void>() {
+                @Override
+                public Void run(SQLiteDatabase database) {
+                    database.beginTransaction();
+                    try {
+                        Order o = findOrder(database, orderId);
+                        if (o == null) {
+                            throw new IllegalArgumentException("orden inexistente: " + orderId);
                         }
+                        int remaining = o.remaining();
+                        if (remaining > 0) {
+                            int qty = quantity < remaining ? quantity : remaining;
+                            addToStock(database, o, qty);
+                            int received = o.received() + qty;
+                            if (received >= o.requested()) {
+                                database.delete(Db.T_ORDERS, "_id = ?",
+                                        Repository.idArgs(orderId));
+                            } else {
+                                ContentValues values = new ContentValues();
+                                values.put("received", received);
+                                database.update(Db.T_ORDERS, values, "_id = ?",
+                                        Repository.idArgs(orderId));
+                            }
+                        }
+                        database.setTransactionSuccessful();
+                    } finally {
+                        database.endTransaction();
                     }
-                    database.setTransactionSuccessful();
-                } finally {
-                    database.endTransaction();
+                    return null;
                 }
-                return null;
-            }
-        });
+            });
+        } finally {
+            repository.releaseReader();
+        }
     }
 
     // ------------------------------------------------------------------
@@ -451,28 +494,33 @@ final class TradeRepository {
      * @param market mercado a filtrar; {@code null} para todas
      */
     public List<Stock> listStock(String market) {
-        SQLiteDatabase db = db();
-        String selection = null;
-        String[] args = null;
-        if (market != null) {
-            selection = "market = ?";
-            args = new String[]{market};
-        }
-        List<Stock> out = new ArrayList<Stock>();
-        Cursor c = null;
+        repository.acquireReader();
         try {
-            c = db.query(Db.T_STOCK, Repository.STOCK_COLS, selection, args,
-                    null, null, "item_name COLLATE NOCASE ASC, _id ASC");
-            while (c.moveToNext()) {
-                Stock stock = readStock(c);
-                if (stock != null) {
-                    out.add(stock);
-                }
+            SQLiteDatabase db = db();
+            String selection = null;
+            String[] args = null;
+            if (market != null) {
+                selection = "market = ?";
+                args = new String[]{market};
             }
+            List<Stock> out = new ArrayList<Stock>();
+            Cursor c = null;
+            try {
+                c = db.query(Db.T_STOCK, Repository.STOCK_COLS, selection, args,
+                        null, null, "item_name COLLATE NOCASE ASC, _id ASC");
+                while (c.moveToNext()) {
+                    Stock stock = readStock(c);
+                    if (stock != null) {
+                        out.add(stock);
+                    }
+                }
+            } finally {
+                Repository.closeQuietly(c);
+            }
+            return out;
         } finally {
-            Repository.closeQuietly(c);
+            repository.releaseReader();
         }
-        return out;
     }
 
     /**
@@ -486,38 +534,48 @@ final class TradeRepository {
         if (s.id() <= 0L) {
             throw new IllegalArgumentException("stock.id <= 0: " + s.id());
         }
-        if (s.quantity() == 0) {
-            return deleteStock(s.id());
-        }
-        Integer updated = write(new Write<Integer>() {
-            @Override
-            public Integer run(SQLiteDatabase database) {
-                ContentValues values = new ContentValues();
-                values.put("market", s.market());
-                values.put("item_id", s.itemId());
-                values.put("item_name", s.itemName());
-                values.put("quality", s.quality());
-                values.put("quantity", s.quantity());
-                values.put("base_price", s.basePrice());
-                values.put("price_with_tax", s.priceWithTax());
-                values.put("order_sale", s.orderSale() ? 1 : 0);
-                return Integer.valueOf(database.update(Db.T_STOCK, values,
-                        "_id = ?", Repository.idArgs(s.id())));
+        repository.acquireReader();
+        try {
+            if (s.quantity() == 0) {
+                return deleteStock(s.id());
             }
-        });
-        return updated.intValue();
+            Integer updated = write(new Write<Integer>() {
+                @Override
+                public Integer run(SQLiteDatabase database) {
+                    ContentValues values = new ContentValues();
+                    values.put("market", s.market());
+                    values.put("item_id", s.itemId());
+                    values.put("item_name", s.itemName());
+                    values.put("quality", s.quality());
+                    values.put("quantity", s.quantity());
+                    values.put("base_price", s.basePrice());
+                    values.put("price_with_tax", s.priceWithTax());
+                    values.put("order_sale", s.orderSale() ? 1 : 0);
+                    return Integer.valueOf(database.update(Db.T_STOCK, values,
+                            "_id = ?", Repository.idArgs(s.id())));
+                }
+            });
+            return updated.intValue();
+        } finally {
+            repository.releaseReader();
+        }
     }
 
     /** Borra una existencia. */
     public int deleteStock(final long id) {
-        Integer deleted = write(new Write<Integer>() {
-            @Override
-            public Integer run(SQLiteDatabase database) {
-                return Integer.valueOf(database.delete(Db.T_STOCK, "_id = ?",
-                        Repository.idArgs(id)));
-            }
-        });
-        return deleted.intValue();
+        repository.acquireReader();
+        try {
+            Integer deleted = write(new Write<Integer>() {
+                @Override
+                public Integer run(SQLiteDatabase database) {
+                    return Integer.valueOf(database.delete(Db.T_STOCK, "_id = ?",
+                            Repository.idArgs(id)));
+                }
+            });
+            return deleted.intValue();
+        } finally {
+            repository.releaseReader();
+        }
     }
 
     /**
@@ -541,54 +599,60 @@ final class TradeRepository {
         if (saleTaxBp < 0 || saleTaxBp > 10000) {
             throw new IllegalArgumentException("saleTaxBp fuera de rango: " + saleTaxBp);
         }
-        Long profit = write(new Write<Long>() {
-            @Override
-            public Long run(SQLiteDatabase database) {
-                long now = System.currentTimeMillis();
-                database.beginTransaction();
-                try {
-                    Stock s = findStock(database, stockId);
-                    if (s == null) {
-                        throw new IllegalArgumentException("existencia inexistente: "
-                                + stockId);
+        repository.acquireReader();
+        try {
+            Long profit = write(new Write<Long>() {
+                @Override
+                public Long run(SQLiteDatabase database) {
+                    long now = System.currentTimeMillis();
+                    database.beginTransaction();
+                    try {
+                        Stock s = findStock(database, stockId);
+                        if (s == null) {
+                            throw new IllegalArgumentException("existencia inexistente: "
+                                    + stockId);
+                        }
+                        if (s.quantity() < 1) {
+                            throw new IllegalArgumentException("sin existencias: " + stockId);
+                        }
+                        int qty = quantity < s.quantity() ? quantity : s.quantity();
+                        long netProfit = Tax.unitProfit(salePrice, saleTaxBp,
+                                s.priceWithTax()) * qty;
+
+                        if (qty >= s.quantity()) {
+                            database.delete(Db.T_STOCK, "_id = ?",
+                                    Repository.idArgs(stockId));
+                        } else {
+                            ContentValues values = new ContentValues();
+                            values.put("quantity", s.quantity() - qty);
+                            database.update(Db.T_STOCK, values, "_id = ?",
+                                    Repository.idArgs(stockId));
+                        }
+
+                        ContentValues sale = new ContentValues();
+                        sale.put("item_id", s.itemId());
+                        sale.put("item_name", s.itemName());
+                        sale.put("quality", s.quality());
+                        sale.put("quantity", qty);
+                        sale.put("sale_price", salePrice);
+                        sale.put("net_profit", netProfit);
+                        sale.put("at", now);
+                        database.insertOrThrow(Db.T_SALES, null, sale);
+
+                        Repository.writePrice(database, city, s.itemId(), s.itemName(),
+                                s.quality(), salePrice, now, Repository.newPriceRunId());
+
+                        database.setTransactionSuccessful();
+                        return Long.valueOf(netProfit);
+                    } finally {
+                        database.endTransaction();
                     }
-                    if (s.quantity() < 1) {
-                        throw new IllegalArgumentException("sin existencias: " + stockId);
-                    }
-                    int qty = quantity < s.quantity() ? quantity : s.quantity();
-                    long netProfit = Tax.unitProfit(salePrice, saleTaxBp,
-                            s.priceWithTax()) * qty;
-
-                    if (qty >= s.quantity()) {
-                        database.delete(Db.T_STOCK, "_id = ?", Repository.idArgs(stockId));
-                    } else {
-                        ContentValues values = new ContentValues();
-                        values.put("quantity", s.quantity() - qty);
-                        database.update(Db.T_STOCK, values, "_id = ?",
-                                Repository.idArgs(stockId));
-                    }
-
-                    ContentValues sale = new ContentValues();
-                    sale.put("item_id", s.itemId());
-                    sale.put("item_name", s.itemName());
-                    sale.put("quality", s.quality());
-                    sale.put("quantity", qty);
-                    sale.put("sale_price", salePrice);
-                    sale.put("net_profit", netProfit);
-                    sale.put("at", now);
-                    database.insertOrThrow(Db.T_SALES, null, sale);
-
-                    Repository.writePrice(database, city, s.itemId(), s.itemName(),
-                            s.quality(), salePrice, now, Repository.newPriceRunId());
-
-                    database.setTransactionSuccessful();
-                    return Long.valueOf(netProfit);
-                } finally {
-                    database.endTransaction();
                 }
-            }
-        });
-        return profit.longValue();
+            });
+            return profit.longValue();
+        } finally {
+            repository.releaseReader();
+        }
     }
 
     // ------------------------------------------------------------------
@@ -600,7 +664,12 @@ final class TradeRepository {
      * @param sinceMillis marca temporal mínima; 0 o negativo = todas
      */
     public List<Sale> listSales(long sinceMillis) {
-        return listSales(sinceMillis, 0L);
+        repository.acquireReader();
+        try {
+            return listSales(sinceMillis, 0L);
+        } finally {
+            repository.releaseReader();
+        }
     }
 
     /**
@@ -611,37 +680,42 @@ final class TradeRepository {
      * meses de historial eso era leer la tabla entera para pintar un día.</p>
      */
     public List<Sale> listSales(long sinceMillis, long untilMillis) {
-        SQLiteDatabase db = db();
-        StringBuilder selection = new StringBuilder();
-        ArrayList<String> args = new ArrayList<String>();
-        if (sinceMillis > 0L) {
-            selection.append("at >= ?");
-            args.add(Long.toString(sinceMillis));
-        }
-        if (untilMillis > 0L) {
-            if (selection.length() > 0) {
-                selection.append(" AND ");
-            }
-            selection.append("at < ?");
-            args.add(Long.toString(untilMillis));
-        }
-        List<Sale> out = new ArrayList<Sale>();
-        Cursor c = null;
+        repository.acquireReader();
         try {
-            c = db.query(Db.T_SALES, Repository.SALES_COLS,
-                    selection.length() == 0 ? null : selection.toString(),
-                    args.isEmpty() ? null : args.toArray(new String[args.size()]),
-                    null, null, "at DESC, _id DESC");
-            while (c.moveToNext()) {
-                Sale sale = readSale(c);
-                if (sale != null) {
-                    out.add(sale);
-                }
+            SQLiteDatabase db = db();
+            StringBuilder selection = new StringBuilder();
+            ArrayList<String> args = new ArrayList<String>();
+            if (sinceMillis > 0L) {
+                selection.append("at >= ?");
+                args.add(Long.toString(sinceMillis));
             }
+            if (untilMillis > 0L) {
+                if (selection.length() > 0) {
+                    selection.append(" AND ");
+                }
+                selection.append("at < ?");
+                args.add(Long.toString(untilMillis));
+            }
+            List<Sale> out = new ArrayList<Sale>();
+            Cursor c = null;
+            try {
+                c = db.query(Db.T_SALES, Repository.SALES_COLS,
+                        selection.length() == 0 ? null : selection.toString(),
+                        args.isEmpty() ? null : args.toArray(new String[args.size()]),
+                        null, null, "at DESC, _id DESC");
+                while (c.moveToNext()) {
+                    Sale sale = readSale(c);
+                    if (sale != null) {
+                        out.add(sale);
+                    }
+                }
+            } finally {
+                Repository.closeQuietly(c);
+            }
+            return out;
         } finally {
-            Repository.closeQuietly(c);
+            repository.releaseReader();
         }
-        return out;
     }
 
     /**
@@ -650,22 +724,27 @@ final class TradeRepository {
      * @param sinceMillis marca temporal mínima; 0 o negativo = todas
      */
     public long realProfit(long sinceMillis) {
-        SQLiteDatabase db = db();
-        String sql = "SELECT COALESCE(SUM(net_profit), 0) FROM " + Db.T_SALES;
-        String[] args = null;
-        if (sinceMillis > 0L) {
-            sql = sql + " WHERE at >= ?";
-            args = new String[]{Long.toString(sinceMillis)};
-        }
-        Cursor c = null;
+        repository.acquireReader();
         try {
-            c = db.rawQuery(sql, args);
-            if (c.moveToFirst()) {
-                return c.getLong(0);
+            SQLiteDatabase db = db();
+            String sql = "SELECT COALESCE(SUM(net_profit), 0) FROM " + Db.T_SALES;
+            String[] args = null;
+            if (sinceMillis > 0L) {
+                sql = sql + " WHERE at >= ?";
+                args = new String[]{Long.toString(sinceMillis)};
             }
-            return 0L;
+            Cursor c = null;
+            try {
+                c = db.rawQuery(sql, args);
+                if (c.moveToFirst()) {
+                    return c.getLong(0);
+                }
+                return 0L;
+            } finally {
+                Repository.closeQuietly(c);
+            }
         } finally {
-            Repository.closeQuietly(c);
+            repository.releaseReader();
         }
     }
 
@@ -677,7 +756,12 @@ final class TradeRepository {
      * @param sinceMillis marca temporal mínima; 0 o negativo = todas
      */
     public long profitSince(long sinceMillis) {
-        return realProfit(sinceMillis);
+        repository.acquireReader();
+        try {
+            return realProfit(sinceMillis);
+        } finally {
+            repository.releaseReader();
+        }
     }
 
     // ------------------------------------------------------------------
