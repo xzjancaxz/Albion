@@ -1,7 +1,8 @@
 package com.dsh.albiontracker.ui;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
@@ -529,7 +530,7 @@ public final class FlipsActivity extends BaseActivity {
             }
         });
 
-        detailDialog = new AlertDialog.Builder(this, R.style.AppDialog)
+        detailDialog = new MaterialAlertDialogBuilder(this)
                 .setTitle(getString(R.string.flip_detail_title))
                 .setView(scroll)
                 .setPositiveButton(R.string.settings_changelog_close, null)

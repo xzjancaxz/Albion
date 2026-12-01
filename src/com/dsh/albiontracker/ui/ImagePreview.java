@@ -1,7 +1,8 @@
 package com.dsh.albiontracker.ui;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import android.content.DialogInterface;
 import android.view.ViewGroup;
 import android.widget.ImageView;
@@ -28,7 +29,7 @@ public final class ImagePreview {
         image.setContentDescription(title);
         Icons.load(image, itemId, 217);
 
-        new AlertDialog.Builder(activity, R.style.AppDialog)
+        new MaterialAlertDialogBuilder(activity)
                 .setTitle(title)
                 .setView(image)
                 .setPositiveButton(R.string.close, new DialogInterface.OnClickListener() {

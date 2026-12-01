@@ -11,6 +11,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
 import com.dsh.albiontracker.AppLog;
 import com.dsh.albiontracker.R;
 
@@ -124,7 +126,7 @@ public final class LogViewerActivity extends BaseActivity {
         clear.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                new android.app.AlertDialog.Builder(LogViewerActivity.this, R.style.AppDialog)
+                new MaterialAlertDialogBuilder(LogViewerActivity.this)
                         .setTitle(R.string.log_clear_title)
                         .setMessage(R.string.log_clear_message)
                         .setPositiveButton(R.string.log_clear, new android.content.DialogInterface.OnClickListener() {

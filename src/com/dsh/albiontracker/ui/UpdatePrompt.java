@@ -1,7 +1,8 @@
 package com.dsh.albiontracker.ui;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import android.app.Application;
 import android.content.Context;
 import android.content.Intent;
@@ -371,7 +372,7 @@ public final class UpdatePrompt {
         noteLp.topMargin = dp(activity, 8);
         panel.addView(note, noteLp);
 
-        final AlertDialog dialog = new AlertDialog.Builder(activity, R.style.AppDialog)
+        final AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
                 .setView(panel)
                 .create();
         dismissOpen();

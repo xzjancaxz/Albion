@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="@color/m3_surface"
     android:orientation="vertical">
 
     <LinearLayout
@@ -26,7 +26,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="@string/flip_back"
-            android:textColor="@color/purple_soft"
+            android:textColor="@color/m3_primary"
             android:textSize="20sp" />
 
         <TextView
@@ -35,7 +35,7 @@
             android:layout_marginLeft="8dp"
             android:layout_weight="1"
             android:text="@string/flip_title"
-            android:textColor="@color/text_primary"
+            android:textColor="@color/m3_on_surface"
             android:textSize="18sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -89,7 +89,7 @@
                     android:focusable="true"
                     android:gravity="center_vertical"
                     android:padding="12dp"
-                    android:textColor="@color/text_primary"
+                    android:textColor="@color/m3_on_surface"
                     android:textSize="13sp" />
         </LinearLayout>
 
@@ -118,7 +118,7 @@
                     android:focusable="true"
                     android:gravity="center_vertical"
                     android:padding="12dp"
-                    android:textColor="@color/text_primary"
+                    android:textColor="@color/m3_on_surface"
                     android:textSize="13sp" />
         </LinearLayout>
 
@@ -154,7 +154,7 @@
                     android:focusable="true"
                     android:gravity="center_vertical"
                     android:padding="12dp"
-                    android:textColor="@color/text_primary"
+                    android:textColor="@color/m3_on_surface"
                     android:textSize="13sp" />
             </LinearLayout>
 
@@ -185,7 +185,7 @@
                     android:focusable="true"
                     android:gravity="center_vertical"
                     android:padding="12dp"
-                    android:textColor="@color/text_primary"
+                    android:textColor="@color/m3_on_surface"
                     android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
@@ -222,7 +222,7 @@
                     android:focusable="true"
                     android:gravity="center_vertical"
                     android:padding="12dp"
-                    android:textColor="@color/text_primary"
+                    android:textColor="@color/m3_on_surface"
                     android:textSize="13sp" />
             </LinearLayout>
 
@@ -253,7 +253,7 @@
                     android:focusable="true"
                     android:gravity="center_vertical"
                     android:padding="12dp"
-                    android:textColor="@color/text_primary"
+                    android:textColor="@color/m3_on_surface"
                     android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
@@ -270,7 +270,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="@string/flip_only_profit"
-            android:textColor="@color/text_secondary"
+            android:textColor="@color/m3_on_surface_variant"
             android:textSize="12sp" />
 
     </LinearLayout>
@@ -281,11 +281,11 @@
         android:layout_height="wrap_content"
         android:drawableTop="@android:drawable/ic_menu_search"
         android:drawablePadding="10dp"
-        android:drawableTint="@color/text_muted"
+        android:drawableTint="@color/m3_on_surface_variant"
         android:gravity="center"
         android:padding="20dp"
         android:text="@string/flip_empty"
-        android:textColor="@color/text_secondary"
+        android:textColor="@color/m3_on_surface_variant"
         android:textSize="13sp"
         android:visibility="gone" />
 
