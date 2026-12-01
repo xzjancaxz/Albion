@@ -91,6 +91,8 @@ public class SettingsPage extends BasePage {
     private TextView languageField;
     private Button exportButton;
     private Button importButton;
+    private TextView legacyV1Text;
+    private Button exportV1Button;
 
     /** Evita guardar mientras la vista se rellena desde la capa de datos. */
     private boolean binding;
@@ -340,6 +342,17 @@ public class SettingsPage extends BasePage {
         exportButton = (Button) root.findViewById(R.id.btn_export);
         importButton = (Button) root.findViewById(R.id.btn_import);
         languageField = (TextView) root.findViewById(R.id.field_language);
+        legacyV1Text = (TextView) root.findViewById(R.id.text_backup_v1);
+        exportV1Button = (Button) root.findViewById(R.id.btn_export_v1);
+        if (exportV1Button != null) {
+            exportV1Button.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    exportLegacyV1();
+                }
+            });
+        }
+        checkLegacyV1();
 
         if (syncSwitch != null && settings != null) {
             syncSwitch.setChecked(settings.syncEnabled());
@@ -791,6 +804,8 @@ public class SettingsPage extends BasePage {
         languageField = null;
         exportButton = null;
         importButton = null;
+        legacyV1Text = null;
+        exportV1Button = null;
         super.onDestroyView();
     }
 
@@ -1090,6 +1105,113 @@ public class SettingsPage extends BasePage {
         }
     }
 
+    /**
+     * Datos de la migración 1 → 2: las tablas {@code *_v1} siguen en la base
+     * pero la app actual no las lee. Se muestra la exportación solo si hay
+     * filas pendientes y se avisa una única vez.
+     */
+    private void checkLegacyV1() {
+        final Activity activity = getActivity();
+        final Repository repo = repository;
+        final Settings store = settings;
+        if (activity == null || repo == null) {
+            return;
+        }
+        final String noticeTitle = activity.getString(R.string.settings_backup_v1_notice_title);
+        final String noticeDetail = activity.getString(R.string.settings_backup_v1_notice_detail);
+        com.dsh.albiontracker.ui.DataThread.run(new Runnable() {
+            @Override
+            public void run() {
+                final boolean pending;
+                try {
+                    pending = !repo.pendingLegacyTables().isEmpty();
+                } catch (RuntimeException error) {
+                    return;
+                }
+                if (pending && store != null && !store.legacyV1NoticeShown()) {
+                    store.setLegacyV1NoticeShown();
+                    com.dsh.albiontracker.ui.Notices.add(noticeTitle, noticeDetail, false);
+                }
+                activity.runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (!alive()) {
+                            return;
+                        }
+                        if (legacyV1Text != null) {
+                            legacyV1Text.setVisibility(pending ? View.VISIBLE : View.GONE);
+                        }
+                        if (exportV1Button != null) {
+                            exportV1Button.setVisibility(pending ? View.VISIBLE : View.GONE);
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    /**
+     * Vuelca las tablas {@code *_v1} a un JSON dentro del directorio de la app
+     * (almacenamiento externo propio si está disponible) sin tocar la base.
+     */
+    private void exportLegacyV1() {
+        final Activity activity = getActivity();
+        final Repository repo = repository;
+        if (activity == null || repo == null || backupBusy) {
+            return;
+        }
+        setBackupBusy(true);
+        com.dsh.albiontracker.ui.DataThread.run(new Runnable() {
+            @Override
+            public void run() {
+                boolean success = false;
+                String path = null;
+                try {
+                    final String json = repo.exportLegacyV1Json();
+                    java.io.File dir = activity.getExternalFilesDir(null);
+                    if (dir == null) {
+                        dir = activity.getFilesDir();
+                    }
+                    final java.io.File target = new java.io.File(dir,
+                            "datos-v1-" + System.currentTimeMillis() + ".json");
+                    OutputStream out = null;
+                    try {
+                        out = new java.io.FileOutputStream(target);
+                        out.write(json.getBytes("UTF-8"));
+                        out.flush();
+                    } finally {
+                        closeQuietly(out);
+                    }
+                    success = true;
+                    path = target.getAbsolutePath();
+                } catch (JSONException error) {
+                    success = false;
+                } catch (IOException error) {
+                    success = false;
+                } catch (RuntimeException error) {
+                    success = false;
+                }
+                final boolean exported = success;
+                final String label = path;
+                activity.runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        setBackupBusy(false);
+                        if (!alive()) {
+                            return;
+                        }
+                        if (exported) {
+                            Ui.toast(activity, activity.getString(
+                                    R.string.settings_backup_v1_done, label));
+                        } else {
+                            Ui.toast(activity, R.string.err_storage);
+                        }
+                    }
+                });
+            }
+        });
+    }
+
     /** La importación reemplaza los datos actuales: se confirma antes de leer. */
     private void askImportConfirmation() {
         final Uri uri = pendingImportUri;
@@ -1249,7 +1371,8 @@ public class SettingsPage extends BasePage {
         return getString(R.string.settings_backup_import_done, summary.total()) + "\n"
                 + getString(R.string.settings_backup_import_detail,
                 summary.orders(), summary.stock(), summary.sales(),
-                summary.prices(), summary.priceLog());
+                summary.prices(), summary.priceLog(), summary.trades(),
+                summary.captures(), summary.captureRows());
     }
 
     private void postImportFailure(final Activity activity, final int messageRes) {

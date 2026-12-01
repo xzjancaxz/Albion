@@ -56,19 +56,24 @@ final class CaptureRepository {
      * curso» a la vez.</p>
      */
     public long beginCaptureSession() {
-        SQLiteDatabase db = db();
-        long now = System.currentTimeMillis();
-        db.beginTransaction();
+        repository.acquireReader();
         try {
-            closeOrphanSessions(db);
-            ContentValues values = new ContentValues();
-            values.put("started_at", now);
-            values.put("ended_at", 0L);
-            long id = db.insertOrThrow(Db.T_CAPTURE_SESSIONS, null, values);
-            db.setTransactionSuccessful();
-            return id;
+            SQLiteDatabase db = db();
+            long now = System.currentTimeMillis();
+            db.beginTransaction();
+            try {
+                closeOrphanSessions(db);
+                ContentValues values = new ContentValues();
+                values.put("started_at", now);
+                values.put("ended_at", 0L);
+                long id = db.insertOrThrow(Db.T_CAPTURE_SESSIONS, null, values);
+                db.setTransactionSuccessful();
+                return id;
+            } finally {
+                db.endTransaction();
+            }
         } finally {
-            db.endTransaction();
+            repository.releaseReader();
         }
     }
 
@@ -115,44 +120,49 @@ final class CaptureRepository {
         if (sessionId <= 0L) {
             throw new IllegalArgumentException("sessionId <= 0: " + sessionId);
         }
-        SQLiteDatabase db = db();
-        db.beginTransaction();
+        repository.acquireReader();
         try {
-            ContentValues summary = new ContentValues();
-            summary.put("offers", Math.max(0, offers));
-            summary.put("items", Math.max(0, items));
-            summary.put("cities", Math.max(0, cities));
-            summary.put("trades", Math.max(0, trades));
-            int updated = db.update(Db.T_CAPTURE_SESSIONS, summary,
-                    "_id = ? AND ended_at = 0", Repository.idArgs(sessionId));
-            if (updated <= 0) {
-                // La sesión ya se cerró (o no existe): un volcado tardío no
-                // debe borrar su detalle, o la sesión cerrada se queda sin
-                // filas y el resumen y el detalle dejan de cuadrar.
-                return;
-            }
-            db.delete(Db.T_CAPTURE_ITEMS, "session_id = ?", Repository.idArgs(sessionId));
-            if (rows != null) {
-                for (int i = 0; i < rows.size(); i++) {
-                    CaptureSessionItem row = rows.get(i);
-                    if (row == null || row.itemId().length() == 0 || row.city().length() == 0) {
-                        continue;
-                    }
-                    ContentValues values = new ContentValues();
-                    values.put("session_id", sessionId);
-                    values.put("item_id", row.itemId());
-                    values.put("item_name", row.itemName());
-                    values.put("city", row.city());
-                    values.put("offers", row.offers());
-                    values.put("min_price", row.minPrice());
-                    values.put("max_price", row.maxPrice());
-                    values.put("last_price", row.lastPrice());
-                    db.insertOrThrow(Db.T_CAPTURE_ITEMS, null, values);
+            SQLiteDatabase db = db();
+            db.beginTransaction();
+            try {
+                ContentValues summary = new ContentValues();
+                summary.put("offers", Math.max(0, offers));
+                summary.put("items", Math.max(0, items));
+                summary.put("cities", Math.max(0, cities));
+                summary.put("trades", Math.max(0, trades));
+                int updated = db.update(Db.T_CAPTURE_SESSIONS, summary,
+                        "_id = ? AND ended_at = 0", Repository.idArgs(sessionId));
+                if (updated <= 0) {
+                    // La sesión ya se cerró (o no existe): un volcado tardío no
+                    // debe borrar su detalle, o la sesión cerrada se queda sin
+                    // filas y el resumen y el detalle dejan de cuadrar.
+                    return;
                 }
+                db.delete(Db.T_CAPTURE_ITEMS, "session_id = ?", Repository.idArgs(sessionId));
+                if (rows != null) {
+                    for (int i = 0; i < rows.size(); i++) {
+                        CaptureSessionItem row = rows.get(i);
+                        if (row == null || row.itemId().length() == 0 || row.city().length() == 0) {
+                            continue;
+                        }
+                        ContentValues values = new ContentValues();
+                        values.put("session_id", sessionId);
+                        values.put("item_id", row.itemId());
+                        values.put("item_name", row.itemName());
+                        values.put("city", row.city());
+                        values.put("offers", row.offers());
+                        values.put("min_price", row.minPrice());
+                        values.put("max_price", row.maxPrice());
+                        values.put("last_price", row.lastPrice());
+                        db.insertOrThrow(Db.T_CAPTURE_ITEMS, null, values);
+                    }
+                }
+                db.setTransactionSuccessful();
+            } finally {
+                db.endTransaction();
             }
-            db.setTransactionSuccessful();
         } finally {
-            db.endTransaction();
+            repository.releaseReader();
         }
     }
 
@@ -161,10 +171,15 @@ final class CaptureRepository {
         if (sessionId <= 0L) {
             return; // no había sesión abierta: nada que cerrar
         }
-        ContentValues values = new ContentValues();
-        values.put("ended_at", System.currentTimeMillis());
-        db().update(Db.T_CAPTURE_SESSIONS, values, "_id = ? AND ended_at = 0",
-                Repository.idArgs(sessionId));
+        repository.acquireReader();
+        try {
+            ContentValues values = new ContentValues();
+            values.put("ended_at", System.currentTimeMillis());
+            db().update(Db.T_CAPTURE_SESSIONS, values, "_id = ? AND ended_at = 0",
+                    Repository.idArgs(sessionId));
+        } finally {
+            repository.releaseReader();
+        }
     }
 
     /**
@@ -178,6 +193,7 @@ final class CaptureRepository {
             orderBy = orderBy + " LIMIT " + limit;
         }
         List<CaptureSession> out = new ArrayList<CaptureSession>();
+        repository.acquireReader();
         Cursor c = null;
         try {
             c = db().query(Db.T_CAPTURE_SESSIONS, CAPTURE_SESSION_COLS, null, null,
@@ -187,6 +203,7 @@ final class CaptureRepository {
             }
         } finally {
             Repository.closeQuietly(c);
+            repository.releaseReader();
         }
         return out;
     }
@@ -197,6 +214,7 @@ final class CaptureRepository {
         if (sessionId <= 0L) {
             return out;
         }
+        repository.acquireReader();
         Cursor c = null;
         try {
             c = db().query(Db.T_CAPTURE_ITEMS, CAPTURE_ITEM_COLS, "session_id = ?",
@@ -207,6 +225,7 @@ final class CaptureRepository {
             }
         } finally {
             Repository.closeQuietly(c);
+            repository.releaseReader();
         }
         return out;
     }

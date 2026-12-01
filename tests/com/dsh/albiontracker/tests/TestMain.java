@@ -36,6 +36,8 @@ public final class TestMain {
             SettingsDayTest.run();
             UploadsLogTest.run();
             AlertRepositoryTest.run();
+            ReaderGateTest.run();
+            LegacyV1ExportTest.run();
             SyncWindowTest.run();
             CatalogTest.run();
             I18nTest.run();

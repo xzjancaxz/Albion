@@ -41,10 +41,18 @@ public final class ItemExtras {
     private ItemExtras() {
     }
 
-    /** Un material de la receta, con su cantidad. */
+    /**
+     * Un material de la receta, con su cantidad.
+     *
+     * <p>Inmutable: {@link #usedFor} devuelve los materiales del índice inverso
+     * compartido (la lista sí es {@code unmodifiableList}, pero antes los
+     * objetos de dentro tenían campos públicos mutables y un llamador podía
+     * corromper la caché estática para el resto de la app). Al ser
+     * {@code final}, el material no se puede alterar.</p>
+     */
     public static final class Material {
-        public String id;
-        public int count;
+        public final String id;
+        public final int count;
 
         Material(String id, int count) {
             this.id = id;
