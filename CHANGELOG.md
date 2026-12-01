@@ -19,6 +19,7 @@ Migración a Material 3 oficial y diseño adaptativo.
   (Inicio, shell, Ajustes, Órdenes, Almacén, Mercado, Catálogo, Datos, Nueva orden,
   Calculadora y diálogo de fecha).
 - Los botones destructivos usan `errorContainer`/`onErrorContainer`.
+- Cajón lateral y pantallas de Ayuda (Tutorial, Registro, Fallos y Autopruebas) revisados: cabecera con icono, filas M3, diálogos Material y contraste corregido.
 - Adaptativo: tamaños de ventana (600/840dp), contenido centrado a 960dp, cuatro KPI en
   una fila y Ajustes en dos columnas en pantallas anchas; Mercado y Catálogo pasan a dos
   paneles (filtros + resultados) en ventanas expandidas.
