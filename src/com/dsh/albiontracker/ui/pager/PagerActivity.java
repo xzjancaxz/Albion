@@ -13,6 +13,8 @@ import android.view.View;
 import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.navigation.NavigationBarView;
 import androidx.fragment.app.Fragment;
@@ -415,8 +417,8 @@ public final class PagerActivity extends BaseActivity {
             {PAGE_SETTINGS}
     };
 
-    private LinearLayout chipsRow;
-    private final java.util.Map<Integer, TextView> chipViews = new java.util.HashMap<Integer, TextView>();
+    private ChipGroup chipsRow;
+    private final java.util.Map<Integer, Chip> chipViews = new java.util.HashMap<Integer, Chip>();
 
     /** Cablea la barra inferior: cada pestaña salta a su página. */
     private void wireBottomNav() {
@@ -458,7 +460,7 @@ public final class PagerActivity extends BaseActivity {
      * abajo puede quedarse en tres pestañas sin perder ningún destino.</p>
      */
     private void buildChips() {
-        chipsRow = (LinearLayout) findViewById(R.id.pager_chips);
+        chipsRow = (ChipGroup) findViewById(R.id.pager_chips);
         if (chipsRow == null) {
             return;
         }
@@ -466,20 +468,17 @@ public final class PagerActivity extends BaseActivity {
         for (int g = 0; g < CHIP_PAGES.length; g++) {
             for (int i = 0; i < CHIP_PAGES[g].length; i++) {
                 final int page = CHIP_PAGES[g][i];
-                TextView chip = new TextView(this);
+                Chip chip = (Chip) getLayoutInflater().inflate(R.layout.chip_section,
+                        chipsRow, false);
                 chip.setText(PAGE_TITLES[page]);
-                chip.setTextSize(11f);
-                chip.setGravity(android.view.Gravity.CENTER);
+                chip.setTextSize(12f);
                 int pad = (int) (12 * density);
                 chip.setPadding(pad, 0, pad, 0);
-                // Chips de sección con 48dp de zona pulsable; el texto (11sp) y
-                // el relleno no cambian.
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT, (int) (48 * density));
-                chip.setMinWidth((int) (48 * density));
+                ChipGroup.LayoutParams lp = new ChipGroup.LayoutParams(
+                        ChipGroup.LayoutParams.WRAP_CONTENT,
+                        ChipGroup.LayoutParams.WRAP_CONTENT);
                 lp.rightMargin = (int) (6 * density);
                 chip.setLayoutParams(lp);
-                chip.setBackgroundResource(R.drawable.bg_chip);
                 chip.setOnClickListener(new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
@@ -503,17 +502,12 @@ public final class PagerActivity extends BaseActivity {
             // Con una sola pantalla en el grupo (Ajustes) la fila sobra.
             scroll.setVisibility(CHIP_PAGES[group].length > 1 ? View.VISIBLE : View.GONE);
         }
-        int muted = getResources().getColor(R.color.m3_on_surface_variant, null);
-        int active = getResources().getColor(R.color.m3_on_surface, null);
-        for (java.util.Map.Entry<Integer, TextView> entry : chipViews.entrySet()) {
+        for (java.util.Map.Entry<Integer, Chip> entry : chipViews.entrySet()) {
             int chipPage = entry.getKey().intValue();
-            TextView chip = entry.getValue();
+            Chip chip = entry.getValue();
             boolean visible = groupOf(chipPage) == group;
             chip.setVisibility(visible ? View.VISIBLE : View.GONE);
-            boolean selected = visible && chipPage == page;
-            chip.setBackgroundResource(selected
-                    ? R.drawable.bg_chip_selected : R.drawable.bg_chip);
-            chip.setTextColor(selected ? active : muted);
+            chip.setChecked(visible && chipPage == page);
         }
     }
 

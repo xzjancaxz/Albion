@@ -32,7 +32,7 @@
  style="@style/CardTitle"
  android:layout_width="match_parent"
  android:layout_height="wrap_content"
- android:text="@string/settings_premium_title" /><androidx.appcompat.widget.SwitchCompat
+ android:text="@string/settings_premium_title" /><com.google.android.material.materialswitch.MaterialSwitch
  android:thumb="@drawable/switch_thumb"
  android:track="@drawable/switch_track"
  android:id="@+id/switch_premium"
@@ -47,7 +47,7 @@
  android:layout_width="match_parent"
  android:layout_height="wrap_content"
  android:layout_marginTop="4dp"
- android:text="@string/settings_premium_hint" /><androidx.appcompat.widget.SwitchCompat
+ android:text="@string/settings_premium_hint" /><com.google.android.material.materialswitch.MaterialSwitch
  android:thumb="@drawable/switch_thumb"
  android:track="@drawable/switch_track"
  android:id="@+id/switch_sync"
@@ -59,7 +59,7 @@
  android:textColor="@color/text_primary"
  android:textSize="13sp" />
 
-        <androidx.appcompat.widget.SwitchCompat
+        <com.google.android.material.materialswitch.MaterialSwitch
  android:thumb="@drawable/switch_thumb"
  android:track="@drawable/switch_track"
             android:id="@+id/switch_auto_sync"
@@ -198,13 +198,12 @@
  android:layout_width="match_parent"
  android:layout_height="wrap_content"
  android:layout_marginTop="6dp"
- android:text="@string/settings_data_warning" /><Button
+ android:text="@string/settings_data_warning" /><com.google.android.material.button.MaterialButton
  android:id="@+id/btn_reset"
  android:layout_width="match_parent"
  android:layout_height="wrap_content"
  android:layout_marginTop="10dp"
- android:background="@drawable/bg_btn_danger"
- android:backgroundTint="@null"
+ android:backgroundTint="@color/m3_error_container"
  android:minHeight="44dp"
  android:text="@string/settings_reset_button"
  android:textAllCaps="false"

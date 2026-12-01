@@ -19,12 +19,12 @@
     android:id="@+id/appbar"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@color/bg"
+    android:background="@color/m3_surface"
     android:orientation="vertical">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="52dp"
+        android:layout_height="64dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingLeft="4dp"
@@ -43,8 +43,8 @@
             android:focusable="true"
             android:gravity="center"
             android:text="@string/shell_menu_glyph"
-            android:textColor="@color/text_primary"
-            android:textSize="20sp" />
+            android:textColor="@color/m3_on_surface"
+            android:textSize="22sp" />
 
         <!-- Título de la sección activa; lo rellena AppShell.install(). -->
         <TextView
@@ -56,7 +56,8 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/text_primary" />
+            android:textColor="@color/m3_on_surface"
+            android:textSize="22sp" />
 
         <!-- Campana + contador de avisos guardados. El marco crece a 48dp y el
              relleno se ajusta para que el icono mida lo mismo que antes. -->
@@ -74,7 +75,7 @@
                 android:padding="12dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_bell"
-                android:tint="@color/gold" />
+                android:tint="@color/m3_tertiary" />
 
             <TextView
                 android:id="@+id/appbar_badge"
@@ -90,7 +91,7 @@
                 android:minWidth="16dp"
                 android:paddingLeft="3dp"
                 android:paddingRight="3dp"
-                android:textColor="@color/gold"
+                android:textColor="@color/m3_tertiary"
                 android:textSize="10sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
@@ -101,5 +102,5 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="@color/border_soft" />
+        android:background="@color/m3_outline_variant" />
 </LinearLayout>

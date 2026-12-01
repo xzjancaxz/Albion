@@ -68,8 +68,8 @@ final class ModernizationTest {
             Check.ok(Fs.read(SRC + "/ui/BaseActivity.java").contains("extends AppCompatActivity"),
                     "las pantallas usan AppCompatActivity");
             Check.ok(Fs.read("res/layout/activity_settings.xml")
-                            .contains("androidx.appcompat.widget.SwitchCompat"),
-                    "los switches de Ajustes son SwitchCompat");
+                            .contains("com.google.android.material.materialswitch.MaterialSwitch"),
+                    "los switches de Ajustes son MaterialSwitch");
 
             String manifest = Fs.read(MANIFEST);
             Check.ok(manifest.contains("android:enableOnBackInvokedCallback=\"true\""),

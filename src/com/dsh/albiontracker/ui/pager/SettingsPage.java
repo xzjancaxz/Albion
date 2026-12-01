@@ -18,7 +18,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.CompoundButton;
-import androidx.appcompat.widget.SwitchCompat;
+import com.google.android.material.materialswitch.MaterialSwitch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -80,8 +80,8 @@ public class SettingsPage extends BasePage {
     private Settings settings;
     private Repository repository;
 
-    private SwitchCompat premiumSwitch;
-    private SwitchCompat syncSwitch;
+    private MaterialSwitch premiumSwitch;
+    private MaterialSwitch syncSwitch;
     private TextView trackingText;
     private TextView backupLastText;
     private TextView languageField;
@@ -160,7 +160,7 @@ public class SettingsPage extends BasePage {
                              Bundle savedInstanceState) {
         final View root = inflater.inflate(R.layout.activity_settings, container, false);
 
-        premiumSwitch = (SwitchCompat) root.findViewById(R.id.switch_premium);
+        premiumSwitch = (MaterialSwitch) root.findViewById(R.id.switch_premium);
         // Estado inicial en el mismo frame, igual que en SettingsActivity.
         binding = true;
         if (premiumSwitch != null && settings != null) {
@@ -323,11 +323,11 @@ public class SettingsPage extends BasePage {
             }
         }
 
-        syncSwitch = (SwitchCompat) root.findViewById(R.id.switch_sync);
+        syncSwitch = (MaterialSwitch) root.findViewById(R.id.switch_sync);
 
         final Activity autoHost = getActivity();
         if (autoHost != null && settings != null) {
-            final SwitchCompat autoSwitch = (SwitchCompat) root.findViewById(R.id.switch_auto_sync);
+            final MaterialSwitch autoSwitch = (MaterialSwitch) root.findViewById(R.id.switch_auto_sync);
             final TextView autoField = (TextView) root.findViewById(R.id.field_auto_sync);
             if (autoSwitch != null) {
                 autoSwitch.setChecked(settings.autoSyncEnabled());
@@ -835,7 +835,7 @@ public class SettingsPage extends BasePage {
     private void bind(boolean premium, long start, int day) {
         startDateMillis = start;
 
-        final SwitchCompat premiumView = premiumSwitch;
+        final MaterialSwitch premiumView = premiumSwitch;
         if (premiumView != null) {
             binding = true;
             premiumView.setChecked(premium);
