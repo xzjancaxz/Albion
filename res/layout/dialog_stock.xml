@@ -92,6 +92,7 @@
  android:minHeight="44dp"
  android:layout_marginTop="8dp"
  android:background="@drawable/bg_btn_danger"
+ android:backgroundTint="@null"
  android:text="@string/delete"
  android:textAllCaps="false"
  android:textColor="@color/white"

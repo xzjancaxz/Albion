@@ -13,6 +13,8 @@ import android.view.View;
 import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.navigation.NavigationBarView;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
@@ -404,11 +406,6 @@ public final class PagerActivity extends BaseActivity {
 
     private static final int[] NAV_IDS = {R.id.nav_home, R.id.nav_data, R.id.nav_settings};
 
-    private static final int[] NAV_ICONS = {R.id.nav_home_icon, R.id.nav_data_icon,
-            R.id.nav_settings_icon};
-
-    private static final int[] NAV_LABELS = {R.id.nav_home_label, R.id.nav_data_label,
-            R.id.nav_settings_label};
 
     /** Chips de cada grupo, en orden. */
     private static final int[][] CHIP_PAGES = {
@@ -423,27 +420,23 @@ public final class PagerActivity extends BaseActivity {
 
     /** Cablea la barra inferior: cada pestaña salta a su página. */
     private void wireBottomNav() {
-        // El hueco de la barra de gestos lo pone BaseActivity (borde a borde):
-        // antes se sumaba aquí un relleno extra y con targetSdk 36 quedaba
-        // duplicado.
-        for (int i = 0; i < NAV_IDS.length; i++) {
-            final int page = NAV_PAGES[i];
-            final View item = findViewById(NAV_IDS[i]);
-            if (item != null) {
-                // El lector de pantalla necesita nombre en la pestaña.
-                android.widget.TextView navLabel =
-                        (android.widget.TextView) findViewById(NAV_LABELS[i]);
-                if (navLabel != null) {
-                    item.setContentDescription(navLabel.getText());
-                }
-                item.setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        showSection(page);
-                    }
-                });
-            }
+        // El hueco de la barra de gestos lo pone BaseActivity (borde a borde).
+        BottomNavigationView nav = (BottomNavigationView) findViewById(R.id.bottom_nav);
+        if (nav == null) {
+            return;
         }
+        nav.setOnItemSelectedListener(new NavigationBarView.OnItemSelectedListener() {
+            @Override
+            public boolean onNavigationItemSelected(android.view.MenuItem item) {
+                for (int i = 0; i < NAV_IDS.length; i++) {
+                    if (item.getItemId() == NAV_IDS[i]) {
+                        showSection(NAV_PAGES[i]);
+                        return true;
+                    }
+                }
+                return false;
+            }
+        });
     }
 
     /* Tiñe la pestaña activa; el resto queda atenuado. */
@@ -525,28 +518,14 @@ public final class PagerActivity extends BaseActivity {
     }
 
     private void updateBottomNav(int page) {
-        int muted = getResources().getColor(R.color.m3_on_surface_variant, null);
-        int active = getResources().getColor(R.color.m3_primary, null);
-        int group = groupOf(page);
-        for (int i = 0; i < NAV_PAGES.length; i++) {
-            boolean selected = i == group;
-            View item = findViewById(NAV_IDS[i]);
-            android.widget.ImageView icon =
-                    (android.widget.ImageView) findViewById(NAV_ICONS[i]);
-            android.widget.TextView label =
-                    (android.widget.TextView) findViewById(NAV_LABELS[i]);
-            if (icon != null) {
-                icon.setColorFilter(selected ? active : muted);
-            }
-            if (label != null) {
-                label.setTextColor(selected ? active : muted);
-                label.setTypeface(selected
-                        ? android.graphics.Typeface.DEFAULT_BOLD
-                        : android.graphics.Typeface.DEFAULT);
-            }
-            if (item != null) {
-                item.setSelected(selected);
-            }
+        BottomNavigationView nav = (BottomNavigationView) findViewById(R.id.bottom_nav);
+        if (nav == null) {
+            return;
+        }
+        // setChecked no dispara el listener: evita reentrar en showSection.
+        android.view.MenuItem item = nav.getMenu().findItem(NAV_IDS[groupOf(page)]);
+        if (item != null) {
+            item.setChecked(true);
         }
     }
 

@@ -204,10 +204,11 @@
  android:layout_height="wrap_content"
  android:layout_marginTop="10dp"
  android:background="@drawable/bg_btn_danger"
+ android:backgroundTint="@null"
  android:minHeight="44dp"
  android:text="@string/settings_reset_button"
  android:textAllCaps="false"
- android:textColor="@color/danger"
+ android:textColor="@color/m3_on_error_container"
  android:textSize="13sp"
  android:textStyle="bold" /><TextView
             android:id="@+id/settings_cache"
