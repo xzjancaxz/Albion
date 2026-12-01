@@ -13,9 +13,11 @@ bash build.sh          # compile.sh + test.sh + APK delegado en gradle.sh
 bash compile.sh        # aapt + javac, con 0 avisos obligatorios
 ```
 
-- `compile.sh` — `aapt` (recursos + `R.java`) y `javac` contra `$HOME/android.jar`. Exige
-  **0 avisos** (`WARNINGS_MAX=0`); si aparece uno, falla.
-- `test.sh` — compila `tests/` contra `out/` y las ejecuta en la JVM. Sin JUnit ni emulador.
+- `compile.sh` — **Gradle** (`:app:gateCompile`): compila Java + Kotlin con los recursos
+  fusionados. La puerta de **0 avisos** es `-Xlint:all -Werror` en `compileReleaseJavaWithJavac`;
+  cualquier aviso falla.
+- `test.sh` — **Gradle** (`:app:gateTest`): compila `tests/` contra las clases de la variante
+  release y ejecuta `TestMain` en la JVM. Sin JUnit ni emulador.
 - `build.sh` — `compile.sh` → `test.sh` → `gradle.sh`. Si las pruebas fallan, no se firma nada.
   El APK lo produce `gradle.sh`; la cadena manual ya no puede generar un APK funcional desde que
   la app usa AndroidX (le falta `androidx/recyclerview/R$attr`, que solo fusiona Gradle).
@@ -23,8 +25,8 @@ bash compile.sh        # aapt + javac, con 0 avisos obligatorios
   tiene una sola fuente: `VERSION_NAME`/`VERSION_CODE` del entorno, si no el tag `vX.Y.Z`
   más reciente y, si no hay tag, los valores de `app/build.gradle`. Esos valores se copian a
   `app/build.gradle` antes de compilar.
-- `test.sh --reuse` solo reutiliza `out/` si `out/.compiled` (lo escribe `compile.sh`) es más
-  nuevo que todo `src/`, `res/` y el manifiesto; si no, recompila.
+- `test.sh --reuse` se acepta por compatibilidad; Gradle ya recompila solo lo que cambia.
+  Ya no hay `out/` ni `gen/`: las clases viven en `app/build/intermediates/`.
 
 Requiere la plataforma **Android 36** (`$HOME/android-sdk/platforms/android-36/android.jar`),
 OpenJDK 21 y `aapt` en el SDK. Si falta la plataforma 36, los scripts usan la más nueva que haya y,
@@ -35,6 +37,10 @@ artefacto (core 1.18.0, activity 1.13.0, fragment 1.9.1, recyclerview 1.4.0 y su
 
 `compileSdk` y `targetSdk` son **36** (Android 16) y `minSdk` 26. El dibujo borde a borde y el
 predictive back se aplican desde `BaseActivity`, así que el mismo código cubre Android 14 y 15/16.
+
+La compilación de la app y de las pruebas es **Gradle**. El motivo es Material 3: los recursos del
+tema y de los componentes vienen de AAR y no se pueden fusionar con el `aapt` v1 manual. Por eso
+`compile.sh` y `test.sh` son envoltorios de `:app:gateCompile` y `:app:gateTest`.
 
 ## Restricciones del compilador
 

@@ -112,3 +112,72 @@ dependencies {
     implementation 'androidx.fragment:fragment:1.9.1'
     implementation 'androidx.activity:activity:1.13.0'
 }
+
+// ---------------------------------------------------------------------------
+// Puerta de compilación y pruebas sobre Gradle.
+//
+// A partir de la modernización a Material 3 los recursos del tema y de los
+// componentes vienen de AAR y ya no se pueden fusionar con el aapt v1 manual.
+// Por eso compile.sh y test.sh delegan aquí: Gradle compila Java + Kotlin con
+// los recursos fusionados y ejecuta la misma batería de tests/ (sin JUnit)
+// sobre las clases resultantes. Se mantiene el contrato de 0 avisos de javac.
+// ---------------------------------------------------------------------------
+def gateJavaClasses = layout.buildDirectory.dir(
+        'intermediates/javac/release/compileReleaseJavaWithJavac/classes')
+def gateKotlinClasses = layout.buildDirectory.dir(
+        'intermediates/built_in_kotlinc/release/compileReleaseKotlin/classes')
+def gateTestsClasses = layout.buildDirectory.dir('gate-tests')
+
+// El classpath de javac de la variante release lo resuelve AGP (incluye
+// android.jar, R.jar y los AAR transformados). Se lee al ejecutar la tarea,
+// no al configurar el proyecto, para no forzar la resolución bloqueada.
+def appCompileClasspath = providers.provider {
+    tasks.named('compileReleaseJavaWithJavac').get().classpath
+}
+
+// android.jar de la plataforma: AGP lo pone como bootstrap del javac de la app
+// y hay que pasarlo también a la compilación de tests y a su ejecución.
+def appBootClasspath = providers.provider {
+    tasks.named('compileReleaseJavaWithJavac').get().options.bootstrapClasspath
+}
+
+tasks.withType(JavaCompile).configureEach {
+    if (name == 'compileReleaseJavaWithJavac') {
+        options.encoding = 'UTF-8'
+        // Misma puerta que el javac manual: todos los avisos, salvo los de
+        // opciones obsoletas (source/target 8); cualquier aviso falla.
+        options.compilerArgs += ['-Xlint:all,-options', '-Werror']
+    }
+}
+
+tasks.register('gateCompile') {
+    group = 'verification'
+    description = 'Compila la app (Java + Kotlin) y exige 0 avisos de javac.'
+    dependsOn 'compileReleaseJavaWithJavac', 'compileReleaseKotlin'
+    doLast {
+        println '[gate] compilación Gradle OK (0 avisos de javac)'
+    }
+}
+
+tasks.register('gateCompileTests', JavaCompile) {
+    group = 'verification'
+    description = 'Compila tests/ contra las clases de la variante release.'
+    dependsOn 'gateCompile'
+    source = fileTree(rootProject.projectDir) {
+        include 'tests/**/*.java'
+    }
+    classpath = files(appBootClasspath, appCompileClasspath, gateJavaClasses, gateKotlinClasses)
+    destinationDirectory = gateTestsClasses
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-Xlint:all,-options']
+}
+
+tasks.register('gateTest', JavaExec) {
+    group = 'verification'
+    description = 'Ejecuta la batería de pruebas (tests/) sin JUnit ni emulador.'
+    dependsOn 'gateCompileTests'
+    classpath = files(appBootClasspath, gateTestsClasses, gateJavaClasses,
+            gateKotlinClasses, appCompileClasspath)
+    mainClass = 'com.dsh.albiontracker.tests.TestMain'
+    workingDir = rootProject.projectDir
+}
