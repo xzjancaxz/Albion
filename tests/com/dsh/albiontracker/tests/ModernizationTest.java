@@ -52,11 +52,24 @@ final class ModernizationTest {
                     "fragment 1.9.1");
             Check.ok(gradle.contains("androidx.recyclerview:recyclerview:1.4.0"),
                     "recyclerview 1.4.0");
+            Check.ok(gradle.contains("com.google.android.material:material:1.14.0"),
+                    "Material Components 3 (material 1.14.0)");
+            Check.ok(gradle.contains("androidx.appcompat:appcompat:1.8.0"),
+                    "AppCompat 1.8.0 (base de Material 3)");
 
             String workflow = Fs.read(".github/workflows/release.yml");
             Check.ok(workflow.contains("platforms;android-36")
                             && workflow.contains("build-tools;36.0.0"),
                     "el CI instala la plataforma y las build-tools 36");
+
+            String styles = Fs.read("res/values/styles.xml");
+            Check.ok(styles.contains("Theme.Material3.Dark.NoActionBar"),
+                    "el tema de la app es Material 3 oscuro");
+            Check.ok(Fs.read(SRC + "/ui/BaseActivity.java").contains("extends AppCompatActivity"),
+                    "las pantallas usan AppCompatActivity");
+            Check.ok(Fs.read("res/layout/activity_settings.xml")
+                            .contains("androidx.appcompat.widget.SwitchCompat"),
+                    "los switches de Ajustes son SwitchCompat");
 
             String manifest = Fs.read(MANIFEST);
             Check.ok(manifest.contains("android:enableOnBackInvokedCallback=\"true\""),
