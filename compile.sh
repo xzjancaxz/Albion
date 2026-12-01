@@ -114,4 +114,7 @@ if [ "$real_warnings" -gt "$WARNINGS_MAX" ]; then
   exit 1
 fi
 
+# Marca de compilación: test.sh --reuse la compara con src/ y res/ (SA4-07).
+# Sin ella, --reuse ejecutaba la batería contra clases de una revisión anterior.
+touch out/.compiled
 echo "[compile] OK: $(find out -name '*.class' | wc -l) clases"

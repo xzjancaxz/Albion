@@ -21,7 +21,18 @@ if [ ! -f "$JAR" ] && [ -n "${ANDROID_HOME:-}" ]; then
 fi
 MAIN=com.dsh.albiontracker.tests.TestMain
 
-if [ "${1:-}" != "--reuse" ] || [ ! -d out ] || [ ! -d gen ]; then
+# SA4-07: --reuse ya no da la caché por buena solo por existir. out/.compiled
+# lo escribe compile.sh al terminar; si algo de src/ o res/ (o el manifiesto)
+# es más nuevo, la caché es de una revisión anterior y se recompila.
+STAMP="out/.compiled"
+REUSE_OK=false
+if [ "${1:-}" = "--reuse" ] && [ -d out ] && [ -d gen ] && [ -f "$STAMP" ]; then
+  NEWER=$(find src res AndroidManifest.xml -newer "$STAMP" 2>/dev/null | head -1 || true)
+  if [ -z "$NEWER" ]; then
+    REUSE_OK=true
+  fi
+fi
+if [ "$REUSE_OK" != "true" ]; then
   echo "[tests] out/ no está al día: compilando la app primero…"
   bash compile.sh
 fi
