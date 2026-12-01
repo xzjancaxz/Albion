@@ -65,4 +65,5 @@
     <color name="m3_surface_container_high">#2B2930</color>
     <color name="m3_surface_container_highest">#36343B</color>
     <color name="m3_surface_bright">#3B383E</color>
+    <color name="m3_card_outline">#2A2732</color>
 </resources>

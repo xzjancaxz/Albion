@@ -363,7 +363,7 @@ public final class ClientUi {
         button.setTextSize(14f);
         button.setTypeface(Typeface.DEFAULT_BOLD);
         button.setGravity(android.view.Gravity.CENTER);
-        button.setTextColor(activity.getResources().getColor(R.color.black, null));
+        button.setTextColor(activity.getResources().getColor(R.color.m3_on_primary, null));
         button.setBackgroundResource(R.drawable.bg_btn_primary);
         int pad = dp(activity, 12);
         button.setPadding(pad, pad, pad, pad);

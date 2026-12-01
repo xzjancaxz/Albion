@@ -510,8 +510,8 @@ public final class PagerActivity extends BaseActivity {
             // Con una sola pantalla en el grupo (Ajustes) la fila sobra.
             scroll.setVisibility(CHIP_PAGES[group].length > 1 ? View.VISIBLE : View.GONE);
         }
-        int muted = getResources().getColor(R.color.text_muted, null);
-        int active = getResources().getColor(R.color.purple, null);
+        int muted = getResources().getColor(R.color.m3_on_surface_variant, null);
+        int active = getResources().getColor(R.color.m3_on_surface, null);
         for (java.util.Map.Entry<Integer, TextView> entry : chipViews.entrySet()) {
             int chipPage = entry.getKey().intValue();
             TextView chip = entry.getValue();
@@ -525,8 +525,8 @@ public final class PagerActivity extends BaseActivity {
     }
 
     private void updateBottomNav(int page) {
-        int muted = getResources().getColor(R.color.text_muted, null);
-        int active = getResources().getColor(R.color.purple, null);
+        int muted = getResources().getColor(R.color.m3_on_surface_variant, null);
+        int active = getResources().getColor(R.color.m3_primary, null);
         int group = groupOf(page);
         for (int i = 0; i < NAV_PAGES.length; i++) {
             boolean selected = i == group;
