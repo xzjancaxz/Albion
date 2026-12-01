@@ -1,4 +1,4 @@
-# Albion Trading 8.47.0
+# Albion Trading 9.0.0
 
 App Android nativa y local para seguir el negocio de compra/venta en Albion Online: órdenes de compra, almacén, ventas, precios de Caerleon y cuatro cifras de negocio. Incluye el catálogo completo del juego (11.400 líneas, 11.236 objetos visibles) organizado en las **16 categorías reales** y **78 subcategorías** que usa el propio juego (Armas → Espada, Arco…; Peto → Túnica de tela, Armadura de placas…). Sin cuenta, sin nube y sin PC. Comprueba sola si hay una versión nueva en GitHub Releases y avisa con un recuadro.
 
@@ -63,11 +63,11 @@ Si tienes Shizuku o root activo, el agente puede instalarla (`pm install -r`); s
 2. Android pedirá permitir «instalar apps de origen desconocido» para esa app; concédelo y vuelve a abrir el APK.
 3. Confirma la instalación.
 
-Antes de instalar, verifica el sha256; debe coincidir exactamente:
+Antes de instalar, verifica el sha256 del APK descargado; debe coincidir exactamente:
 
 ```
-sha256sum dist/albion-trading-8.32.0-gradle.apk
-# b387b7930ecf2d264f4bc8c286709cc4e0d1681492c472daaad2cc54cf353be9
+sha256sum albion-trading-9.0.0.apk
+# 8caa0b5d02c3e68c66867a9573427cfab50023398c385b3a4e1c48308cd424f5
 ```
 
 Si no coincide, no lo instales.
