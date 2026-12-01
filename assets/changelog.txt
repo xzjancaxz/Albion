@@ -1,2 +1,3 @@
+9.1.1|Selector de categorías arreglado|C:El árbol de categorías ya no se abre vacío: se recalcula el alto del panel al llegar las opciones
 9.1.0|Reparación de la auditoría ronda 4|N:Ajustes → Copia de seguridad: exportar los datos de la versión 1 a JSON|C:La captura ya no pierde ofertas ni cartas si falla una escritura|C:El instalador de la actualización vuelve a abrirse en Android 14|M:Una sola fuente de versión (tag → build.gradle)|M:738 comprobaciones automáticas (antes 665)
 9.0.0|Base estable de la serie 9|M:Primera versión de la serie 9: base nueva del proyecto, sin historial anterior
