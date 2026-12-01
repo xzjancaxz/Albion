@@ -38,6 +38,10 @@ artefacto (core 1.18.0, activity 1.13.0, fragment 1.9.1, recyclerview 1.4.0 y su
 `compileSdk` y `targetSdk` son **36** (Android 16) y `minSdk` 26. El dibujo borde a borde y el
 predictive back se aplican desde `BaseActivity`, así que el mismo código cubre Android 14 y 15/16.
 
+### Onboarding
+
+- `OnboardingActivity` se muestra solo en instalación nueva (si existe `last_seen_version`, se salta en actualizaciones). Idioma primero, permisos y consejos de swipe en una sola pantalla.
+
 ### Material 3 y diseño adaptativo
 
 - `BaseActivity` es `AppCompatActivity` y el tema es `Theme.Material3.Dark.NoActionBar`.

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Corona de premium de Albion, recreada como vector para usarla a 16 dp
+     sin fondo ni círculo. El gris se consigue desaturando el drawable. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Cuerpo dorado con las cinco puntas. -->
+    <path
+        android:fillColor="#F5C451"
+        android:pathData="M3,7.4 L7.4,10.3 L12,4.8 L16.6,10.3 L21,7.4 L19.4,18.1 L4.6,18.1 Z" />
+    <!-- Volumen interior. -->
+    <path
+        android:fillColor="#D9A62E"
+        android:pathData="M5.4,16.4 L4.8,10.1 L8,12.1 L12,7.2 L16,12.1 L19.2,10.1 L18.6,16.4 Z" />
+    <!-- Banda de la base. -->
+    <path
+        android:fillColor="#FFE08A"
+        android:pathData="M4.6,18.1 L19.4,18.1 L20.1,20.6 L3.9,20.6 Z" />
+    <!-- Joyas. -->
+    <path
+        android:fillColor="#2E6B9E"
+        android:pathData="M8.4,19 a1,1 0 1,0 2,0 a1,1 0 1,0 -2,0" />
+    <path
+        android:fillColor="#3F7D3A"
+        android:pathData="M13.6,19 a1,1 0 1,0 2,0 a1,1 0 1,0 -2,0" />
+    <path
+        android:fillColor="#8C1D18"
+        android:pathData="M10.9,7.6 a0.9,0.9 0 1,0 1.8,0 a0.9,0.9 0 1,0 -1.8,0" />
+</vector>

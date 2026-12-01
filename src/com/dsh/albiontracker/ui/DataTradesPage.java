@@ -1,6 +1,7 @@
 package com.dsh.albiontracker.ui;
 
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import android.content.DialogInterface;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -8,6 +9,9 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -442,27 +446,57 @@ public final class DataTradesPage extends Fragment
         }
     }
 
+    /** Campo de texto M3 con etiqueta, dentro del formulario del diálogo. */
+    private TextInputEditText field(LinearLayout parent, String hint, int inputType) {
+        TextInputLayout box = new TextInputLayout(getActivity());
+        box.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
+        box.setBoxBackgroundColor(android.graphics.Color.TRANSPARENT);
+        box.setBoxStrokeColor(getResources().getColor(R.color.m3_outline_variant, null));
+        box.setBoxStrokeWidth(ClientUi.dp(getActivity(), 1));
+        box.setBoxStrokeWidthFocused(ClientUi.dp(getActivity(), 2));
+        box.setHintTextColor(android.content.res.ColorStateList.valueOf(
+                getResources().getColor(R.color.m3_on_surface_variant, null)));
+        box.setHint(hint);
+        TextInputEditText input = new TextInputEditText(getActivity());
+        input.setInputType(inputType);
+        box.addView(input);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = ClientUi.dp(getActivity(), 10);
+        parent.addView(box, lp);
+        return input;
+    }
+
     private void addDialog() {
         LinearLayout box = new LinearLayout(getActivity());
         box.setOrientation(LinearLayout.VERTICAL);
         int pad = ClientUi.dp(getActivity(), 16);
         box.setPadding(pad, pad, pad, pad);
-        final EditText name = new EditText(getActivity());
-        name.setHint(getString(R.string.dt_trades_item_hint));
-        box.addView(name);
-        final EditText price = new EditText(getActivity());
-        price.setHint(getString(R.string.dt_trades_price_hint));
-        price.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        box.addView(price);
-        final EditText qty = new EditText(getActivity());
-        qty.setHint(getString(R.string.dt_trades_qty_hint));
-        qty.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        box.addView(qty);
+        final TextInputEditText name = field(box,
+                getString(R.string.dt_trades_item_hint),
+                android.text.InputType.TYPE_CLASS_TEXT);
+        final TextInputEditText price = field(box,
+                getString(R.string.dt_trades_price_hint),
+                android.text.InputType.TYPE_CLASS_NUMBER);
+        final TextInputEditText qty = field(box,
+                getString(R.string.dt_trades_qty_hint),
+                android.text.InputType.TYPE_CLASS_NUMBER);
         final String[] market = {MARKETS[0]};
         final TextView marketField = new TextView(getActivity());
-        marketField.setText(getString(R.string.dt_trades_market_fmt, market[0]));
-        marketField.setTextColor(getResources().getColor(R.color.text_primary, null));
-        marketField.setPadding(0, ClientUi.dp(getActivity(), 10), 0, ClientUi.dp(getActivity(), 10));
+        marketField.setText(getString(R.string.dt_trades_market_fmt, market[0]) + "  ▾");
+        marketField.setTextColor(getResources().getColor(R.color.m3_on_surface, null));
+        marketField.setTextSize(14f);
+        marketField.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        marketField.setMinHeight(ClientUi.dp(getActivity(), 52));
+        marketField.setBackgroundResource(R.drawable.bg_input);
+        marketField.setPadding(ClientUi.dp(getActivity(), 14), 0,
+                ClientUi.dp(getActivity(), 14), 0);
+        LinearLayout.LayoutParams marketParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        marketParams.topMargin = ClientUi.dp(getActivity(), 10);
+        box.addView(marketField, marketParams);
         final TextView marketView = marketField;
         Dropdown.attach(marketField, MARKETS, 0, new Dropdown.OnPick() {
             @Override
@@ -471,12 +505,17 @@ public final class DataTradesPage extends Fragment
                 marketView.setText(getString(R.string.dt_trades_market_fmt, market[0]));
             }
         });
-        box.addView(marketField);
         final boolean[] buy = {true};
-        final TextView kind = new TextView(getActivity());
+        final MaterialButton kind = new MaterialButton(getActivity(), null,
+                com.google.android.material.R.attr.materialButtonTonalStyle);
+        kind.setAllCaps(false);
+        kind.setTextSize(13f);
+        LinearLayout.LayoutParams kindParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        kindParams.topMargin = ClientUi.dp(getActivity(), 10);
         kind.setText(getString(R.string.dt_trades_type_fmt,
                 getString(R.string.dt_trades_kind_buy)));
-        kind.setTextColor(getResources().getColor(R.color.purple, null));
         kind.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -488,8 +527,8 @@ public final class DataTradesPage extends Fragment
                                 getString(R.string.dt_trades_kind_sell)));
             }
         });
-        box.addView(kind);
-        final AlertDialog dialog = new AlertDialog.Builder(getActivity(), R.style.AppDialog)
+        box.addView(kind, kindParams);
+        final AlertDialog dialog = new MaterialAlertDialogBuilder(getActivity())
                 .setTitle(getString(R.string.dt_trades_new))
                 .setView(box)
                 .setPositiveButton(android.R.string.ok, null)

@@ -1,6 +1,7 @@
 package com.dsh.albiontracker.ui;
 
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Bundle;
@@ -209,7 +210,7 @@ public final class DataSettingsPage extends Fragment {
                 input.setInputType(android.text.InputType.TYPE_CLASS_TEXT
                         | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
                 input.setText(settings.pcapdroidApiKey());
-                visibleDialog = new AlertDialog.Builder(getActivity(), R.style.AppDialog)
+                visibleDialog = new MaterialAlertDialogBuilder(getActivity())
                         .setTitle(getString(R.string.dt_settings_api_key))
                         .setView(input)
                         .setPositiveButton(android.R.string.ok,
@@ -309,7 +310,7 @@ public final class DataSettingsPage extends Fragment {
     }
 
     private void confirm(String title, String message, final Runnable action) {
-        visibleDialog = new AlertDialog.Builder(getActivity(), R.style.AppDialog)
+        visibleDialog = new MaterialAlertDialogBuilder(getActivity())
                 .setTitle(title)
                 .setMessage(message)
                 .setPositiveButton(getString(R.string.dt_clear),

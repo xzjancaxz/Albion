@@ -56,6 +56,9 @@ public class BaseActivity extends AppCompatActivity {
     /** La ventana ya se pasó a borde a borde. */
     private boolean edgeToEdge;
 
+    /** Estado del teclado en pantalla (para ocultar la barra inferior). */
+    private boolean imeVisible;
+
     /** Relleno original de la vista raíz, antes de sumarle los insets. */
     private int edgeLeft;
     private int edgeTop;
@@ -128,10 +131,20 @@ public class BaseActivity extends AppCompatActivity {
                 int bottom = Math.max(bars.bottom, ime.bottom);
                 view.setPadding(edgeLeft + bars.left, edgeTop + bars.top,
                         edgeRight + bars.right, edgeBottom + bottom);
+                boolean visible = insets.isVisible(WindowInsetsCompat.Type.ime());
+                if (visible != imeVisible) {
+                    imeVisible = visible;
+                    onImeVisibilityChanged(visible);
+                }
                 return insets;
             }
         });
         ViewCompat.requestApplyInsets(root);
+    }
+
+    /** Aviso para que las pantallas ajusten su barra inferior con el teclado. */
+    protected void onImeVisibilityChanged(boolean visible) {
+        // Por defecto no hace nada.
     }
 
     @Override

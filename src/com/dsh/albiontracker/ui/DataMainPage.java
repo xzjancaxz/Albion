@@ -71,7 +71,7 @@ public final class DataMainPage extends Fragment {
         content.removeAllViews();
         boolean capturing = CaptureControl.vpnActive(getActivity())
                 || CaptureReceiver.hasClient();
-        boolean traffic = CaptureReceiver.receivedBytes() > 0L;
+        boolean traffic = capturing && CaptureReceiver.receivedBytes() > 0L;
         boolean installed = CaptureControl.installed(getActivity());
 
         LinearLayout head = ClientUi.card(getActivity(), content);
@@ -172,8 +172,8 @@ public final class DataMainPage extends Fragment {
                 : "europe".equals(new Settings(getActivity()).server())
                 ? getString(R.string.dt_main_server_europe)
                 : getString(R.string.dt_main_server_west);
-        String character = CaptureReceiver.stream().character();
-        String locationId = CaptureReceiver.stream().location();
+        String character = capturing ? CaptureReceiver.stream().character() : "";
+        String locationId = capturing ? CaptureReceiver.stream().location() : "";
         String locationName = com.dsh.albiontracker.data.MapIndex.name(getActivity(), locationId);
         // El juego manda el id del mapa; se enseña su nombre («Whitebank Stream»).
         String location = locationName != null && locationName.length() > 0
@@ -186,13 +186,17 @@ public final class DataMainPage extends Fragment {
                 traffic ? (CaptureReceiver.receivedBytes() / 1024L) + " KB"
                         : getString(R.string.dt_main_waiting),
                 traffic);
-        boolean detected = traffic || character.length() > 0 || location.length() > 0;
+        boolean detected = capturing
+                && (traffic || character.length() > 0 || location.length() > 0);
         done += row(setup, getString(R.string.dt_main_row_server),
                 detected ? server : getString(R.string.dt_main_waiting), detected);
-        done += row(setup, getString(R.string.dt_main_row_character),
-                character.length() > 0 ? character
-                        : getString(R.string.dt_main_waiting),
-                character.length() > 0);
+        Boolean premiumKnown = premiumKnown();
+        boolean premium = premiumKnown != null
+                ? premiumKnown.booleanValue()
+                : new Settings(getActivity()).isPremium();
+        done += characterRow(setup,
+                character.length() > 0 ? character : getString(R.string.dt_main_waiting),
+                character.length() > 0, premium);
         done += row(setup, getString(R.string.dt_main_row_location),
                 location.length() > 0 ? location
                         : getString(R.string.dt_main_waiting),
@@ -217,6 +221,51 @@ public final class DataMainPage extends Fragment {
         row.addView(right);
         card.addView(row);
         return ok ? 1 : 0;
+    }
+
+    /** Fila de personaje con la corona de premium al lado del nombre. */
+    private int characterRow(LinearLayout card, String state, boolean ok, boolean premium) {
+        LinearLayout row = new LinearLayout(getActivity());
+        row.setPadding(0, ClientUi.dp(getActivity(), 7), 0, ClientUi.dp(getActivity(), 7));
+        TextView left = new TextView(getActivity());
+        left.setText(getString(R.string.dt_main_row_character));
+        left.setTextSize(14f);
+        left.setTextColor(getResources().getColor(R.color.text_primary, null));
+        row.addView(left, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView right = new TextView(getActivity());
+        right.setText(state);
+        right.setTextSize(13f);
+        right.setTextColor(getResources().getColor(
+                ok ? R.color.green : R.color.text_muted, null));
+        if (ok) {
+            android.graphics.drawable.Drawable crown = getResources()
+                    .getDrawable(R.drawable.ic_albion_premium, null).mutate();
+            int size = ClientUi.dp(getActivity(), 16);
+            crown.setBounds(0, 0, size, size);
+            if (!premium) {
+                android.graphics.ColorMatrix matrix = new android.graphics.ColorMatrix();
+                matrix.setSaturation(0f);
+                crown.setColorFilter(new android.graphics.ColorMatrixColorFilter(matrix));
+                crown.setAlpha(170);
+            }
+            right.setCompoundDrawables(null, null, crown, null);
+            right.setCompoundDrawablePadding(ClientUi.dp(getActivity(), 5));
+        }
+        row.addView(right);
+        card.addView(row);
+        return ok ? 1 : 0;
+    }
+
+    /** Premium detectado por la captura, o {@code null} si aún no se sabe. */
+    private Boolean premiumKnown() {
+        try {
+            com.dsh.albiontracker.data.activity.ActivitySession live =
+                    CaptureReceiver.stream().activity();
+            return live == null ? null : live.premiumKnown();
+        } catch (RuntimeException error) {
+            return null;
+        }
     }
 
     @Override
@@ -246,18 +295,21 @@ public final class DataMainPage extends Fragment {
             // los cambios llegan con el personaje, la zona y el tráfico.
             boolean capturing = CaptureControl.vpnActive(getActivity())
                 || CaptureReceiver.hasClient();
-            boolean traffic = CaptureReceiver.receivedBytes() > 0L;
-            String character = CaptureReceiver.stream().character();
-            String location = CaptureReceiver.stream().location();
-            long kilobytes = CaptureReceiver.receivedBytes() / 1024L;
+            boolean traffic = capturing && CaptureReceiver.receivedBytes() > 0L;
+            String character = capturing ? CaptureReceiver.stream().character() : "";
+            String location = capturing ? CaptureReceiver.stream().location() : "";
+            Boolean premium = premiumKnown();
+            long kilobytes = capturing ? CaptureReceiver.receivedBytes() / 1024L : 0L;
             if (capturing != lastCapturing || traffic != lastTraffic
                     || !character.equals(lastCharacter)
                     || !location.equals(lastLocation)
+                    || (premium == null ? lastPremium != null : !premium.equals(lastPremium))
                     || Math.abs(kilobytes - lastKilobytes) >= 256L) {
                 lastCapturing = capturing;
                 lastTraffic = traffic;
                 lastCharacter = character;
                 lastLocation = location;
+                lastPremium = premium;
                 lastKilobytes = kilobytes;
                 render();
             }
@@ -265,6 +317,7 @@ public final class DataMainPage extends Fragment {
         }
     };
 
+    private Boolean lastPremium;
     private boolean lastCapturing;
     private boolean lastTraffic;
     private String lastCharacter = "";

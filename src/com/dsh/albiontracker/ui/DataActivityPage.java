@@ -2,7 +2,8 @@ package com.dsh.albiontracker.ui;
 
 import com.dsh.albiontracker.AppLog;
 
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.os.Bundle;
@@ -132,24 +133,39 @@ public final class DataActivityPage extends Fragment {
 
         boolean showingPast = viewed != null;
         LinearLayout head = ClientUi.card(getActivity(), content, CARD_PAD_DP, CARD_GAP_DP);
-        LinearLayout top = new LinearLayout(getActivity());
-        top.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout titleRow = new LinearLayout(getActivity());
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView badge = new TextView(getActivity());
         badge.setText(showingPast ? getString(R.string.dt_activity_past_badge)
                 : running ? getString(R.string.dt_activity_recording)
                 : getString(R.string.dt_activity_idle));
         badge.setTextSize(12f);
         badge.setTextColor(getResources().getColor(
-                showingPast ? R.color.purple
-                        : running ? R.color.green : R.color.text_muted, null));
+                showingPast ? R.color.m3_on_secondary_container
+                        : running ? R.color.green : R.color.m3_on_surface_variant, null));
         badge.setBackgroundResource(R.drawable.bg_chip);
         badge.setPadding(ClientUi.dp(getActivity(), 8), ClientUi.dp(getActivity(), 3),
                 ClientUi.dp(getActivity(), 8), ClientUi.dp(getActivity(), 3));
-        top.addView(badge, new LinearLayout.LayoutParams(
+        titleRow.addView(badge, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
-        View spacer = new View(getActivity());
-        top.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
+        String currentMap = running ? mapName(session()) : "";
+        TextView title = new TextView(getActivity());
+        title.setText(showingPast
+                ? getString(R.string.dt_activity_past_title,
+                new SimpleDateFormat("dd/MM HH:mm", Locale.US)
+                        .format(new Date(viewed.startMillis)))
+                : running ? (currentMap.length() > 0 ? currentMap
+                : getString(R.string.dt_activity_city))
+                : getString(R.string.dt_activity_no_session));
+        title.setTextSize(18f);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        title.setTextColor(getResources().getColor(R.color.m3_on_surface, null));
+        title.setSingleLine(true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        title.setPadding(ClientUi.dp(getActivity(), 10), ClientUi.dp(getActivity(), 8), 0, 0);
+        titleRow.addView(title, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         timerView = new TextView(getActivity());
         timerView.setTextSize(18f);
         timerView.setTextColor(getResources().getColor(R.color.purple, null));
@@ -158,18 +174,8 @@ public final class DataActivityPage extends Fragment {
         } else if (running) {
             timerView.setText(elapsed(start));
         }
-        top.addView(timerView);
-        head.addView(top);
-
-        String currentMap = running ? mapName(session()) : "";
-        ClientUi.title(getActivity(), head,
-                showingPast
-                        ? getString(R.string.dt_activity_past_title,
-                        new SimpleDateFormat("dd/MM HH:mm", Locale.US)
-                                .format(new Date(viewed.startMillis)))
-                        : running ? (currentMap.length() > 0 ? currentMap
-                        : getString(R.string.dt_activity_city))
-                        : getString(R.string.dt_activity_no_session), 18f);
+        titleRow.addView(timerView);
+        head.addView(titleRow);
         TextView detail = new TextView(getActivity());
         detail.setTextSize(12f);
         detail.setTextColor(getResources().getColor(R.color.text_secondary, null));
@@ -323,7 +329,7 @@ public final class DataActivityPage extends Fragment {
         clearAll.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                visibleDialog = new AlertDialog.Builder(getActivity(), R.style.AppDialog)
+                visibleDialog = new MaterialAlertDialogBuilder(getActivity())
                         .setTitle(getString(R.string.dt_activity_clear_all_confirm))
                         .setMessage(getString(R.string.dt_activity_clear_all_confirm_desc))
                         .setPositiveButton(getString(R.string.dt_clear),
@@ -439,7 +445,7 @@ public final class DataActivityPage extends Fragment {
             Ui.toast(getActivity(), getString(R.string.dt_activity_no_session));
             return;
         }
-        visibleDialog = new AlertDialog.Builder(getActivity(), R.style.AppDialog)
+        visibleDialog = new MaterialAlertDialogBuilder(getActivity())
                 .setTitle(getString(R.string.dt_activity_end_confirm))
                 .setMessage(getString(R.string.dt_activity_end_confirm_desc))
                 .setPositiveButton(getString(R.string.dt_activity_end),
@@ -568,6 +574,7 @@ public final class DataActivityPage extends Fragment {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = ClientUi.dp(getActivity(), 7);
         lp.bottomMargin = ClientUi.dp(getActivity(), 10);
         parent.addView(card, lp);
         TextView heading = ClientUi.section(getActivity(), card, title, 0, 3);
@@ -1036,7 +1043,7 @@ public final class DataActivityPage extends Fragment {
         body.addView(accept, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
-        final AlertDialog dialog = new AlertDialog.Builder(activity, R.style.AppDialog)
+        final AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
                 .setCustomTitle(title)
                 .setView(body)
                 .create();

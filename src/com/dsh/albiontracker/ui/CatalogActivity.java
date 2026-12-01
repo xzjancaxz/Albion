@@ -68,7 +68,8 @@ public final class CatalogActivity extends BaseActivity
         bar.setPadding(pad, pad, pad, pad);
 
         TextView back = new TextView(this);
-        back.setText(getString(R.string.back));
+        back.setText(getString(R.string.flip_back));
+        back.setContentDescription(getString(R.string.back));
         back.setTextSize(18f);
         back.setTextColor(getResources().getColor(R.color.text_primary, getTheme()));
         // Zona pulsable de 48dp y nombre para el lector de pantalla; el texto

@@ -218,9 +218,13 @@ public final class AppShell {
             @Override
             public void onClick(View clicked) {
                 closePanel();
+                if (activity instanceof PagerActivity) {
+                    ((PagerActivity) activity).showDataPage(page);
+                    return;
+                }
                 android.content.Intent intent = new android.content.Intent(activity,
-                        DataPagerActivity.class);
-                intent.putExtra(DataPagerActivity.EXTRA_PAGE, page);
+                        PagerActivity.class);
+                intent.putExtra("tab", 7 + page);
                 activity.startActivity(intent);
             }
         });
@@ -543,10 +547,13 @@ public final class AppShell {
         if (panel == null) {
             return;
         }
-        final int baseLeft = panel.getPaddingLeft();
-        final int baseTop = panel.getPaddingTop();
-        final int baseRight = panel.getPaddingRight();
-        final int baseBottom = panel.getPaddingBottom();
+        ViewGroup.LayoutParams raw = panel.getLayoutParams();
+        if (!(raw instanceof ViewGroup.MarginLayoutParams)) {
+            return;
+        }
+        final ViewGroup.MarginLayoutParams base = (ViewGroup.MarginLayoutParams) raw;
+        final int baseTop = base.topMargin;
+        final int baseBottom = base.bottomMargin;
         ViewCompat.setOnApplyWindowInsetsListener(overlay,
                 new OnApplyWindowInsetsListener() {
                     @Override
@@ -554,8 +561,9 @@ public final class AppShell {
                                                                  WindowInsetsCompat insets) {
                         androidx.core.graphics.Insets bars = insets.getInsets(
                                 WindowInsetsCompat.Type.systemBars());
-                        panel.setPadding(baseLeft, baseTop + bars.top,
-                                baseRight, baseBottom + bars.bottom);
+                        base.topMargin = baseTop + bars.top;
+                        base.bottomMargin = baseBottom + bars.bottom;
+                        panel.setLayoutParams(base);
                         return insets;
                     }
                 });

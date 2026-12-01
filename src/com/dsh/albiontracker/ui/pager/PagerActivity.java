@@ -160,6 +160,13 @@ public final class PagerActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState == null
+                && com.dsh.albiontracker.ui.OnboardingActivity.shouldShow(this)) {
+            startActivity(new android.content.Intent(this,
+                    com.dsh.albiontracker.ui.OnboardingActivity.class));
+            finish();
+            return;
+        }
         setContentView(R.layout.activity_pager);
         // Atrás, registrado una sola vez por instancia (el dueño es la propia
         // actividad, así que el callback se libera al morir): primero el cajón
@@ -286,6 +293,14 @@ public final class PagerActivity extends BaseActivity {
         int inset = com.dsh.albiontracker.ui.WindowSize.centeredInset(this);
         page.setPadding(inset, 0, inset, 0);
         page.setClipToPadding(false);
+    }
+
+    @Override
+    protected void onImeVisibilityChanged(boolean visible) {
+        View nav = findViewById(R.id.bottom_nav);
+        if (nav != null) {
+            nav.setVisibility(visible ? View.GONE : View.VISIBLE);
+        }
     }
 
     @Override
@@ -545,6 +560,12 @@ public final class PagerActivity extends BaseActivity {
     }
 
     /** Salta a la página de una sección ({@code AppShell.TAB_*}). */
+    /** Salta a una de las páginas de Datos (0 = Resumen … 4 = Ajustes del cliente). */
+    public void showDataPage(int dataPage) {
+        int page = PAGE_DATA_MAIN + Math.max(0, Math.min(4, dataPage));
+        showSection(page);
+    }
+
     public void showSection(int tab) {
         int page = Math.max(0, Math.min(PAGE_COUNT - 1, tab));
         // Traza de navegación: sirve para saber qué hizo el usuario antes de un

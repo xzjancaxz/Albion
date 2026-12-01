@@ -523,7 +523,28 @@ public final class DataCapturePage extends Fragment
         if (activity == null) {
             return;
         }
+        // El diálogo va oscuro y las filas en el gris M3: antes era al revés.
+        TextView dialogTitle = new TextView(activity);
+        dialogTitle.setText(title);
+        dialogTitle.setTextSize(22f);
+        dialogTitle.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        dialogTitle.setTextColor(getResources().getColor(R.color.m3_on_surface, null));
+        int titlePad = ClientUi.dp(activity, 14);
+        dialogTitle.setPadding(titlePad, titlePad, titlePad, ClientUi.dp(activity, 4));
+        box.addView(dialogTitle, 0);
+
+        int rowPad = ClientUi.dp(activity, 14);
+        box.setPadding(rowPad, 0, rowPad, rowPad);
+        box.setBackgroundColor(getResources().getColor(R.color.m3_surface, null));
+        for (int i = 1; i < box.getChildCount(); i++) {
+            View child = box.getChildAt(i);
+            if (child instanceof LinearLayout) {
+                child.setBackgroundResource(R.drawable.bg_input);
+            }
+        }
+
         ScrollView scroll = new ScrollView(activity);
+        scroll.setBackgroundColor(getResources().getColor(R.color.m3_surface, null));
         scroll.addView(box);
         android.util.DisplayMetrics metrics = getResources().getDisplayMetrics();
         int dialogWidth = Math.max(240,
@@ -538,10 +559,14 @@ public final class DataCapturePage extends Fragment
                 Math.min(Math.max(box.getMeasuredHeight(), 1), maxHeight)));
 
         detailDialog = new MaterialAlertDialogBuilder(activity)
-                .setTitle(title)
                 .setView(scroll)
                 .setPositiveButton(getString(R.string.dt_capture_close), null)
-                .show();
+                .create();
+        detailDialog.show();
+        if (detailDialog.getWindow() != null) {
+            detailDialog.getWindow().setBackgroundDrawableResource(
+                    R.drawable.bg_dialog_dark);
+        }
     }
 
     /** Línea fina entre dos filas del mismo bloque: separa sin volver a tarjeta. */

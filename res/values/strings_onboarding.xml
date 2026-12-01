@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_language">Idioma</string>
+    <string name="onboarding_permissions">Permisos</string>
+    <string name="onboarding_swipe_title">Cómo moverte</string>
+    <string name="onboarding_eyebrow">Primera configuración · Solo una vez</string>
+    <string name="onboarding_title">Prepara Albion Trading</string>
+    <string name="onboarding_lede">Dos permisos para que los avisos y la captura funcionen sin que Android los corte. Puedes cambiarlos luego en Ajustes.</string>
+    <string name="onboarding_step_permissions">1 de 2 · Permisos</string>
+    <string name="onboarding_notifications">Notificaciones</string>
+    <string name="onboarding_notifications_desc">Avisos de precio, fin de sincronización y estado de la captura en segundo plano.</string>
+    <string name="onboarding_battery">Batería sin restricciones</string>
+    <string name="onboarding_battery_desc">Evita que Android detenga la captura cuando la pantalla se apaga o la app queda en segundo plano.</string>
+    <string name="onboarding_pcap">PCAPdroid</string>
+    <string name="onboarding_pcap_desc">Opcional. Solo si quieres leer los precios del juego; puedes pedirlo más tarde desde Datos → Captura.</string>
+    <string name="onboarding_check">Comprobar</string>
+    <string name="onboarding_allow">Permitir</string>
+    <string name="onboarding_allowed">✓ Permitido</string>
+    <string name="onboarding_continue">Continuar</string>
+    <string name="onboarding_skip">Ahora no</string>
+    <string name="onboarding_only_once">Esta pantalla aparece solo en la primera instalación. Al actualizar la app no se vuelve a mostrar.</string>
+    <string name="onboarding_step2_eyebrow">Segundo paso · Moverse</string>
+    <string name="onboarding_step2_title">Desliza para cambiar de sección</string>
+    <string name="onboarding_step2_lede">Arrastra el dedo a izquierda o derecha sobre el contenido. Los chips de arriba cambian dentro del grupo; la hamburguesa abre todo.</string>
+    <string name="onboarding_swipe_arrows">←  →</string>
+    <string name="onboarding_swipe_example">Desliza sobre la lista o la tarjeta para pasar de Inicio a Órdenes, Almacén, Mercado o Catálogo.</string>
+    <string name="onboarding_swipe_1">Desliza a izquierda o derecha para cambiar de sección.</string>
+    <string name="onboarding_swipe_2">Los chips de la cabecera saltan dentro del grupo activo (por ejemplo, Datos → Actividad).</string>
+    <string name="onboarding_swipe_3">La hamburguesa abre todas las pantallas; la campana, los avisos.</string>
+    <string name="onboarding_start">Empezar</string>
+    <string name="onboarding_back">‹ Atrás</string>
+    <string name="onboarding_pcap_missing">Instala PCAPdroid para leer los precios del juego.</string>
+</resources>

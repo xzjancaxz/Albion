@@ -202,13 +202,14 @@
  android:textSize="13sp"
  android:textStyle="bold" /><com.google.android.material.button.MaterialButton
             android:id="@+id/settings_cache"
-            style="@style/Widget.Material3.Button.TonalButton"
+            style="@style/Widget.Material3.Button"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="44dp"
             android:layout_marginTop="8dp"
-            android:gravity="center_vertical"
-            android:textColor="@color/m3_on_secondary_container"
+            android:backgroundTint="@color/m3_error_container"
+            android:gravity="center"
+            android:textColor="@color/m3_on_error_container"
             android:textSize="13sp" />
 
 </LinearLayout><!-- Servidor --><LinearLayout
@@ -286,34 +287,24 @@
  android:textColor="@color/text_primary"
  android:textSize="13sp" />
 
-        <TextView
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/settings_changelog"
+            style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:background="@drawable/bg_input"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center_vertical"
             android:minHeight="44dp"
-            android:padding="12dp"
             android:text="@string/settings_changelog_button"
-            android:textColor="@color/purple_soft"
             android:textSize="13sp" />
 
-        <TextView
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/settings_update"
+            style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:background="@drawable/bg_input"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center_vertical"
             android:minHeight="44dp"
-            android:padding="12dp"
             android:text="@string/settings_update_button"
-            android:textColor="@color/purple_soft"
             android:textSize="13sp" /><TextView
  android:layout_width="match_parent"
  android:layout_height="wrap_content"

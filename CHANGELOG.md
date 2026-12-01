@@ -19,6 +19,19 @@ Migración a Material 3 oficial y diseño adaptativo.
   (Inicio, shell, Ajustes, Órdenes, Almacén, Mercado, Catálogo, Datos, Nueva orden,
   Calculadora y diálogo de fecha).
 - Los botones destructivos usan `errorContainer`/`onErrorContainer`.
+- Actividad: cabecera de estado y título en la misma fila, y separación uniforme de Loot/Mobs/Sesiones.
+- Diálogos de Actividad, Ajustes del cliente y Trades a Material 3, con contraste correcto.
+- Trades: formulario "Nuevo trade" con campos Material, selector de mercado y tipo tonal.
+- Teclado: la barra inferior se oculta mientras se escribe, sin colapsar la pantalla.
+- Cajón: las entradas de Datos navegan en el pager normal, no abren una actividad aparte.
+- Ajustes: Acerca de y caché como acciones M3; "Borrar caché de iconos" centrado y rojo.
+- Resumen: al detener la captura, tráfico y servidor dejan de mostrarse en verde.
+- Diálogos de Captura/Precios con superficie oscura y tarjetas grises (roles M3).
+- Catálogo suelto: botón atrás con flecha.
+- Captura: consentimiento de PCAPdroid vía resultado, para que recuerde el permiso permanente.
+- Nuevo: pantalla de bienvenida de primera instalación, de una sola página, con idioma primero (cambia al momento), permisos y explicación del swipe. No aparece al actualizar.
+- Nuevo: corona de premium junto al personaje (color/gris), sin fondo.
+
 - Cajón lateral y pantallas de Ayuda (Tutorial, Registro, Fallos y Autopruebas) revisados: cabecera con icono, filas M3, diálogos Material y contraste corregido.
 - Adaptativo: tamaños de ventana (600/840dp), contenido centrado a 960dp, cuatro KPI en
   una fila y Ajustes en dos columnas en pantallas anchas; Mercado y Catálogo pasan a dos

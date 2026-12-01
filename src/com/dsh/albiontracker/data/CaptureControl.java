@@ -2,6 +2,13 @@ package com.dsh.albiontracker.data;
 
 import android.content.Context;
 import android.content.Intent;
+
+import androidx.activity.ComponentActivity;
+import androidx.activity.result.ActivityResult;
+import androidx.activity.result.ActivityResultCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.ActivityResultRegistry;
+import androidx.activity.result.contract.ActivityResultContracts;
 import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
 import android.net.Network;
@@ -65,7 +72,7 @@ public final class CaptureControl {
             return;
         }
         try {
-            activity.startActivity(buildIntent(activity, "start"));
+            launchFromActivity(activity, buildIntent(activity, "start"), "start");
             com.dsh.albiontracker.AppLog.log("Capture",
                     "start enviado a CaptureCtrl");
         } catch (RuntimeException error) {
@@ -79,11 +86,42 @@ public final class CaptureControl {
             return;
         }
         try {
-            activity.startActivity(buildIntent(activity, "stop"));
+            launchFromActivity(activity, buildIntent(activity, "stop"), "stop");
             com.dsh.albiontracker.AppLog.log("Capture", "stop enviado");
         } catch (RuntimeException error) {
             com.dsh.albiontracker.AppLog.log("Capture", "stop falló: " + error);
         }
+    }
+
+    /**
+     * Lanza el intent de control para resultado: PCAPdroid solo guarda el
+     * permiso permanente si getCallingPackage() devuelve el paquete llamador.
+     * Con startActivity el diálogo volvía a salir en cada start/stop.
+     */
+    private static void launchFromActivity(android.app.Activity activity, Intent intent,
+                                           String action) {
+        if (activity instanceof ComponentActivity) {
+            ComponentActivity component = (ComponentActivity) activity;
+            final ActivityResultRegistry registry = component.getActivityResultRegistry();
+            final String key = "pcap-control-" + action + "-" + System.nanoTime();
+            final java.util.concurrent.atomic.AtomicReference<ActivityResultLauncher<Intent>> ref =
+                    new java.util.concurrent.atomic.AtomicReference<>();
+            ActivityResultLauncher<Intent> launcher = registry.register(key,
+                    new ActivityResultContracts.StartActivityForResult(),
+                    new ActivityResultCallback<ActivityResult>() {
+                        @Override
+                        public void onActivityResult(ActivityResult result) {
+                            ActivityResultLauncher<Intent> current = ref.get();
+                            if (current != null) {
+                                current.unregister();
+                            }
+                        }
+                    });
+            ref.set(launcher);
+            launcher.launch(intent);
+            return;
+        }
+        activity.startActivity(intent);
     }
 
     private static Intent buildIntent(Context context, String action) {
