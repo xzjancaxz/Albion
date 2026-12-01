@@ -5,6 +5,29 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), v
 > **Historial reiniciado en 9.0.0.** La serie 9 empieza aquí y no conserva el historial
 > anterior. Las entradas se cuentan desde la versión siguiente a la 9.0.0.
 
+## [9.3.0] - no publicado
+
+Migración a Material 3 oficial y diseño adaptativo.
+
+### Cambiado
+- Compilación y pruebas 100% Gradle (`:app:gateCompile`, `:app:gateCompileTests`,
+  `:app:gateTest`); `compile.sh` y `test.sh` son envoltorios. Se mantienen los 0 avisos.
+- Material Components 1.14.0 + AppCompat 1.8.0: tema `Theme.Material3.Dark.NoActionBar`,
+  roles de color M3 y `AppCompatActivity`.
+- Pantallas migradas a `MaterialCardView`, `MaterialButton`, `MaterialSwitch`,
+  `ChipGroup`/`Chip`, `BottomNavigationView` y `MaterialAlertDialogBuilder`
+  (Inicio, shell, Ajustes, Órdenes, Almacén, Mercado, Catálogo, Datos, Nueva orden,
+  Calculadora y diálogo de fecha).
+- Los botones destructivos usan `errorContainer`/`onErrorContainer`.
+- Adaptativo: tamaños de ventana (600/840dp), contenido centrado a 960dp, cuatro KPI en
+  una fila y Ajustes en dos columnas en pantallas anchas; Mercado y Catálogo pasan a dos
+  paneles (filtros + resultados) en ventanas expandidas.
+
+### Notas
+- Verificado en móvil y con pantalla simulada de tablet (2400x3200): dos columnas y dos
+  paneles funcionan; el tamaño de pantalla se restauró con `wm size reset`.
+- 779 comprobaciones automáticas.
+
 ## [9.2.1] - 2026-12-01
 
 ### Corregido
