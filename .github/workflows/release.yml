@@ -59,11 +59,6 @@ jobs:
           sed -i "s/^        versionName .*/        versionName \"$VERSION\"/" app/build.gradle
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
-      - name: Clases Kotlin para las pruebas
-        run: |
-          export PATH="$PATH:$ANDROID_HOME/build-tools/36.0.0"
-          gradle --no-daemon -q :app:compileReleaseKotlin
-
       - name: Pruebas automáticas
         run: |
           export PATH="$PATH:$ANDROID_HOME/build-tools/36.0.0"

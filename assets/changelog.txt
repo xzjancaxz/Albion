@@ -1,3 +1,4 @@
+9.3.0|Material 3 y diseño adaptativo|M:Compilación y pruebas 100% Gradle con 0 avisos|M:Tema y componentes Material 3 en todas las pantallas|M:Botones destructivos con contraste correcto|N:Diseño adaptativo: dos columnas y dos paneles en tablet|N:779 comprobaciones automáticas
 9.2.1|CI arreglado para la 9.2.0|C:El CI instala Android 36 y build-tools 36|C:Eliminado un javadoc colgante que rompía la puerta de avisos
 9.2.0|Modernización: Android 16 y APIs al día|M:compileSdk y targetSdk 36 (Android 16)|M:AndroidX actualizada (core 1.18, activity 1.13, fragment 1.9.1, recyclerview 1.4.0)|M:Copias de seguridad y selector de objetos con Activity Result API|M:Borde a borde en Android 15/16 y predictive back
 9.1.1|Selector de categorías arreglado|C:El árbol de categorías ya no se abre vacío: se recalcula el alto del panel al llegar las opciones
