@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sección sin relleno: el fondo es el del panel y solo se dibuja el
+     contorno redondeado. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@android:color/transparent" />
+    <corners android:radius="24dp" />
+    <stroke android:width="1dp" android:color="@color/m3_card_outline" />
+</shape>

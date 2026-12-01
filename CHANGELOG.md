@@ -35,6 +35,9 @@ Migración a Material 3 oficial y diseño adaptativo.
 - Almacén: Historial de ventas vuelve a ser tarjeta gris; Trades: estado vacío dentro de tarjeta gris.
 - Captura: sesión y cada actualización de precios en tarjetas individuales.
 - Notificaciones antiguas: se traducen los títulos y las palabras conocidas al cambiar de idioma.
+- Tutorial, Registro y Fallos con el mismo panel exterior.
+- Almacén: el historial y su pie "Sin ventas" usan el fondo del panel, con contorno redondeado.
+
 
 - Nuevo: onboarding de una sola página con selector de idioma primero (cambio inmediato), permisos y consejos de swipe; solo instalación nueva.
 - Datos: se quita el panel exterior; las tarjetas van sobre el fondo como en Inicio.
