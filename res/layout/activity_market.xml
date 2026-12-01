@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="@color/m3_surface"
     android:orientation="vertical">
 
     <!-- La barra superior la pinta activity_pager (view_appbar); esta página no
@@ -24,7 +24,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:text="@string/mk_subtitle"
-            android:textColor="@color/text_muted"
+            android:textColor="@color/m3_on_surface_variant"
             android:textSize="11sp" />
 
     </LinearLayout>
@@ -77,7 +77,7 @@
                 android:paddingBottom="2dp"
                 android:singleLine="true"
                 android:text="@string/mk_sort_alpha"
-                android:textColor="@color/text_secondary"
+                android:textColor="@color/m3_on_surface_variant"
                 android:textSize="11sp" />
         </LinearLayout>
 
@@ -99,7 +99,7 @@
                 android:paddingLeft="12dp"
                 android:paddingRight="12dp"
                 android:singleLine="true"
-                android:textColor="@color/text_primary"
+                android:textColor="@color/m3_on_surface"
                 android:textSize="13sp" />
 
             <TextView
@@ -115,7 +115,7 @@
                 android:gravity="center"
                 android:singleLine="true"
                 android:text="@string/mk_fav_chip"
-                android:textColor="@color/text_secondary"
+                android:textColor="@color/m3_on_surface_variant"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -146,7 +146,7 @@
                 android:paddingLeft="12dp"
                 android:paddingRight="12dp"
                 android:singleLine="true"
-                android:textColor="@color/text_primary"
+                android:textColor="@color/m3_on_surface"
                 android:textSize="13sp"
                 android:ellipsize="end" />
         </LinearLayout>
@@ -184,7 +184,7 @@
                 android:paddingLeft="12dp"
                 android:paddingRight="12dp"
                 android:singleLine="true"
-                android:textColor="@color/text_primary"
+                android:textColor="@color/m3_on_surface"
                 android:textSize="13sp" />
             </LinearLayout>
 
@@ -216,7 +216,7 @@
                 android:paddingLeft="12dp"
                 android:paddingRight="12dp"
                 android:singleLine="true"
-                android:textColor="@color/text_primary"
+                android:textColor="@color/m3_on_surface"
                 android:textSize="13sp" />
             </LinearLayout>
 
@@ -248,7 +248,7 @@
                 android:paddingLeft="12dp"
                 android:paddingRight="12dp"
                 android:singleLine="true"
-                android:textColor="@color/text_primary"
+                android:textColor="@color/m3_on_surface"
                 android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
@@ -287,7 +287,7 @@
                 android:background="@drawable/bg_input"
                 android:drawableLeft="@android:drawable/ic_menu_search"
                 android:drawablePadding="8dp"
-                android:drawableTint="@color/text_muted"
+                android:drawableTint="@color/m3_on_surface_variant"
                 android:ellipsize="end"
                 android:hint="@string/mk_search_hint"
                 android:imeOptions="actionSearch"
@@ -296,8 +296,8 @@
                 android:paddingLeft="12dp"
                 android:paddingRight="12dp"
                 android:singleLine="true"
-                android:textColor="@color/text_primary"
-                android:textColorHint="@color/text_muted"
+                android:textColor="@color/m3_on_surface"
+                android:textColorHint="@color/m3_on_surface_variant"
                 android:textSize="13sp" />
 
             
@@ -368,7 +368,7 @@
             android:gravity="center"
             android:padding="16dp"
             android:text="@string/mk_empty_hint"
-            android:textColor="@color/text_muted"
+            android:textColor="@color/m3_on_surface_variant"
             android:textSize="12sp"
             android:visibility="gone" />
 

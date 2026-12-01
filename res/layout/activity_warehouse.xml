@@ -22,7 +22,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="@color/m3_surface"
     android:orientation="vertical">
 
     <!-- La barra superior la pinta activity_pager (view_appbar); esta página no
@@ -84,7 +84,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="@string/wh_list_hint"
-                    android:textColor="@color/text_muted"
+                    android:textColor="@color/m3_on_surface_variant"
                     android:textSize="11sp" />
             </LinearLayout>
 
