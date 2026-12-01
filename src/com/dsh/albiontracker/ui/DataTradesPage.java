@@ -415,10 +415,22 @@ public final class DataTradesPage extends Fragment
                     com.dsh.albiontracker.ui.DataThread.run(new Runnable() {
                         @Override
                         public void run() {
-                            repo.removeTrade(trade.id);
+                            // La escritura se protege como en Órdenes y
+                            // Almacén: si falla, no se repinta una UI que ya no
+                            // coincide con la base (SA3-01).
+                            try {
+                                repo.removeTrade(trade.id);
+                            } catch (RuntimeException error) {
+                                AppLog.failure("DataTradesPage",
+                                        "DataTradesPage#removeTrade", error);
+                                return;
+                            }
                             host.runOnUiThread(new Runnable() {
                                 @Override
                                 public void run() {
+                                    if (getActivity() == null) {
+                                        return;
+                                    }
                                     render();
                                 }
                             });
@@ -536,11 +548,22 @@ public final class DataTradesPage extends Fragment
                         com.dsh.albiontracker.ui.DataThread.run(new Runnable() {
                             @Override
                             public void run() {
-                                repo.addTrade(null, tradeItem, tradeMarket, tradeKind,
-                                        unit, count);
+                                // Igual que el borrado: error registrado y sin
+                                // volver a pintar una lista que no cambió.
+                                try {
+                                    repo.addTrade(null, tradeItem, tradeMarket, tradeKind,
+                                            unit, count);
+                                } catch (RuntimeException error) {
+                                    AppLog.failure("DataTradesPage",
+                                            "DataTradesPage#addTrade", error);
+                                    return;
+                                }
                                 host.runOnUiThread(new Runnable() {
                                     @Override
                                     public void run() {
+                                        if (getActivity() == null) {
+                                            return;
+                                        }
                                         render();
                                     }
                                 });
