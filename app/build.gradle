@@ -39,8 +39,8 @@ android {
         applicationId "com.dsh.albiontracker"
         minSdk 26
         targetSdk 34
-        versionCode 90100
-        versionName "9.1.0"
+        versionCode 90101
+        versionName "9.1.1"
     }
 
     // El proyecto no usa Gradle por defecto: los fuentes están en la raíz.

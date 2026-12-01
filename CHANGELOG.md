@@ -5,6 +5,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), v
 > **Historial reiniciado en 9.0.0.** La serie 9 empieza aquí y no conserva el historial
 > anterior. Las entradas se cuentan desde la versión siguiente a la 9.0.0.
 
+## [9.1.1] - 2026-11-30
+
+### Corregido
+- El selector de categorías del Catálogo (y los de Mercado, Órdenes y Almacén) se abría
+  vacío: el panel se medía antes de que llegaran las categorías y se quedaba con el alto de
+  la cabecera. Ahora se vuelve a medir tras cada pintado, con el mismo tope y la misma
+  colocación respecto al campo.
+
 ## [9.1.0] - 2026-11-30
 
 Reparación de la auditoría ronda 4 (30 hallazgos).
