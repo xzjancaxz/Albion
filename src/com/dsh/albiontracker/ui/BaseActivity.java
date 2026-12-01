@@ -12,13 +12,13 @@ import androidx.core.view.OnApplyWindowInsetsListener;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
-import androidx.fragment.app.FragmentActivity;
+import androidx.appcompat.app.AppCompatActivity;
 
 /**
  * Base de todas las pantallas: aplica el idioma elegido en Ajustes antes de
  * crear recursos y vistas.
  *
- * <p>Extiende {@link FragmentActivity} para que las pantallas puedan alojar
+ * <p>Extiende {@link AppCompatActivity} (que a su vez es un {@code FragmentActivity}) para que las pantallas puedan alojar
  * fragmentos AndroidX con {@code getSupportFragmentManager()}. No requiere
  * registro en el manifest ni cambios en las clases hijas: basta con que
  * extiendan {@code BaseActivity} en lugar de {@code Activity}.</p>
@@ -31,7 +31,7 @@ import androidx.fragment.app.FragmentActivity;
  * el scroll vertical y los toques de las listas siguen llegando a su destino
  * normal.</p>
  */
-public class BaseActivity extends FragmentActivity {
+public class BaseActivity extends AppCompatActivity {
 
     /** Desplazamiento horizontal mínimo, en píxeles, para aceptar un gesto. */
     protected static final float SWIPE_MIN_PX = 120f;

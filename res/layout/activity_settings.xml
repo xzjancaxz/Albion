@@ -32,7 +32,7 @@
  style="@style/CardTitle"
  android:layout_width="match_parent"
  android:layout_height="wrap_content"
- android:text="@string/settings_premium_title" /><Switch
+ android:text="@string/settings_premium_title" /><androidx.appcompat.widget.SwitchCompat
  android:thumb="@drawable/switch_thumb"
  android:track="@drawable/switch_track"
  android:id="@+id/switch_premium"
@@ -47,7 +47,7 @@
  android:layout_width="match_parent"
  android:layout_height="wrap_content"
  android:layout_marginTop="4dp"
- android:text="@string/settings_premium_hint" /><Switch
+ android:text="@string/settings_premium_hint" /><androidx.appcompat.widget.SwitchCompat
  android:thumb="@drawable/switch_thumb"
  android:track="@drawable/switch_track"
  android:id="@+id/switch_sync"
@@ -59,7 +59,7 @@
  android:textColor="@color/text_primary"
  android:textSize="13sp" />
 
-        <Switch
+        <androidx.appcompat.widget.SwitchCompat
  android:thumb="@drawable/switch_thumb"
  android:track="@drawable/switch_track"
             android:id="@+id/switch_auto_sync"

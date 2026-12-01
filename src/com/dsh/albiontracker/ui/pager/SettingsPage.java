@@ -18,7 +18,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.CompoundButton;
-import android.widget.Switch;
+import androidx.appcompat.widget.SwitchCompat;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -80,8 +80,8 @@ public class SettingsPage extends BasePage {
     private Settings settings;
     private Repository repository;
 
-    private Switch premiumSwitch;
-    private Switch syncSwitch;
+    private SwitchCompat premiumSwitch;
+    private SwitchCompat syncSwitch;
     private TextView trackingText;
     private TextView backupLastText;
     private TextView languageField;
@@ -160,7 +160,7 @@ public class SettingsPage extends BasePage {
                              Bundle savedInstanceState) {
         final View root = inflater.inflate(R.layout.activity_settings, container, false);
 
-        premiumSwitch = (Switch) root.findViewById(R.id.switch_premium);
+        premiumSwitch = (SwitchCompat) root.findViewById(R.id.switch_premium);
         // Estado inicial en el mismo frame, igual que en SettingsActivity.
         binding = true;
         if (premiumSwitch != null && settings != null) {
@@ -323,11 +323,11 @@ public class SettingsPage extends BasePage {
             }
         }
 
-        syncSwitch = (Switch) root.findViewById(R.id.switch_sync);
+        syncSwitch = (SwitchCompat) root.findViewById(R.id.switch_sync);
 
         final Activity autoHost = getActivity();
         if (autoHost != null && settings != null) {
-            final Switch autoSwitch = (Switch) root.findViewById(R.id.switch_auto_sync);
+            final SwitchCompat autoSwitch = (SwitchCompat) root.findViewById(R.id.switch_auto_sync);
             final TextView autoField = (TextView) root.findViewById(R.id.field_auto_sync);
             if (autoSwitch != null) {
                 autoSwitch.setChecked(settings.autoSyncEnabled());
@@ -835,7 +835,7 @@ public class SettingsPage extends BasePage {
     private void bind(boolean premium, long start, int day) {
         startDateMillis = start;
 
-        final Switch premiumView = premiumSwitch;
+        final SwitchCompat premiumView = premiumSwitch;
         if (premiumView != null) {
             binding = true;
             premiumView.setChecked(premium);

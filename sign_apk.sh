@@ -24,9 +24,16 @@ fi
 
 SIGN_ROOT="${ALBION_SIGN_ROOT:-$ROOT}"
 if [ -z "${APKSIGNER:-}" ]; then
-  for candidate in $(ls -1d "${ANDROID_HOME:-$HOME/android-sdk}"/build-tools/*/apksigner 2>/dev/null | sort -V); do
-    [ -x "$candidate" ] && APKSIGNER="$candidate"
-  done
+  # En el dispositivo el PATH trae el wrapper de apksigner del toolchain;
+  # en CI, el build-tools que instala el workflow. Solo si no hay ninguno se
+  # busca en el SDK (y se elige el más nuevo).
+  if command -v apksigner >/dev/null 2>&1; then
+    APKSIGNER="$(command -v apksigner)"
+  else
+    for candidate in $(ls -1d "${ANDROID_HOME:-$HOME/android-sdk}"/build-tools/*/apksigner 2>/dev/null | sort -V); do
+      [ -x "$candidate" ] && APKSIGNER="$candidate"
+    done
+  fi
 fi
 APKSIGNER="${APKSIGNER:-}"
 

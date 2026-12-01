@@ -91,6 +91,9 @@ cp "$OUT" "$DEST"
 bash "$ROOT/sign_apk.sh" "$DEST"
 
 echo "[gradle] APK: $DEST ($(wc -c < "$DEST") bytes)"
-APKSIGNER_VERIFY="$(ls -1d "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)"
+APKSIGNER_VERIFY="${APKSIGNER:-$(command -v apksigner 2>/dev/null || true)}"
+if [ -z "$APKSIGNER_VERIFY" ]; then
+  APKSIGNER_VERIFY="$(ls -1d "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)"
+fi
 "$APKSIGNER_VERIFY" verify --print-certs "$DEST" 2>/dev/null \
   | grep -m1 "certificate SHA-256" || true
