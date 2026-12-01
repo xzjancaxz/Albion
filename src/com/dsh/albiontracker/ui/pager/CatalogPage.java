@@ -279,6 +279,7 @@ public final class CatalogPage extends BasePage {
         final View root = inflater.inflate(R.layout.activity_catalog, container, false);
 
         // El pager ya pinta la barra superior de la app: la del layout sobra.
+        com.dsh.albiontracker.ui.AdaptivePanes.apply(root, R.id.cat_filters, R.id.cat_results, 340);
         ListRowSupport.hideAppbar(root);
 
         final Activity activity = getActivity();

@@ -285,6 +285,7 @@ public final class MarketPage extends BasePage {
 
         // El pager ya pinta la barra superior de la app: la del layout sobra.
         ListRowSupport.hideAppbar(root);
+        com.dsh.albiontracker.ui.AdaptivePanes.apply(root, R.id.mk_filters, R.id.mk_results, 340);
 
         final Activity activity = getActivity();
         if (activity == null) {

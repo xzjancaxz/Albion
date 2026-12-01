@@ -11,6 +11,7 @@
     <!-- Cabecera: subtítulo con los conteos reales del catálogo. -->
     <!-- Filtros con el rótulo encima y el valor en el campo, igual que Mercado. -->
     <LinearLayout
+        android:id="@+id/cat_filters"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginLeft="12dp"
@@ -170,6 +171,7 @@
     <!-- Panel único: buscador, lista y paginación dentro de la misma tarjeta,
          igual que Mercado; los filtros de arriba quedan fuera. -->
     <LinearLayout
+        android:id="@+id/cat_results"
         android:layout_marginTop="@dimen/panel_gap"
         android:layout_width="match_parent"
         android:layout_height="0dp"

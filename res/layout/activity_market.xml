@@ -33,6 +33,7 @@
          Van dentro de una tarjeta, como el resto de la pantalla: antes los
          rótulos flotaban sobre el fondo negro. -->
     <LinearLayout
+        android:id="@+id/mk_filters"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginLeft="12dp"
@@ -259,6 +260,7 @@
          tarjeta redondeada. Es la referencia del resto de pantallas: termina
          8dp por encima de la barra de navegación. -->
     <LinearLayout
+        android:id="@+id/mk_results"
         android:layout_marginTop="@dimen/panel_gap"
         android:layout_width="match_parent"
         android:layout_height="0dp"
