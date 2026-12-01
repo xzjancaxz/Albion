@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="@color/m3_surface"
     android:orientation="vertical">
 
     <include layout="@layout/view_appbar" />
@@ -53,7 +53,7 @@
                 android:focusable="true"
                 android:gravity="center"
                 android:text="@string/flip_back"
-                android:textColor="@color/purple_soft"
+                android:textColor="@color/m3_primary"
                 android:textSize="22sp" />
         </LinearLayout>
 
@@ -63,7 +63,7 @@
             android:layout_marginTop="2dp"
             android:layout_marginBottom="8dp"
             android:text="@string/calc_subtitle"
-            android:textColor="@color/text_muted"
+            android:textColor="@color/m3_on_surface_variant"
             android:textSize="11sp" />
 
         <!-- Tarjeta: objeto elegido. -->
@@ -109,7 +109,7 @@
                         android:ellipsize="end"
                         android:maxLines="1"
                         android:text="@string/calc_item_none"
-                        android:textColor="@color/text_primary"
+                        android:textColor="@color/m3_on_surface"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -120,7 +120,7 @@
                         android:layout_marginTop="2dp"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:textColor="@color/text_muted"
+                        android:textColor="@color/m3_on_surface_variant"
                         android:textSize="10sp"
                         android:visibility="gone" />
 
@@ -141,7 +141,7 @@
                             android:paddingRight="8dp"
                             android:paddingTop="2dp"
                             android:paddingBottom="2dp"
-                            android:textColor="@color/purple_soft"
+                            android:textColor="@color/m3_primary"
                             android:textSize="10sp"
                             android:visibility="gone" />
 
@@ -157,7 +157,7 @@
                             android:paddingRight="8dp"
                             android:paddingTop="2dp"
                             android:paddingBottom="2dp"
-                            android:textColor="@color/purple_soft"
+                            android:textColor="@color/m3_primary"
                             android:textSize="10sp"
                             android:visibility="gone" />
 
@@ -173,7 +173,7 @@
                             android:paddingRight="8dp"
                             android:paddingTop="2dp"
                             android:paddingBottom="2dp"
-                            android:textColor="@color/purple_soft"
+                            android:textColor="@color/m3_primary"
                             android:textSize="10sp"
                             android:visibility="gone" />
                     </LinearLayout>
@@ -230,13 +230,13 @@
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="@color/text_primary"
+                android:textColor="@color/m3_on_surface"
                 android:textSize="14sp" /><TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginLeft="8dp"
                 android:text="@string/chevron_down"
-                android:textColor="@color/text_muted"
+                android:textColor="@color/m3_on_surface_variant"
                 android:textSize="14sp" /></LinearLayout>
 
             <TextView
@@ -264,13 +264,13 @@
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="@color/text_primary"
+                android:textColor="@color/m3_on_surface"
                 android:textSize="14sp" /><TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginLeft="8dp"
                 android:text="@string/chevron_down"
-                android:textColor="@color/text_muted"
+                android:textColor="@color/m3_on_surface_variant"
                 android:textSize="14sp" /></LinearLayout>
 
             <TextView
@@ -299,8 +299,8 @@
                     android:maxLines="1"
                     android:paddingLeft="10dp"
                     android:paddingRight="10dp"
-                    android:textColor="@color/text_primary"
-                    android:textColorHint="@color/text_muted"
+                    android:textColor="@color/m3_on_surface"
+                    android:textColorHint="@color/m3_on_surface_variant"
                     android:textSize="14sp" />
 
                 <Button
@@ -354,13 +354,13 @@
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="@color/text_primary"
+                android:textColor="@color/m3_on_surface"
                 android:textSize="14sp" /><TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginLeft="8dp"
                 android:text="@string/chevron_down"
-                android:textColor="@color/text_muted"
+                android:textColor="@color/m3_on_surface_variant"
                 android:textSize="14sp" /></LinearLayout>
 
             <TextView
@@ -388,13 +388,13 @@
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="@color/text_primary"
+                android:textColor="@color/m3_on_surface"
                 android:textSize="14sp" /><TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginLeft="8dp"
                 android:text="@string/chevron_down"
-                android:textColor="@color/text_muted"
+                android:textColor="@color/m3_on_surface_variant"
                 android:textSize="14sp" /></LinearLayout>
 
             <TextView
@@ -423,8 +423,8 @@
                     android:maxLines="1"
                     android:paddingLeft="10dp"
                     android:paddingRight="10dp"
-                    android:textColor="@color/text_primary"
-                    android:textColorHint="@color/text_muted"
+                    android:textColor="@color/m3_on_surface"
+                    android:textColorHint="@color/m3_on_surface_variant"
                     android:textSize="14sp" />
 
                 <Button
@@ -456,8 +456,8 @@
                 android:maxLines="1"
                 android:paddingLeft="10dp"
                 android:paddingRight="10dp"
-                android:textColor="@color/text_primary"
-                android:textColorHint="@color/text_muted"
+                android:textColor="@color/m3_on_surface"
+                android:textColorHint="@color/m3_on_surface_variant"
                 android:textSize="14sp" />
 
             <TextView
@@ -467,7 +467,7 @@
                 android:layout_marginTop="12dp"
                 android:background="@drawable/bg_note"
                 android:padding="8dp"
-                android:textColor="@color/text_secondary"
+                android:textColor="@color/m3_on_surface_variant"
                 android:textSize="11sp" />
 
             <TextView
@@ -517,7 +517,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/calc_dash"
-                    android:textColor="@color/text_primary"
+                    android:textColor="@color/m3_on_surface"
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -541,7 +541,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/calc_dash"
-                    android:textColor="@color/text_primary"
+                    android:textColor="@color/m3_on_surface"
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -565,7 +565,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/calc_dash"
-                    android:textColor="@color/text_primary"
+                    android:textColor="@color/m3_on_surface"
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -589,7 +589,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/calc_dash"
-                    android:textColor="@color/text_primary"
+                    android:textColor="@color/m3_on_surface"
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -598,7 +598,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:layout_marginTop="12dp"
-                android:background="@color/border_soft" />
+                android:background="@color/m3_outline_variant" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -618,7 +618,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="@string/calc_dash"
-                    android:textColor="@color/text_primary"
+                    android:textColor="@color/m3_on_surface"
                     android:textSize="20sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -642,7 +642,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/calc_dash"
-                    android:textColor="@color/text_primary"
+                    android:textColor="@color/m3_on_surface"
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -666,7 +666,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/calc_dash"
-                    android:textColor="@color/text_primary"
+                    android:textColor="@color/m3_on_surface"
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -690,7 +690,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/calc_dash"
-                    android:textColor="@color/text_primary"
+                    android:textColor="@color/m3_on_surface"
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -699,7 +699,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:layout_marginTop="12dp"
-                android:background="@color/border_soft" />
+                android:background="@color/m3_outline_variant" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -720,7 +720,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/calc_dash"
-                    android:textColor="@color/gold"
+                    android:textColor="@color/m3_tertiary"
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -731,7 +731,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="@string/calc_breakeven_hint"
-                android:textColor="@color/text_muted"
+                android:textColor="@color/m3_on_surface_variant"
                 android:textSize="10sp" />
         </LinearLayout>
     </LinearLayout>

@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="@color/m3_surface"
     android:orientation="vertical">
 
     <include layout="@layout/view_appbar" />
@@ -26,7 +26,7 @@
                 android:focusable="true"
                 android:gravity="center"
                 android:text="@string/flip_back"
-                android:textColor="@color/purple_soft"
+                android:textColor="@color/m3_primary"
                 android:textSize="22sp" />
     </LinearLayout>
 
@@ -102,7 +102,7 @@
                             android:ellipsize="end"
                             android:maxLines="2"
                             android:text="@string/new_order_choose_item"
-                            android:textColor="@color/text_primary"
+                            android:textColor="@color/m3_on_surface"
                             android:textSize="14sp"
                             android:textStyle="bold" />
 
@@ -113,14 +113,14 @@
                             android:layout_marginTop="2dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:textColor="@color/text_muted"
+                            android:textColor="@color/m3_on_surface_variant"
                             android:textSize="11sp"
                             android:visibility="gone" />
                     </LinearLayout>
 
-                    <Button
+                    <com.google.android.material.button.MaterialButton
                         android:id="@+id/new_order_pick"
-                        style="@style/GhostButton"
+                        style="@style/Widget.Material3.Button.TonalButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:minHeight="40dp"
@@ -156,7 +156,7 @@
                     android:paddingLeft="12dp"
                     android:paddingRight="12dp"
                     android:singleLine="true"
-                    android:textColor="@color/text_primary"
+                    android:textColor="@color/m3_on_surface"
                     android:textSize="13sp" />
 
                 <TextView
@@ -177,7 +177,7 @@
                     android:paddingLeft="12dp"
                     android:paddingRight="12dp"
                     android:singleLine="true"
-                    android:textColor="@color/text_primary"
+                    android:textColor="@color/m3_on_surface"
                     android:textSize="13sp" />
 
                 <TextView
@@ -216,8 +216,8 @@
                         android:hint="@string/new_order_price_hint"
                         android:inputType="number"
                         android:maxLines="1"
-                        android:textColor="@color/text_primary"
-                        android:textColorHint="@color/text_muted"
+                        android:textColor="@color/m3_on_surface"
+                        android:textColorHint="@color/m3_on_surface_variant"
                         android:textSize="14sp" />
 
                     <Button
@@ -266,8 +266,8 @@
                         android:hint="@string/new_order_qty_hint"
                         android:inputType="number"
                         android:maxLines="1"
-                        android:textColor="@color/text_primary"
-                        android:textColorHint="@color/text_muted"
+                        android:textColor="@color/m3_on_surface"
+                        android:textColorHint="@color/m3_on_surface_variant"
                         android:textSize="14sp" />
 
                     <Button
@@ -360,14 +360,14 @@
                     android:layout_marginTop="12dp"
                     android:background="@drawable/bg_note"
                     android:padding="10dp"
-                    android:textColor="@color/gold"
+                    android:textColor="@color/m3_tertiary"
                     android:textSize="14sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/new_place"
-                style="@style/PrimaryButton"
+                style="@style/Widget.Material3.Button"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:minHeight="52dp"
