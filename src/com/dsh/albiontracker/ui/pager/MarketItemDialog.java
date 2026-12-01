@@ -3,7 +3,8 @@ package com.dsh.albiontracker.ui.pager;
 import com.dsh.albiontracker.AppLog;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import android.graphics.Typeface;
 import android.text.TextUtils;
 import android.view.KeyEvent;
@@ -350,7 +351,7 @@ final class MarketItemDialog {
                 loadHistory(item, history, 7);
             }
 
-            final AlertDialog dialog = new AlertDialog.Builder(activity, R.style.AppDialog)
+            final AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
                     .setView(content)
                     .create();
             created[0] = dialog;
@@ -963,7 +964,7 @@ final class MarketItemDialog {
         group.addView(above);
         group.check(R.id.alert_radio_below);
         box.addView(group);
-        alertDialog = new AlertDialog.Builder(activity, R.style.AppDialog)
+        alertDialog = new MaterialAlertDialogBuilder(activity)
                 .setTitle(R.string.alert_title)
                 .setView(box)
                 .setPositiveButton(android.R.string.ok, new android.content.DialogInterface.OnClickListener() {

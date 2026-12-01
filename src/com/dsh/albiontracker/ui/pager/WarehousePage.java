@@ -3,7 +3,8 @@ package com.dsh.albiontracker.ui.pager;
 import com.dsh.albiontracker.AppLog;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import androidx.fragment.app.Fragment;
 import android.content.DialogInterface;
 import android.os.Bundle;
@@ -935,7 +936,7 @@ public final class WarehousePage extends BasePage {
         priceInput.setText(Ui.number(row.caerleon));
         priceInput.setSelection(priceInput.getText().length());
 
-        final AlertDialog dialog = new AlertDialog.Builder(activity, R.style.AppDialog)
+        final AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
                 .setTitle(row.stock.itemName())
                 .setView(content)
                 .create();
@@ -1157,7 +1158,7 @@ public final class WarehousePage extends BasePage {
         if (activity == null) {
             return;
         }
-        confirmDialog = new AlertDialog.Builder(activity, R.style.AppDialog)
+        confirmDialog = new MaterialAlertDialogBuilder(activity)
                 .setTitle(R.string.wh_delete_title)
                 .setMessage(R.string.wh_delete_message)
                 .setNegativeButton(R.string.cancel, null)

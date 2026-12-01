@@ -3,7 +3,8 @@ package com.dsh.albiontracker.ui.pager;
 import com.dsh.albiontracker.AppLog;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import androidx.fragment.app.Fragment;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -983,7 +984,7 @@ public final class CatalogPage extends BasePage {
             }
             final TextView closeX = (TextView) content.findViewById(R.id.cat_dialog_close_x);
 
-            final AlertDialog dialog = new AlertDialog.Builder(activity, R.style.AppDialog)
+            final AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
                     .setView(content)
                     .create();
             created[0] = dialog;

@@ -3,7 +3,8 @@ package com.dsh.albiontracker.ui.pager;
 import com.dsh.albiontracker.AppLog;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.view.View;
@@ -596,7 +597,7 @@ final class MarketSync {
         if (marketCount < 1) {
             marketCount = 1;
         }
-        final AlertDialog dialog = new AlertDialog.Builder(activity, R.style.AppDialog)
+        final AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
                 .setTitle(R.string.mk_sync_all_title)
                 .setMessage(activity.getString(R.string.mk_sync_all_message,
                         count, minutes, marketCount))

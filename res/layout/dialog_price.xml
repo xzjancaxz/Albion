@@ -32,7 +32,7 @@
             android:contentDescription="@null"
             android:scaleType="fitCenter" />
 
-        <TextView android:id="@+id/mk_dialog_title" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:textColor="@color/text_primary" android:textSize="16sp" android:textStyle="bold" />
+        <TextView android:id="@+id/mk_dialog_title" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:textColor="@color/m3_on_surface" android:textSize="16sp" android:textStyle="bold" />
 
         <TextView
             android:id="@+id/mk_dialog_fav"
@@ -46,7 +46,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="☆"
-            android:textColor="@color/gold"
+            android:textColor="@color/m3_tertiary"
             android:textSize="20sp" />
 
         <TextView
@@ -74,7 +74,7 @@
         android:layout_marginTop="3dp"
         android:ellipsize="end"
         android:maxLines="2"
-        android:textColor="@color/text_secondary"
+        android:textColor="@color/m3_on_surface_variant"
         android:textSize="11sp" />
 
     <!-- Se oculta en cuanto llegan los precios de los ocho mercados. -->
@@ -84,7 +84,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
         android:text="@string/mk_dialog_loading_prices"
-        android:textColor="@color/text_muted"
+        android:textColor="@color/m3_on_surface_variant"
         android:textSize="11sp" />
 
     <!-- Rejilla 3x3: ocho mercados y "Sincronizar objeto" en la ultima celda. -->
@@ -101,7 +101,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
         android:text="@string/mk_history_title"
-        android:textColor="@color/text_primary"
+        android:textColor="@color/m3_on_surface"
         android:textSize="12sp"
         android:textStyle="bold" />
 
@@ -117,7 +117,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
         android:text="@string/mk_history_empty"
-        android:textColor="@color/text_muted"
+        android:textColor="@color/m3_on_surface_variant"
         android:textSize="11sp"
         android:visibility="gone" />
 
@@ -137,7 +137,7 @@
             android:paddingLeft="10dp"
             android:paddingRight="10dp"
             android:text="@string/mk_history_1d"
-            android:textColor="@color/text_secondary"
+            android:textColor="@color/m3_on_surface_variant"
             android:textSize="10sp" />
 
         <TextView
@@ -151,7 +151,7 @@
             android:paddingLeft="10dp"
             android:paddingRight="10dp"
             android:text="@string/mk_history_7d"
-            android:textColor="@color/text_secondary"
+            android:textColor="@color/m3_on_surface_variant"
             android:textSize="10sp" />
 
         <TextView
@@ -165,7 +165,7 @@
             android:paddingLeft="10dp"
             android:paddingRight="10dp"
             android:text="@string/mk_history_30d"
-            android:textColor="@color/text_secondary"
+            android:textColor="@color/m3_on_surface_variant"
             android:textSize="10sp" />
     </LinearLayout>
 
@@ -182,7 +182,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
-        android:textColor="@color/text_primary"
+        android:textColor="@color/m3_on_surface"
         android:textSize="12sp" />
 
     <EditText
@@ -198,8 +198,8 @@
         android:maxLines="1"
         android:paddingLeft="12dp"
         android:paddingRight="12dp"
-        android:textColor="@color/text_primary"
-        android:textColorHint="@color/text_muted"
+        android:textColor="@color/m3_on_surface"
+        android:textColorHint="@color/m3_on_surface_variant"
         android:textSize="14sp" />
 
     <!-- Guardar y Quitar, lado a lado, para dejar alto a la rejilla. -->
@@ -214,7 +214,7 @@
         android:focusable="true"
         android:gravity="center"
         android:text="@string/alert_create"
-        android:textColor="@color/purple_soft"
+        android:textColor="@color/m3_primary"
         android:textSize="12sp" />
 
     <LinearLayout
@@ -223,18 +223,18 @@
         android:layout_marginTop="10dp"
         android:orientation="horizontal">
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/mk_dialog_save"
-            style="@style/PrimaryButton"
+            style="@style/Widget.Material3.Button"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:minHeight="44dp"
             android:layout_weight="1"
             android:text="@string/mk_save" />
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/mk_dialog_remove"
-            style="@style/GhostButton"
+            style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:minHeight="44dp"

@@ -19,8 +19,8 @@
  android:maxLines="1"
  android:paddingLeft="12dp"
  android:paddingRight="12dp"
- android:textColor="@color/text_primary"
- android:textColorHint="@color/text_muted"
+ android:textColor="@color/m3_on_surface"
+ android:textColorHint="@color/m3_on_surface_variant"
  android:textSize="14sp" /><TextView
  style="@style/Label"
  android:layout_width="wrap_content"
@@ -45,13 +45,13 @@
  android:layout_weight="1"
  android:ellipsize="end"
  android:maxLines="1"
- android:textColor="@color/text_primary"
+ android:textColor="@color/m3_on_surface"
  android:textSize="14sp" /><TextView
  android:layout_width="wrap_content"
  android:layout_height="wrap_content"
  android:layout_marginLeft="8dp"
  android:text="@string/chevron_down"
- android:textColor="@color/text_muted"
+ android:textColor="@color/m3_on_surface_variant"
  android:textSize="14sp" /></LinearLayout><TextView
  style="@style/Label"
  android:layout_width="wrap_content"
@@ -69,8 +69,8 @@
  android:maxLines="1"
  android:paddingLeft="12dp"
  android:paddingRight="12dp"
- android:textColor="@color/text_primary"
- android:textColorHint="@color/text_muted"
+ android:textColor="@color/m3_on_surface"
+ android:textColorHint="@color/m3_on_surface_variant"
  android:textSize="14sp" /><TextView
  android:id="@+id/dialog_preview"
  android:layout_width="match_parent"
@@ -80,7 +80,7 @@
  android:textSize="14sp"
  android:textStyle="bold" /><Button
  android:id="@+id/dialog_sell"
- style="@style/PrimaryButton"
+ style="@style/Widget.Material3.Button"
  android:layout_width="match_parent"
  android:layout_height="wrap_content"
  android:minHeight="44dp"
