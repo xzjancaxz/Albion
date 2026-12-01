@@ -1,0 +1,77 @@
+# Desarrollo
+
+Notas para compilar, probar y publicar Albion Trading. El código está en la raíz del
+repositorio (no en el layout por defecto de Gradle): `src/`, `tests/`, `res/`, `assets/`,
+`app/` y `AndroidManifest.xml`.
+
+## Cadena de compilación
+
+```
+bash gradle.sh         # APK de release firmado en dist/
+bash test.sh           # compila tests/ y ejecuta las 665 comprobaciones
+bash build.sh          # compile.sh + test.sh + APK delegado en gradle.sh
+bash compile.sh        # aapt + javac, con 0 avisos obligatorios
+```
+
+- `compile.sh` — `aapt` (recursos + `R.java`) y `javac` contra `$HOME/android.jar`. Exige
+  **0 avisos** (`WARNINGS_MAX=0`); si aparece uno, falla.
+- `test.sh` — compila `tests/` contra `out/` y las ejecuta en la JVM. Sin JUnit ni emulador.
+- `build.sh` — `compile.sh` → `test.sh` → `gradle.sh`. Si las pruebas fallan, no se firma nada.
+  El APK lo produce `gradle.sh`; la cadena manual ya no puede generar un APK funcional desde que
+  la app usa AndroidX (le falta `androidx/recyclerview/R$attr`, que solo fusiona Gradle).
+- `gradle.sh` — `assembleRelease`/`assembleDebug` (R8) y firma con `sign_apk.sh`. La versión se
+  copia de `build.sh` a `app/build.gradle` antes de compilar.
+
+Requiere `$HOME/android.jar`, OpenJDK 21 y `aapt` en el SDK. `libs/` es el classpath del camino
+manual (AndroidX: RecyclerView, `fragment` 1.8.5, `activity` 1.8.2 y sus dependencias). `dist/` no
+se vacía en cada compilación: los APK de versiones anteriores se conservan.
+
+## Restricciones del compilador
+
+- **Sin lambdas ni referencias a métodos en Java** (`x -> ...`, `Foo::bar`): `compile.sh` usa
+  `android.jar` como bootclasspath sin `LambdaMetafactory`. Usa clases anónimas.
+- `minSdkVersion 26`: cualquier API de SDK 28+ va con `Build.VERSION.SDK_INT >= ...` y un
+  fallback limpio.
+- `abortOnError true` en lint: no se desactiva, no se añaden `@SuppressWarnings`.
+- Nada de SQLite ni red en el hilo principal: `DataThread` y comprobaciones de `isAdded()`,
+  `getActivity() != null` y `!isDestroyed()`.
+
+## Firma
+
+Una sola clave, `keystore.jks` (no versionada, junto con `.kspass` y `.keypass`).
+
+- `sign_apk.sh` es el único punto de firma: lo usan `gradle.sh` y el workflow de CI, así que el
+  APK publicado por un tag es el mismo que produce la compilación local.
+- Todos los APK publicados hasta la 8.47.0 llevan un único firmante; la rotación v3 nunca llegó a
+  aplicarse y se retiró del código.
+- En CI bastan los secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD` y `KEY_PASSWORD`.
+
+## CI
+
+`.github/workflows/release.yml` se dispara **solo al subir un tag `vX.Y.Z`**: compila Kotlin,
+ejecuta `test.sh`, compila y firma, y publica la Release con el APK. El `versionCode` sale del
+tag (`9.0.0` → `90000`) y el cuerpo de la Release se toma de `assets/changelog.txt`; si el tag no
+tiene entrada allí, el paso falla a propósito.
+
+## Tests
+
+`bash test.sh` cubre el protocolo Photon, los cálculos de impuestos, el catálogo, la escala
+tipográfica, los idiomas (paridad ES/EN), el formato de `assets/changelog.txt`, el manifiesto y
+las actualizaciones. Las pantallas se verifican a mano en el móvil.
+
+Las migraciones de SQLite no se pueden probar en la JVM (`android.jar` son stubs), solo en un
+dispositivo.
+
+## Catálogo
+
+`assets/items.txt` tiene 7 campos por línea:
+`item_id|nombre|categoría|subcategoría|tier|encantamiento|mercadonegro`. 11.400 líneas, de las
+que 164 son `SKIN_` (variantes cosméticas que `Db.importItems` descarta a propósito) → 11.236
+objetos en pantalla. Se importa a `items` en el primer arranque si la tabla está vacía; va dentro
+del APK, así que un cambio exige recompilar. El formato y los recuentos los vigila `bash test.sh`.
+
+## Registro de cambios
+
+Una línea por versión en `assets/changelog.txt`:
+`versión|título|N:nuevo|M:mejorado|C:corregido`. La primera línea es la versión actual y la lee
+el diálogo «Novedades». `CHANGELOG.md` es el registro largo del repositorio.
