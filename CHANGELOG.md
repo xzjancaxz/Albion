@@ -31,6 +31,9 @@ Migración a Material 3 oficial y diseño adaptativo.
 - Captura: consentimiento de PCAPdroid vía resultado, para que recuerde el permiso permanente.
 - Nuevo: pantalla de bienvenida de primera instalación, de una sola página, con idioma primero (cambia al momento), permisos y explicación del swipe. No aparece al actualizar.
 - Nuevo: corona de premium junto al personaje (color/gris), sin fondo.
+- Nuevo: onboarding de una sola página con selector de idioma primero (cambio inmediato), permisos y consejos de swipe; solo instalación nueva.
+- Datos: se quita el panel exterior; las tarjetas van sobre el fondo como en Inicio.
+- Diálogos de Captura/Precios: tarjetas internas más oscuras, acordes al resto.
 
 - Cajón lateral y pantallas de Ayuda (Tutorial, Registro, Fallos y Autopruebas) revisados: cabecera con icono, filas M3, diálogos Material y contraste corregido.
 - Adaptativo: tamaños de ventana (600/840dp), contenido centrado a 960dp, cuatro KPI en

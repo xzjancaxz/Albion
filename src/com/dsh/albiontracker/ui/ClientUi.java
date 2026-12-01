@@ -67,11 +67,10 @@ public final class ClientUi {
      * paginador e ignora los {@code layout_margin} de la raíz del fragmento.</p>
      */
     static LinearLayout pageRoot(Activity activity) {
+        // Las tarjetas van directamente sobre la superficie de la página, como
+        // Inicio; el relleno lo pone cada pantalla.
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
-        int side = Math.round(activity.getResources().getDimension(R.dimen.panel_margin));
-        int gap = Math.round(activity.getResources().getDimension(R.dimen.panel_gap));
-        root.setPadding(side, gap, side, gap);
         return root;
     }
 
@@ -81,15 +80,9 @@ public final class ClientUi {
      * Mercado. Se añade a {@code root} ocupando el hueco que este deja.
      */
     static LinearLayout panel(Activity activity, LinearLayout root) {
-        LinearLayout panel = new LinearLayout(activity);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackgroundResource(R.drawable.bg_panel);
-        // Recorta el contenido a las esquinas redondeadas al desplazarse.
-        panel.setClipToOutline(true);
-        root.addView(panel, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.MATCH_PARENT));
-        return panel;
+        // Sin panel exterior: el contenido se añade a la raíz y las tarjetas
+        // quedan sobre la superficie, como en las páginas de Inicio.
+        return root;
     }
 
     static TextView section(Activity activity, LinearLayout parent, String text) {

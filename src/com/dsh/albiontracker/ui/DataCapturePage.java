@@ -539,7 +539,7 @@ public final class DataCapturePage extends Fragment
         for (int i = 1; i < box.getChildCount(); i++) {
             View child = box.getChildAt(i);
             if (child instanceof LinearLayout) {
-                child.setBackgroundResource(R.drawable.bg_input);
+                child.setBackgroundResource(R.drawable.bg_card);
             }
         }
 
