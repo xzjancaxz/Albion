@@ -38,6 +38,16 @@ artefacto (core 1.18.0, activity 1.13.0, fragment 1.9.1, recyclerview 1.4.0 y su
 `compileSdk` y `targetSdk` son **36** (Android 16) y `minSdk` 26. El dibujo borde a borde y el
 predictive back se aplican desde `BaseActivity`, así que el mismo código cubre Android 14 y 15/16.
 
+### Material 3 y diseño adaptativo
+
+- `BaseActivity` es `AppCompatActivity` y el tema es `Theme.Material3.Dark.NoActionBar`.
+  Las pantallas usan `MaterialCardView`, `MaterialButton`, `MaterialSwitch`, `Chip` y
+  `BottomNavigationView`; los diálogos, `MaterialAlertDialogBuilder`.
+- `WindowSize` clasifica la ventana en compacto/medio/expandido (600/840dp). En ancho
+  se centra el contenido, los KPI van en una fila y Ajustes en dos columnas.
+- `AdaptivePanes` convierte Mercado y Catálogo en dos paneles (filtros + resultados)
+  cuando la ventana es expandida.
+
 La compilación de la app y de las pruebas es **Gradle**. El motivo es Material 3: los recursos del
 tema y de los componentes vienen de AAR y no se pueden fusionar con el `aapt` v1 manual. Por eso
 `compile.sh` y `test.sh` son envoltorios de `:app:gateCompile` y `:app:gateTest`.
