@@ -8,7 +8,7 @@ repositorio (no en el layout por defecto de Gradle): `src/`, `tests/`, `res/`, `
 
 ```
 bash gradle.sh         # APK de release firmado en dist/
-bash test.sh           # compila tests/ y ejecuta las 770 comprobaciones
+bash test.sh           # compila tests/ y ejecuta las 779 comprobaciones
 bash build.sh          # compile.sh + test.sh + APK delegado en gradle.sh
 bash compile.sh        # aapt + javac, con 0 avisos obligatorios
 ```
