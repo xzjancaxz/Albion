@@ -14,6 +14,7 @@ import android.view.View;
 import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -307,7 +308,7 @@ public final class PagerActivity extends BaseActivity {
             if (notes.length() == 0) {
                 return;
             }
-            new android.app.AlertDialog.Builder(this, R.style.AppDialog)
+            new MaterialAlertDialogBuilder(this)
                     .setTitle(getString(R.string.whats_new_title, version))
                     .setMessage(notes)
                     .setPositiveButton(R.string.settings_changelog_close, null)
