@@ -37,8 +37,8 @@ Se instala **encima** de la versión anterior sin desinstalar y sin perder datos
 Antes de instalar, verifica el sha256; debe coincidir exactamente con el de la Release:
 
 ```
-sha256sum albion-trading-9.1.0.apk
-# 89a75f55e00448c1ddee9b0529dd7ebad5d76f0d5d6628944cc42c734146ea36
+sha256sum albion-trading-9.1.1.apk
+# cb9be3dad1d67dd66a29b7c6f3dcefda2daa300497f846b7e249eeb3f5049fd9
 ```
 
 Si no coincide, no lo instales.
