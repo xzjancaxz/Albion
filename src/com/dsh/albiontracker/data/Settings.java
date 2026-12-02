@@ -39,6 +39,15 @@ public final class Settings {
     private static final String PREFS_NAME = "albion_trading_prefs";
 
     private static final String KEY_PREMIUM = "premium";
+    /**
+     * Marca de la corrección de la cuenta premium por defecto.
+     *
+     * <p>Hasta 9.3.0 {@link #isPremium()} valía {@code true} si nadie había
+     * tocado el interruptor: una cuenta sin premium salía como premium (corona
+     * a color y 4 % de impuesto). Se corrige una sola vez; después manda el
+     * interruptor de Ajustes o lo que detecte la captura.</p>
+     */
+    private static final String KEY_PREMIUM_FIXED = "premium_off_by_default";
     private static final String KEY_START_DATE = "start_date";
     private static final String KEY_SYNC = "sync_enabled";
     private static final String KEY_SERVER = "server";
@@ -64,6 +73,31 @@ public final class Settings {
         Context app = context.getApplicationContext();
         Context target = app != null ? app : context;
         this.prefs = target.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        fixPremiumDefault();
+    }
+
+    /**
+     * Corrige una sola vez el premium heredado de versiones anteriores.
+     *
+     * <p>Antes de esta versión el valor por defecto era {@code true}: una
+     * cuenta sin premium aparecía como premium (corona a color), aunque nunca
+     * se hubiera activado el interruptor. Se deja en {@code false} la primera
+     * vez; el usuario puede volver a activarlo en Ajustes y la captura lo
+     * actualiza sola cuando lo detecta.</p>
+     */
+    private void fixPremiumDefault() {
+        if (prefs.getBoolean(KEY_PREMIUM_FIXED, false)) {
+            return;
+        }
+        boolean previous = prefs.contains(KEY_PREMIUM)
+                && prefs.getBoolean(KEY_PREMIUM, false);
+        prefs.edit()
+                .putBoolean(KEY_PREMIUM, false)
+                .putBoolean(KEY_PREMIUM_FIXED, true)
+                .apply();
+        if (previous) {
+            AppLog.log("Ajustes", "cuenta premium corregida a «sin premium» (por defecto)");
+        }
     }
 
     /** True si se registra la actividad capturada (Ajustes de captura). */
@@ -258,9 +292,15 @@ public final class Settings {
         prefs.edit().putString(KEY_SERVER, server).apply();
     }
 
-    /** True si la cuenta usa premium (impuesto de venta reducido). */
+    /**
+     * True si la cuenta usa premium (impuesto de venta reducido).
+     *
+     * <p>Por defecto <b>no</b>: una cuenta sin premium no debe aparecer como
+     * premium (corona a color y 4 % de impuesto). Se activa en Ajustes o lo
+     * detecta la captura.</p>
+     */
     public boolean isPremium() {
-        return prefs.getBoolean(KEY_PREMIUM, true);
+        return prefs.getBoolean(KEY_PREMIUM, false);
     }
 
     public void setPremium(boolean premium) {
