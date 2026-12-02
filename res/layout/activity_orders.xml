@@ -19,6 +19,7 @@
  android:text="@string/orders_subtitle"
  android:textColor="@color/m3_on_surface_variant"
  android:textSize="11sp" /></LinearLayout><!-- Filtro por mercado y alta de orden, alineados en una sola fila. --><LinearLayout
+ android:id="@+id/orders_filters"
  android:layout_width="match_parent"
  android:layout_height="wrap_content"
  android:layout_marginLeft="12dp"
@@ -70,6 +71,7 @@
  android:text="@string/orders_new" /></LinearLayout><!-- Panel único de la página: la lista (con su cabecera y contador) vive
      dentro de esta tarjeta redondeada, que termina 8dp por encima de la barra
      de navegación. Los filtros de arriba siguen fuera, como en Mercado. --><LinearLayout
+ android:id="@+id/orders_results"
  android:layout_width="match_parent"
  android:layout_height="0dp"
  android:layout_weight="1"

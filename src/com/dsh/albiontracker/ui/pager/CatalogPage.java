@@ -229,6 +229,9 @@ public final class CatalogPage extends BasePage {
     private int treeToken;
     private int itemsToken;
 
+    /** Hay una lectura del árbol en curso: no se lanza otra igual (B-07). */
+    private boolean treeLoading;
+
     /** Recarga diferida de la lista mientras el usuario escribe. */
     private final Runnable searchReload = new Runnable() {
         @Override
@@ -256,6 +259,9 @@ public final class CatalogPage extends BasePage {
                 return;
             }
             loading = false;
+            // El aviso llega al hilo principal: aquí también se libera la
+            // guarda del árbol (B-07) si venía de esa lectura.
+            treeLoading = false;
             updateEmptyState();
             Ui.toast(activity, R.string.err_storage);
         }
@@ -266,8 +272,9 @@ public final class CatalogPage extends BasePage {
     // ------------------------------------------------------------------
 
     /**
-     * Infla la vista de la pestaña, engancha los controles y arranca la carga
-     * del árbol de categorías.
+     * Infla la vista de la pestaña y engancha los controles. La carga del
+     * árbol la lanza {@link #onPageEnter()} (B-07): así el montaje no dispara
+     * dos consultas completas cuando coinciden onCreateView y la entrada.
      *
      * <p>La barra {@code appbar} del layout se oculta porque el pager ya pinta
      * la suya; el {@link Repository} es propio de la página y se cierra en
@@ -281,6 +288,10 @@ public final class CatalogPage extends BasePage {
 
         // El pager ya pinta la barra superior de la app: la del layout sobra.
         com.dsh.albiontracker.ui.AdaptivePanes.apply(root, R.id.cat_filters, R.id.cat_results, 340);
+        // La Activity no se reinfla al rotar: el modo de página baja se
+        // monta y desmonta desde el aviso de tamaño (A-09).
+        com.dsh.albiontracker.ui.AdaptivePanes.watchLowHeight(
+                root, R.id.cat_filters, R.id.cat_results);
         ListRowSupport.hideAppbar(root);
 
         final Activity activity = getActivity();
@@ -325,8 +336,6 @@ public final class CatalogPage extends BasePage {
         setupSearch();
         updateFields();
         updateEmptyState();
-
-        loadTree();
         return root;
     }
 
@@ -352,6 +361,7 @@ public final class CatalogPage extends BasePage {
     public void onDestroyView() {
         treeToken++;
         itemsToken++;
+        treeLoading = false;
         handler.removeCallbacks(searchReload);
         handler.removeCallbacks(errorToast);
         dismiss(itemDialog);
@@ -397,6 +407,7 @@ public final class CatalogPage extends BasePage {
                             return;
                         }
                         filterQuality = index;
+                        publishFilters();
                         field.setText(labels[index]);
                         resetPage();
                         reloadItems();
@@ -472,12 +483,18 @@ public final class CatalogPage extends BasePage {
      * para el subtítulo y el total de objetos.
      */
     private void loadTree() {
+        // B-07: el árbol se pide solo al entrar en la página; esta guarda evita
+        // relanzar la lectura completa si todavía hay una en curso.
+        if (treeLoading) {
+            return;
+        }
         final Repository repo = repository;
         final Activity activity = getActivity();
         if (repo == null || activity == null) {
             return;
         }
         final int token = ++treeToken;
+        treeLoading = true;
         loading = true;
         com.dsh.albiontracker.ui.DataThread.run(new Runnable() {
             @Override
@@ -511,6 +528,7 @@ public final class CatalogPage extends BasePage {
                 activity.runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
+                        treeLoading = false;
                         if (!alive() || token != treeToken) {
                             return;
                         }
@@ -535,6 +553,11 @@ public final class CatalogPage extends BasePage {
             treeSubcategory = SelectionState.subcategory();
             treeLine = SelectionState.line();
             treeLineName = SelectionState.lineName();
+            // M-12: los filtros propios que Calculadora/Nueva orden dejaron en
+            // SelectionState; antes el selector los ignoraba al reabrir.
+            tierFilter = ListPageSupport.clampTier(SelectionState.tier());
+            enchantFilter = ListPageSupport.clampEnchant(SelectionState.enchant());
+            filterQuality = Math.max(0, Math.min(5, SelectionState.quality()));
         }
         updateFields();
         reloadItems();
@@ -584,6 +607,7 @@ public final class CatalogPage extends BasePage {
                     public void onFilterPick(int value) {
                         tierFilter = value;
                         SelectionState.set(treeCategory, treeSubcategory, treeLine, treeLineName);
+                        publishFilters();
                         updateFields();
                         resetPage();
                         reloadItems();
@@ -599,11 +623,24 @@ public final class CatalogPage extends BasePage {
                     public void onFilterPick(int value) {
                         enchantFilter = value;
                         SelectionState.set(treeCategory, treeSubcategory, treeLine, treeLineName);
+                        publishFilters();
                         updateFields();
                         resetPage();
                         reloadItems();
                     }
                 });
+    }
+
+    /**
+     * Publica en {@link SelectionState} los filtros propios de la página.
+     *
+     * <p>Calculadora y Nueva orden los guardan con {@code setFilters} y los
+     * vuelven a aplicar antes de abrir el selector; para que el viaje de vuelta
+     * funcione, aquí se escribe con la misma convención ({@code -1 = todos}).</p>
+     */
+    private void publishFilters() {
+        SelectionState.setFilters(tierFilter == 0 ? -1 : tierFilter,
+                enchantFilter, filterQuality == 0 ? -1 : filterQuality);
     }
 
     /**

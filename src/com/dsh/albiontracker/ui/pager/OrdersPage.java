@@ -91,6 +91,10 @@ public class OrdersPage extends BasePage {
 
         // El pager ya pinta la barra superior de la app: la del layout sobra.
         ListRowSupport.hideAppbar(root);
+        // En horizontal la tarjeta de filtros se come la altura y la lista
+        // queda a 0dp: con la página baja, la columna pasa a desplazarse.
+        com.dsh.albiontracker.ui.AdaptivePanes.watchLowHeight(
+                root, R.id.orders_filters, R.id.orders_results);
 
         final Activity activity = getActivity();
         if (activity == null) {

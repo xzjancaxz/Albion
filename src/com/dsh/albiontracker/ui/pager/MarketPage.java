@@ -210,14 +210,11 @@ public final class MarketPage extends BasePage {
     /** Solo favoritos del mercado actual. */
     private boolean favOnly;
 
-    /** {@code true} cuando el árbol de categorías ya se aplicó. */
+    /** {@code true} cuando la página puede pedir ya la lista de objetos. */
     private boolean treeLoaded;
 
     /** Descarta respuestas de carga antiguas de la lista. */
     private int itemsToken;
-
-    /** Descarta respuestas de carga antiguas del árbol de categorías. */
-    private int treeToken;
 
     /**
      * Sincronización de precios: estado, tandas, pausas y avisos viven en
@@ -271,8 +268,9 @@ public final class MarketPage extends BasePage {
     // ------------------------------------------------------------------
 
     /**
-     * Infla la vista de la pestaña, engancha los controles y arranca la carga
-     * del árbol de categorías.
+     * Infla la vista de la pestaña, engancha los controles y deja la página
+     * lista para cargar la lista (la primera consulta la lanza
+     * {@link #onPageEnter()}).
      *
      * <p>La barra {@code appbar} del layout se oculta porque el pager ya pinta
      * la suya; el {@link Repository} es propio de la página y se cierra en
@@ -287,6 +285,10 @@ public final class MarketPage extends BasePage {
         // El pager ya pinta la barra superior de la app: la del layout sobra.
         ListRowSupport.hideAppbar(root);
         com.dsh.albiontracker.ui.AdaptivePanes.apply(root, R.id.mk_filters, R.id.mk_results, 340);
+        // La Activity no se reinfla al rotar: el modo de página baja se
+        // monta y desmonta desde el aviso de tamaño (A-09).
+        com.dsh.albiontracker.ui.AdaptivePanes.watchLowHeight(
+                root, R.id.mk_filters, R.id.mk_results);
 
         final Activity activity = getActivity();
         if (activity == null) {
@@ -348,7 +350,11 @@ public final class MarketPage extends BasePage {
         setupSearch();
         renderFields();
 
-        loadTree();
+        // B-26: el árbol de categorías no aporta nada a esta página. Antes se
+        // lanzaba `catalogTree()` en segundo plano solo para esperar su fin
+        // (agregación completa sobre `items` descartada); ahora el árbol se da
+        // por listo y el primer `reloadItems()` lo hace onPageEnter().
+        treeLoaded = true;
         return root;
     }
 
@@ -377,7 +383,6 @@ public final class MarketPage extends BasePage {
     public void onDestroyView() {
         final boolean wasSyncing = sync.cancel();
         itemsToken++;
-        treeToken++;
         // Una sincronización en curso deja de pedir lotes al cerrar la vista.
         Thread running = syncThread;
         syncThread = null;
@@ -722,49 +727,6 @@ public final class MarketPage extends BasePage {
     /** Clave del tipo activo, o {@code null} para "Todos los tipos". */
     private String currentLineKey() {
         return treeLine;
-    }
-
-    // ------------------------------------------------------------------
-    // Árbol de categorías
-    // ------------------------------------------------------------------
-
-    /**
-     * Prepara el árbol de categorías en un hilo de fondo y avisa cuando está
-     * listo. El orden de las categorías ya no se guarda: nadie lo leía.
-     */
-    private void loadTree() {
-        final Repository repo = repository;
-        final Activity activity = getActivity();
-        if (repo == null || activity == null) {
-            return;
-        }
-        final int token = ++treeToken;
-        com.dsh.albiontracker.ui.DataThread.run(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    repo.catalogTree();
-                } catch (RuntimeException error) {
-                    activity.runOnUiThread(errorToast);
-                    return;
-                }
-                activity.runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (!alive() || token != treeToken) {
-                            return;
-                        }
-                        applyTree();
-                    }
-                });
-            }
-        });
-    }
-
-    private void applyTree() {
-        treeLoaded = true;
-        renderFields();
-        reloadItems();
     }
 
     // ------------------------------------------------------------------
@@ -1678,8 +1640,14 @@ public final class MarketPage extends BasePage {
             if (adapter == null) {
                 return;
             }
-            adapter.putPrice(item.id(), value);
-            adapter.notifyDataSetChanged();
+            // Con «Todos» el diálogo no tiene mercado de pantalla y su
+            // `screenMarket` nulo devuelve 0: publicarlo borraría el precio de
+            // la fila. Esa fila lee `cheapest`, que se refresca aparte.
+            if (currentMarket() != null) {
+                adapter.putPrice(item.id(), value);
+                adapter.notifyDataSetChanged();
+            }
+            refreshCheapest(item);
         }
 
         @Override

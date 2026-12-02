@@ -223,13 +223,16 @@ public final class FlipsActivity extends BaseActivity {
             });
         }
         updateFields();
-        load();
+        // La carga inicial la hace onResume() (siempre llega después de
+        // onCreate): aquí solo se pintan los filtros. Antes se lanzaba dos
+        // veces la misma consulta completa (B-06).
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        // Los precios pueden haber cambiado mientras estaba en segundo plano.
+        // Primera carga y, después, precios que hayan cambiado mientras la
+        // pantalla estaba en segundo plano.
         load();
     }
 
@@ -422,8 +425,9 @@ public final class FlipsActivity extends BaseActivity {
             row.addView(texts, textLp);
 
             TextView title = new TextView(this);
-            String name = flip.nameEs != null && flip.nameEs.length() > 0
-                    ? flip.nameEs : flip.name;
+            // M-19: el nombre lo resuelve el modelo según el idioma activo;
+            // antes se prefería el español aunque la app estuviera en inglés.
+            String name = flip.localizedName();
             title.setText(name + "  T" + flip.tier + (flip.enchant > 0 ? "." + flip.enchant : ""));
             title.setTextColor(getResources().getColor(R.color.text_primary, getTheme()));
             title.setTextSize(14f);
