@@ -11,8 +11,9 @@ import java.net.URL;
  *
  * <p>El repositorio es público, así que la consulta no lleva token ni envía
  * datos del usuario: solo descarga el JSON de la última release y compara la
- * etiqueta con la versión instalada. La descarga del APK la hace el navegador
- * al pulsar «Actualizar ahora»; aquí no se instala nada.</p>
+ * etiqueta con la versión instalada. La descarga del APK y la apertura del
+ * instalador las hace {@code UpdatePrompt}; aquí no se descarga ni se instala
+ * nada.</p>
  */
 public final class UpdateChecker {
 
@@ -40,10 +41,15 @@ public final class UpdateChecker {
         public final String version;
         /** Notas de la release (puede venir vacío). */
         public final String notes;
-        /** URL del APK adjunto, o la de la release si no hay APK. */
+        /**
+         * URL del APK adjunto; si la release no trae APK, la de la release.
+         * Sin APK no se puede descargar: quien la use debe mirar {@link #hasApk}.
+         */
         public final String downloadUrl;
         /** Página de la release en GitHub. */
         public final String htmlUrl;
+        /** {@code true} si la release trae un APK adjunto descargable. */
+        public final boolean hasApk;
         /**
          * SHA-256 del APK tal y como lo publica GitHub ({@code sha256:…} o hex),
          * o vacío si la release no lo trae. Se usa para verificar la descarga.
@@ -53,11 +59,12 @@ public final class UpdateChecker {
         public final long size;
 
         Update(String version, String notes, String downloadUrl, String htmlUrl,
-               String sha256, long size) {
+               boolean hasApk, String sha256, long size) {
             this.version = version;
             this.notes = notes == null ? "" : notes;
             this.downloadUrl = downloadUrl == null ? "" : downloadUrl;
             this.htmlUrl = htmlUrl == null ? "" : htmlUrl;
+            this.hasApk = hasApk;
             this.sha256 = sha256 == null ? "" : sha256;
             this.size = Math.max(0L, size);
         }
@@ -186,7 +193,7 @@ public final class UpdateChecker {
             }
             boolean hasApk = apk.length() > 0;
             return new Update(version, root.optString("body", ""),
-                    hasApk ? apk : html, html,
+                    hasApk ? apk : html, html, hasApk,
                     hasApk ? digest : "", hasApk ? apkSize : 0L);
         } catch (org.json.JSONException error) {
             return null;

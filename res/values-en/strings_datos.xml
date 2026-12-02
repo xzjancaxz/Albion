@@ -223,4 +223,10 @@
     <string name="dt_activity_damage_self">You</string>
     <string name="dt_activity_damage_unknown">Unknown</string>
     <string name="dt_activity_mob_detail_by">Detail of each death:</string>
+    <!-- ============ Capture service notification (CaptureService) ============ -->
+    <string name="capture_notification_title">Data capture active</string>
+    <string name="capture_notification_text">Reading Albion\'s market with PCAPdroid</string>
+    <string name="capture_notification_channel">Data capture</string>
+    <string name="capture_notification_timeout_title">Capture stopped</string>
+    <string name="capture_notification_timeout_detail">Android stopped the background capture because of the time limit. Start it again to keep reading the market.</string>
 </resources>

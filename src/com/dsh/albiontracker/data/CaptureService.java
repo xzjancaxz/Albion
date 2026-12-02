@@ -1,6 +1,7 @@
 package com.dsh.albiontracker.data;
 
 import com.dsh.albiontracker.AppLog;
+import com.dsh.albiontracker.R;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -235,6 +236,38 @@ public final class CaptureService extends Service {
                     + FINAL_FLUSH_WAIT_MS + " ms");
         }
         super.onDestroy();
+    }
+
+    /**
+     * M-03 / Android 15+: el sistema limita los servicios en primer plano de
+     * tipo {@code dataSync} (6 h acumuladas) y, al agotarse, llama aquí en vez
+     * de cortar el servicio en silencio. Se avisa en la campana y se para;
+     * {@link #onDestroy()} hace el volcado final acotado (SQLite no puede
+     * tocarse desde el hilo principal).
+     *
+     * <p>El método existe desde API 35 y solo lo invoca el sistema en esas
+     * versiones: en Android 8-14 no se llama y no hace falta comprobar SDK.</p>
+     */
+    @Override
+    public void onTimeout(int startId, int fgsType) {
+        AppLog.log("Captura", "Android detuvo la captura en segundo plano por tiempo"
+                + " (tipo " + fgsType + "): se vuelca y se para");
+        try {
+            Context ui = com.dsh.albiontracker.ui.LocaleHelper.wrap(getApplicationContext());
+            if (ui == null) {
+                ui = this;
+            }
+            com.dsh.albiontracker.ui.Notices.init(ui);
+            com.dsh.albiontracker.ui.Notices.add(
+                    ui.getString(R.string.capture_notification_timeout_title),
+                    ui.getString(R.string.capture_notification_timeout_detail), true);
+        } catch (RuntimeException error) {
+            AppLog.failure("CaptureService", "CaptureService#onTimeout", error);
+        } finally {
+            // Pase lo que pase hay que parar: stopSelf() dispara onDestroy(),
+            // que hace el volcado final acotado.
+            stopSelf();
+        }
     }
 
     /** Serializa los volcados: el periódico y el final no deben solaparse. */
@@ -553,10 +586,17 @@ public final class CaptureService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
-        createChannel();
+        // M-21: este servicio corre sin Activity; el idioma de la app solo se
+        // aplica en attachBaseContext, así que la notificación y el canal se
+        // resuelven con un contexto envuelto (antes eran literales en español).
+        Context ui = com.dsh.albiontracker.ui.LocaleHelper.wrap(getApplicationContext());
+        if (ui == null) {
+            ui = this;
+        }
+        createChannel(ui);
         Notification.Builder builder = new Notification.Builder(this, CHANNEL);
-        builder.setContentTitle("Captura de datos activa")
-                .setContentText("Leyendo el mercado de Albion con PCAPdroid")
+        builder.setContentTitle(ui.getString(R.string.capture_notification_title))
+                .setContentText(ui.getString(R.string.capture_notification_text))
                 .setSmallIcon(android.R.drawable.stat_sys_download_done)
                 .setOngoing(true);
         // El servicio pasa a primer plano ANTES de arrancar el receptor: el
@@ -625,7 +665,7 @@ public final class CaptureService extends Service {
         }
     }
 
-    private void createChannel() {
+    private void createChannel(Context ui) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             return;
         }
@@ -634,8 +674,11 @@ public final class CaptureService extends Service {
         if (manager == null) {
             return;
         }
+        // createNotificationChannel actualiza el nombre de un canal existente,
+        // así que también se corrige el de las instalaciones antiguas.
         NotificationChannel channel = new NotificationChannel(CHANNEL,
-                "Captura de datos", NotificationManager.IMPORTANCE_LOW);
+                ui.getString(R.string.capture_notification_channel),
+                NotificationManager.IMPORTANCE_LOW);
         manager.createNotificationChannel(channel);
     }
 

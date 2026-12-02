@@ -92,7 +92,13 @@ public final class AutoSyncJobService extends JobService {
     @Override
     public boolean onStartJob(final JobParameters params) {
         Context base = getApplicationContext();
-        final Context app = base != null ? base : this;
+        Context target = base != null ? base : this;
+        // M-20: este trabajo corre sin Activity y el idioma de la app solo se
+        // aplica en attachBaseContext; sin envolver el contexto, el título y el
+        // detalle de la campana salían en el idioma del móvil. Todo el trabajo
+        // de la pasada usa este contexto ya envuelto.
+        Context wrapped = com.dsh.albiontracker.ui.LocaleHelper.wrap(target);
+        final Context app = wrapped != null ? wrapped : target;
         stopped = false;
         Settings settings = new Settings(app);
         if (!settings.autoSyncEnabled()) {
@@ -247,8 +253,7 @@ public final class AutoSyncJobService extends JobService {
             java.util.List<Repository.Alert> hits = repo.takeTriggeredAlerts();
             for (int h = 0; h < hits.size(); h++) {
                 Repository.Alert hit = hits.get(h);
-                String name = hit.nameEs != null && hit.nameEs.length() > 0
-                        ? hit.nameEs : hit.name;
+                String name = hit.localizedName();
                 com.dsh.albiontracker.ui.Notices.add(
                         context.getString(com.dsh.albiontracker.R.string.alert_title),
                         name + " · " + hit.city, false);

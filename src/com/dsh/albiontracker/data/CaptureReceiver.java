@@ -90,13 +90,16 @@ public final class CaptureReceiver {
     /**
      * UID de PCAPdroid, o -1 si no se pudo resolver.
      *
-     * <p>Se usa para comprobar, por {@code /proc/net/tcp}, que quien se conecta
-     * es el proceso de PCAPdroid y no otra app. Es la comprobación más fuerte
-     * posible desde Java: {@code SO_PEERCRED} solo existe para sockets UNIX,
-     * no para TCP, y Android no expone credenciales del par en {@code Socket}.
-     * Si el sistema oculta {@code /proc/net/tcp} (SELinux) o no se puede
-     * resolver el UID del cliente, la conexión se RECHAZA (fail-closed) y se
-     * registra el motivo.</p>
+     * <p>Se usa para comparar, por {@code /proc/net/tcp}, el UID de quien se
+     * conecta con el de PCAPdroid. Es la comprobación más fuerte posible desde
+     * Java: {@code SO_PEERCRED} solo existe para sockets UNIX, no para TCP, y
+     * Android no expone credenciales del par en {@code Socket}. Si el UID del
+     * cliente no se puede resolver (Android puede ocultar {@code /proc/net/tcp},
+     * p. ej. desde Android 10), el flujo se ACEPTA y se valida después por su
+     * cabecera PCAP: es una mitigación débil, porque la cabecera puede
+     * falsificarse, y una decisión de producto; con el rechazo estricto la
+     * captura no arrancaba en esos dispositivos (ver CHANGELOG 9.3.0). Un UID
+     * resuelto distinto del de PCAPdroid SÍ se rechaza.</p>
      */
     private static volatile int collectorUid = -1;
 
@@ -340,13 +343,14 @@ public final class CaptureReceiver {
                         }
                     }
                     // Defensa en profundidad: el socket ya está ligado a
-                    // 127.0.0.1, pero además se exige que quien se conecte sea
-                    // el proceso de PCAPdroid. ALTO-01: la comprobación es
-                    // fail-closed; antes, si no se podía resolver el UID, se
-                    // aceptaba el flujo y cualquier app local podía inyectar.
-                    // La ventana de aceptación es la de la propia sesión: solo
-                    // se acepta mientras este hilo es el de la generación
-                    // actual (start→stop) y con un único cliente activo.
+                    // 127.0.0.1, pero además se compara el UID del cliente con
+                    // el de PCAPdroid. Si Android oculta /proc/net/tcp no hay UID
+                    // que comparar: se acepta el flujo (decisión de producto, ver
+                    // CHANGELOG 9.3.0) y se valida después por la cabecera PCAP;
+                    // un UID resuelto distinto sí se rechaza. La ventana de
+                    // aceptación es la de la propia sesión: solo se acepta
+                    // mientras este hilo es el de la generación actual
+                    // (start→stop) y con un único cliente activo.
                     int expected = collectorUid;
                     if (expected < 0) {
                         AppLog.log("Pcap", "conexión rechazada: no se pudo resolver"

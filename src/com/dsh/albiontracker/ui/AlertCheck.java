@@ -49,8 +49,7 @@ public final class AlertCheck {
                     // publicar desde el hilo de datos.
                     for (int i = 0; i < hits.size(); i++) {
                         Repository.Alert hit = hits.get(i);
-                        String name = hit.nameEs != null && hit.nameEs.length() > 0
-                                ? hit.nameEs : hit.name;
+                        String name = hit.localizedName();
                         Notices.add(title, name + " · " + hit.city, false);
                     }
                     // Solo después de publicarlos se borran de la base.

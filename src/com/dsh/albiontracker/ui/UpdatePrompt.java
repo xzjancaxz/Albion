@@ -393,8 +393,21 @@ public final class UpdatePrompt {
         now.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                final String url = update.downloadUrl.length() > 0
-                        ? update.downloadUrl : update.htmlUrl;
+                if (!update.hasApk) {
+                    // M-02: la release no trae APK; downloadUrl es la página
+                    // HTML y descargarla siempre fallaba la validación. Se
+                    // abre la página en el navegador y no se descarga nada.
+                    String page = update.htmlUrl.length() > 0
+                            ? update.htmlUrl : update.downloadUrl;
+                    if (page.length() == 0) {
+                        Ui.toast(activity, R.string.upd_error);
+                        return;
+                    }
+                    open(activity, page);
+                    dialog.dismiss();
+                    return;
+                }
+                final String url = update.downloadUrl;
                 if (url.length() == 0) {
                     Ui.toast(activity, R.string.upd_error);
                     return;
@@ -403,7 +416,6 @@ public final class UpdatePrompt {
                     askInstallPermission(activity);
                     return;
                 }
-                prefs.edit().putString("dismissed", update.version).apply();
                 now.setEnabled(false);
                 now.setVisibility(View.GONE);
                 later.setEnabled(false);
@@ -451,8 +463,13 @@ public final class UpdatePrompt {
                                         bar.setIndeterminate(false);
                                         bar.setProgress(100);
                                         status.setText(R.string.upd_installing);
-                                        dialog.dismiss();
                                         if (!canInstallPackages(activity)) {
+                                            // B-01: sin permiso el instalador no
+                                            // abre; se borra el APK en vez de
+                                            // dejarlo huérfano y el diálogo sigue
+                                            // abierto para reintentar.
+                                            apk.delete();
+                                            restoreActions(progressBox, now, later);
                                             askInstallPermission(activity);
                                             return;
                                         }
@@ -465,7 +482,16 @@ public final class UpdatePrompt {
                                                             ? R.string.upd_install_no_installer
                                                             : R.string.upd_install_error);
                                             apk.delete();
+                                            restoreActions(progressBox, now, later);
+                                            return;
                                         }
+                                        // M-01: «descartada» solo cuando el
+                                        // instalador ya arrancó. Si la descarga,
+                                        // el permiso o la instalación fallan, el
+                                        // aviso vuelve a salir más adelante.
+                                        prefs.edit().putString("dismissed",
+                                                update.version).apply();
+                                        dialog.dismiss();
                                     }
                                 });
                             }
@@ -526,6 +552,18 @@ public final class UpdatePrompt {
         if (!alreadyNotified) {
             Notices.add(noticeTitle, noticeDetail, false);
         }
+    }
+
+    /**
+     * Devuelve el diálogo a su estado normal cuando la descarga o la
+     * instalación no llegan a arrancar: se oculta el progreso y vuelven los
+     * botones para poder reintentar sin cerrar el aviso.
+     */
+    private static void restoreActions(LinearLayout progressBox, TextView now, TextView later) {
+        progressBox.setVisibility(View.GONE);
+        now.setEnabled(true);
+        now.setVisibility(View.VISIBLE);
+        later.setEnabled(true);
     }
 
     /** Quita marcas de Markdown y deja las primeras líneas legibles. */
