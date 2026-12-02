@@ -7,243 +7,251 @@
     Catálogo (ocho mercados + "Sincronizar objeto" en la novena celda) y, al
     final, la edición del precio del mercado de la pantalla: no hay selector de
     ciudad, se usa el mercado que ya muestra la lista.
+
+    Todo el contenido va dentro de un ScrollView: el diálogo mide más de 600dp
+    de alto y en ventanas bajas (horizontal, teclado abierto) los botones
+    Guardar/Quitar quedaban fuera y no se podían pulsar. En vertical el
+    ScrollView mide lo que mide su contenido, así que el aspecto no cambia.
 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:minWidth="300dp"
-    android:orientation="vertical"
-    android:padding="16dp">
+    android:scrollbars="vertical">
 
-    <!-- Titulo + estrella de favorito + boton X de cerrar, arriba a la derecha
-         (igual que Catalogo). Los dos botones tienen 48dp de zona pulsable. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="vertical"
+        android:padding="16dp">
 
-        <ImageView
-            android:id="@+id/mk_dialog_image"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:layout_marginRight="10dp"
-            android:background="@drawable/bg_input"
-            android:contentDescription="@null"
-            android:scaleType="fitCenter" />
-
-        <TextView android:id="@+id/mk_dialog_title" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:textColor="@color/m3_on_surface" android:textSize="16sp" android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/mk_dialog_fav"
-            android:layout_width="48dp"
+        <!-- Titulo + estrella de favorito + boton X de cerrar, arriba a la derecha
+             (igual que Catalogo). Los dos botones tienen 48dp de zona pulsable. -->
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:layout_marginLeft="6dp"
-            android:background="@drawable/bg_input"
-            android:clickable="true"
-            android:contentDescription="@string/favorites_title"
-            android:focusable="true"
-            android:gravity="center"
-            android:text="☆"
-            android:textColor="@color/m3_tertiary"
-            android:textSize="20sp" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
+            <ImageView
+                android:id="@+id/mk_dialog_image"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginRight="10dp"
+                android:background="@drawable/bg_input"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter" />
+
+            <TextView android:id="@+id/mk_dialog_title" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:textColor="@color/m3_on_surface" android:textSize="16sp" android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/mk_dialog_fav"
+                android:layout_width="48dp"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:layout_marginLeft="6dp"
+                android:background="@drawable/bg_input"
+                android:clickable="true"
+                android:contentDescription="@string/favorites_title"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="☆"
+                android:textColor="@color/m3_tertiary"
+                android:textSize="20sp" />
+
+            <TextView
+                android:id="@+id/mk_dialog_close_x"
+                android:layout_width="48dp"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:layout_marginLeft="8dp"
+                android:background="@drawable/bg_input"
+                android:clickable="true"
+                android:contentDescription="@string/mk_close"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/mk_close_x"
+                android:textColor="@color/danger"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- "T5.2 · Buena · Espada ancha". -->
         <TextView
-            android:id="@+id/mk_dialog_close_x"
-            android:layout_width="48dp"
+            android:id="@+id/mk_dialog_meta"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:layout_marginLeft="8dp"
-            android:background="@drawable/bg_input"
-            android:clickable="true"
-            android:contentDescription="@string/mk_close"
-            android:focusable="true"
-            android:gravity="center"
-            android:text="@string/mk_close_x"
-            android:textColor="@color/danger"
-            android:textSize="18sp"
+            android:layout_marginTop="3dp"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textColor="@color/m3_on_surface_variant"
+            android:textSize="11sp" />
+
+        <!-- Se oculta en cuanto llegan los precios de los ocho mercados. -->
+        <TextView
+            android:id="@+id/mk_dialog_loading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="@string/mk_dialog_loading_prices"
+            android:textColor="@color/m3_on_surface_variant"
+            android:textSize="11sp" />
+
+        <!-- Rejilla 3x3: ocho mercados y "Sincronizar objeto" en la ultima celda. -->
+        <LinearLayout
+            android:id="@+id/mk_dialog_grid"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="vertical" />
+
+        <!-- Edicion del precio: siempre el mercado y la calidad de la pantalla. -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="@string/mk_history_title"
+            android:textColor="@color/m3_on_surface"
+            android:textSize="12sp"
             android:textStyle="bold" />
-    </LinearLayout>
 
-    <!-- "T5.2 · Buena · Espada ancha". -->
-    <TextView
-        android:id="@+id/mk_dialog_meta"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="3dp"
-        android:ellipsize="end"
-        android:maxLines="2"
-        android:textColor="@color/m3_on_surface_variant"
-        android:textSize="11sp" />
-
-    <!-- Se oculta en cuanto llegan los precios de los ocho mercados. -->
-    <TextView
-        android:id="@+id/mk_dialog_loading"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:text="@string/mk_dialog_loading_prices"
-        android:textColor="@color/m3_on_surface_variant"
-        android:textSize="11sp" />
-
-    <!-- Rejilla 3x3: ocho mercados y "Sincronizar objeto" en la ultima celda. -->
-    <LinearLayout
-        android:id="@+id/mk_dialog_grid"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:orientation="vertical" />
-
-    <!-- Edicion del precio: siempre el mercado y la calidad de la pantalla. -->
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:text="@string/mk_history_title"
-        android:textColor="@color/m3_on_surface"
-        android:textSize="12sp"
-        android:textStyle="bold" />
-
-    <com.dsh.albiontracker.ui.GoldChart
-        android:id="@+id/mk_dialog_history"
-        android:layout_width="match_parent"
-        android:layout_height="120dp"
-        android:layout_marginTop="4dp" />
-
-    <TextView
-        android:id="@+id/mk_history_empty"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:text="@string/mk_history_empty"
-        android:textColor="@color/m3_on_surface_variant"
-        android:textSize="11sp"
-        android:visibility="gone" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:orientation="horizontal">
+        <com.dsh.albiontracker.ui.GoldChart
+            android:id="@+id/mk_dialog_history"
+            android:layout_width="match_parent"
+            android:layout_height="120dp"
+            android:layout_marginTop="4dp" />
 
         <TextView
-            android:id="@+id/mk_hist_1d"
-            android:layout_width="wrap_content"
+            android:id="@+id/mk_history_empty"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="26dp"
-            android:background="@drawable/bg_chip"
-            android:gravity="center"
-            android:paddingLeft="10dp"
-            android:paddingRight="10dp"
-            android:text="@string/mk_history_1d"
+            android:layout_marginTop="2dp"
+            android:text="@string/mk_history_empty"
             android:textColor="@color/m3_on_surface_variant"
-            android:textSize="10sp" />
+            android:textSize="11sp"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/mk_hist_1d"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="26dp"
+                android:background="@drawable/bg_chip"
+                android:gravity="center"
+                android:paddingLeft="10dp"
+                android:paddingRight="10dp"
+                android:text="@string/mk_history_1d"
+                android:textColor="@color/m3_on_surface_variant"
+                android:textSize="10sp" />
+
+            <TextView
+                android:id="@+id/mk_hist_7d"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="26dp"
+                android:layout_marginLeft="6dp"
+                android:background="@drawable/bg_chip"
+                android:gravity="center"
+                android:paddingLeft="10dp"
+                android:paddingRight="10dp"
+                android:text="@string/mk_history_7d"
+                android:textColor="@color/m3_on_surface_variant"
+                android:textSize="10sp" />
+
+            <TextView
+                android:id="@+id/mk_hist_30d"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="26dp"
+                android:layout_marginLeft="6dp"
+                android:background="@drawable/bg_chip"
+                android:gravity="center"
+                android:paddingLeft="10dp"
+                android:paddingRight="10dp"
+                android:text="@string/mk_history_30d"
+                android:textColor="@color/m3_on_surface_variant"
+                android:textSize="10sp" />
+        </LinearLayout>
 
         <TextView
-            android:id="@+id/mk_hist_7d"
+            android:id="@+id/mk_dialog_edit_label"
+            style="@style/Label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:minHeight="26dp"
-            android:layout_marginLeft="6dp"
-            android:background="@drawable/bg_chip"
-            android:gravity="center"
-            android:paddingLeft="10dp"
-            android:paddingRight="10dp"
-            android:text="@string/mk_history_7d"
-            android:textColor="@color/m3_on_surface_variant"
-            android:textSize="10sp" />
+            android:layout_marginTop="12dp" />
 
+        <!-- Precio guardado para ese mercado y calidad; "—" si no hay dato. -->
         <TextView
-            android:id="@+id/mk_hist_30d"
-            android:layout_width="wrap_content"
+            android:id="@+id/mk_dialog_current"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="26dp"
-            android:layout_marginLeft="6dp"
-            android:background="@drawable/bg_chip"
-            android:gravity="center"
-            android:paddingLeft="10dp"
-            android:paddingRight="10dp"
-            android:text="@string/mk_history_30d"
-            android:textColor="@color/m3_on_surface_variant"
-            android:textSize="10sp" />
-    </LinearLayout>
+            android:layout_marginTop="2dp"
+            android:textColor="@color/m3_on_surface"
+            android:textSize="12sp" />
 
-    <TextView
-        android:id="@+id/mk_dialog_edit_label"
-        style="@style/Label"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp" />
-
-    <!-- Precio guardado para ese mercado y calidad; "—" si no hay dato. -->
-    <TextView
-        android:id="@+id/mk_dialog_current"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:textColor="@color/m3_on_surface"
-        android:textSize="12sp" />
-
-    <EditText
-        android:id="@+id/mk_dialog_price"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:minHeight="44dp"
-        android:layout_marginTop="6dp"
-        android:background="@drawable/bg_input"
-        android:hint="@string/mk_price_hint"
-        android:imeOptions="actionDone"
-        android:inputType="number"
-        android:maxLines="1"
-        android:paddingLeft="12dp"
-        android:paddingRight="12dp"
-        android:textColor="@color/m3_on_surface"
-        android:textColorHint="@color/m3_on_surface_variant"
-        android:textSize="14sp" />
-
-    <!-- Guardar y Quitar, lado a lado, para dejar alto a la rejilla. -->
-    <TextView
-        android:id="@+id/mk_dialog_alert"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:minHeight="44dp"
-        android:layout_marginTop="8dp"
-        android:background="@drawable/bg_input"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center"
-        android:text="@string/alert_create"
-        android:textColor="@color/m3_primary"
-        android:textSize="12sp" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:orientation="horizontal">
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/mk_dialog_save"
-            style="@style/Widget.Material3.Button"
-            android:layout_width="0dp"
+        <EditText
+            android:id="@+id/mk_dialog_price"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="44dp"
-            android:layout_weight="1"
-            android:text="@string/mk_save" />
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_input"
+            android:hint="@string/mk_price_hint"
+            android:imeOptions="actionDone"
+            android:inputType="number"
+            android:maxLines="1"
+            android:paddingLeft="12dp"
+            android:paddingRight="12dp"
+            android:textColor="@color/m3_on_surface"
+            android:textColorHint="@color/m3_on_surface_variant"
+            android:textSize="14sp" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/mk_dialog_remove"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="wrap_content"
+        <!-- Guardar y Quitar, lado a lado, para dejar alto a la rejilla. -->
+        <TextView
+            android:id="@+id/mk_dialog_alert"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="44dp"
-            android:layout_marginStart="8dp"
-            android:minWidth="96dp"
-            android:visibility="gone"
-            android:text="@string/mk_remove" />
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_input"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="@string/alert_create"
+            android:textColor="@color/m3_primary"
+            android:textSize="12sp" />
 
-        
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/mk_dialog_save"
+                style="@style/Widget.Material3.Button"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:minHeight="44dp"
+                android:layout_weight="1"
+                android:text="@string/mk_save" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/mk_dialog_remove"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="44dp"
+                android:layout_marginStart="8dp"
+                android:minWidth="96dp"
+                android:visibility="gone"
+                android:text="@string/mk_remove" />
+        </LinearLayout>
     </LinearLayout>
-
-</LinearLayout>
+</ScrollView>

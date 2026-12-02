@@ -152,6 +152,24 @@ final class MarketItemDialog {
     /** Descarta lecturas antiguas de la lista de precios del diálogo. */
     private int priceToken;
 
+    /** Descarta lecturas antiguas del favorito (ciudad o toque de la estrella). */
+    private int favoriteToken;
+
+    /**
+     * Estado optimista de la estrella para la ciudad elegida: lo comparten la
+     * lectura inicial, la recarga al cambiar de ciudad y el toque del usuario.
+     */
+    private boolean favorite;
+
+    /** Descarta series de histórico antiguas (1D/7D/30D o cambio de ciudad). */
+    private int historyToken;
+
+    /** Días de la última serie de histórico pedida: se recarga al cambiar de ciudad. */
+    private int historyDays = 7;
+
+    /** Gráfica del histórico, para recargarla con la ciudad elegida. */
+    private GoldChart historyChart;
+
     /** Se activa al cerrar el diálogo o la vista: no se toca ninguna vista más. */
     private boolean closed;
 
@@ -221,7 +239,6 @@ final class MarketItemDialog {
                     (TextView) content.findViewById(R.id.mk_dialog_edit_label);
             final EditText input = (EditText) content.findViewById(R.id.mk_dialog_price);
             final Button save = (Button) content.findViewById(R.id.mk_dialog_save);
-            final Button removeButton = (Button) content.findViewById(R.id.mk_dialog_remove);
             final TextView closeX = (TextView) content.findViewById(R.id.mk_dialog_close_x);
             final TextView alertButton = (TextView) content.findViewById(R.id.mk_dialog_alert);
             if (alertButton != null) {
@@ -240,7 +257,9 @@ final class MarketItemDialog {
                 final int favQuality = host.qualityOf(item);
                 final String favMarket = dialogMarket(item);
                 final Repository repoFav = repository;
-                final boolean[] isFav = new boolean[]{false};
+                // La lectura inicial no puede pisar un toque rápido del usuario:
+                // el toque incrementa el token y esta respuesta se descarta.
+                final int favToken = ++favoriteToken;
                 fav.setText("☆");
                 DataThread.run(new Runnable() {
                     @Override
@@ -257,10 +276,10 @@ final class MarketItemDialog {
                         DataThread.post(new Runnable() {
                             @Override
                             public void run() {
-                                if (!alive()) {
+                                if (!alive() || favToken != favoriteToken) {
                                     return;
                                 }
-                                isFav[0] = saved;
+                                favorite = saved;
                                 fav.setText(saved ? "★" : "☆");
                             }
                         });
@@ -270,9 +289,14 @@ final class MarketItemDialog {
                     @Override
                     public void onClick(View view) {
                         // La estrella responde al instante; la base va detrás.
-                        isFav[0] = !isFav[0];
-                        final boolean nowFav = isFav[0];
-                        final String wanted = favMarket;
+                        // El toque invalida la lectura que estuviera en vuelo.
+                        favoriteToken++;
+                        favorite = !favorite;
+                        final boolean nowFav = favorite;
+                        // La escritura va a la ciudad elegida ahora, no a la que
+                        // estaba al abrir la ficha: el javadoc de la clase ya
+                        // dice que el favorito sigue a la ciudad de la rejilla.
+                        final String wanted = dialogMarket(item);
                         fav.setText(nowFav ? "★" : "☆");
                         DataThread.run(new Runnable() {
                             @Override
@@ -294,11 +318,11 @@ final class MarketItemDialog {
                                     DataThread.post(new Runnable() {
                                         @Override
                                         public void run() {
-                                            if (!alive() || isFav[0] != nowFav) {
+                                            if (!alive() || favorite != nowFav) {
                                                 return;
                                             }
-                                            isFav[0] = !nowFav;
-                                            fav.setText(isFav[0] ? "★" : "☆");
+                                            favorite = !nowFav;
+                                            fav.setText(favorite ? "★" : "☆");
                                         }
                                     });
                                     return;
@@ -327,6 +351,8 @@ final class MarketItemDialog {
             }
             final GoldChart history = (GoldChart) content.findViewById(R.id.mk_dialog_history);
             if (history != null) {
+                // Se guarda para poder recargar la gráfica al cambiar de ciudad.
+                historyChart = history;
                 final TextView d1 = (TextView) content.findViewById(R.id.mk_hist_1d);
                 final TextView d7 = (TextView) content.findViewById(R.id.mk_hist_7d);
                 final TextView d30 = (TextView) content.findViewById(R.id.mk_hist_30d);
@@ -359,49 +385,10 @@ final class MarketItemDialog {
             // Se muestra antes de tocar ningún dato ni lanzar ninguna carga.
             dialog.show();
 
-            // «Quitar» solo tiene sentido si ese mercado y calidad tienen precio.
-            // La lectura va al hilo de datos: es una consulta, no un adorno.
-            final Repository dialogRepo = repository;
-            if (dialogRepo != null) {
-                DataThread.run(new Runnable() {
-                    @Override
-                    public void run() {
-                        long stored = 0L;
-                        try {
-                            stored = dialogRepo.price(dialogMarket(item), item.id(),
-                                    host.qualityOf(item));
-                        } catch (RuntimeException error) {
-                            AppLog.failure("MarketItemDialog", "MarketItemDialog#run", error);
-                            stored = 0L;
-                        }
-                        final long storedPrice = stored;
-                        activity.runOnUiThread(new Runnable() {
-                            @Override
-                            public void run() {
-                                if (!alive() || !dialog.isShowing()) {
-                                    return;
-                                }
-                                if (removeButton == null) {
-                                    return;
-                                }
-                                if (storedPrice <= 0L) {
-                                    removeButton.setVisibility(View.GONE);
-                                    return;
-                                }
-                                removeButton.setVisibility(View.VISIBLE);
-                                removeButton.setOnClickListener(new View.OnClickListener() {
-                                    @Override
-                                    public void onClick(View view) {
-                                        deletePrice(item, dialog);
-                                    }
-                                });
-                            }
-                        });
-                    }
-                });
-            }
-
-            // A partir de aquí solo se rellena un diálogo ya visible.
+            // «Quitar» lo decide solo refreshPrices (con su token): así una
+            // lectura inicial antigua no puede dejar el botón visible para una
+            // ciudad que ya no es la elegida. A partir de aquí solo se rellena
+            // un diálogo ya visible.
             title.setText(MarketPage.displayName(item));
             meta.setText(activity.getString(R.string.mk_dialog_subtitle, item.tierLabel(),
                     qualityLabel(host.qualityOf(item)), MarketPage.safe(item.localizedLineName())));
@@ -500,6 +487,9 @@ final class MarketItemDialog {
                     }
                     refreshPrices(item, dialog, cells, current, input, true);
                     refreshFavorite(dialog, item);
+                    // La gráfica también es de la ciudad elegida: se recarga
+                    // con la nueva y su propio token (M-13).
+                    loadHistory(item, historyChart, historyDays);
                 }
             });
         }
@@ -587,6 +577,7 @@ final class MarketItemDialog {
         final String market = dialogMarket(item);
         final int quality = host.qualityOf(item);
         final String itemId = item.id();
+        final int token = ++favoriteToken;
         DataThread.run(new Runnable() {
             @Override
             public void run() {
@@ -599,7 +590,11 @@ final class MarketItemDialog {
                 DataThread.post(new Runnable() {
                     @Override
                     public void run() {
-                        if (alive() && dialog.isShowing()) {
+                        // Si entretanto se eligió otra ciudad o se tocó la
+                        // estrella, esta lectura ya no vale.
+                        if (alive() && dialog.isShowing()
+                                && token == favoriteToken) {
+                            favorite = saved;
                             star.setText(saved ? "★" : "☆");
                         }
                     }
@@ -661,13 +656,29 @@ final class MarketItemDialog {
                         if (markets[i] == null || markets[i].length() == 0) {
                             continue;
                         }
-                        Map<String, Long> found = q == 0
-                                ? repo.pricesForAnyQuality(markets[i], ids)
-                                : repo.pricesFor(markets[i], q, ids);
-                        Long value = found == null ? null : found.get(itemId);
-                        values[i] = value == null ? 0L : value.longValue();
+                        // Calidad de la fila cuyo precio se pinta: con «Todas»
+                        // es la del precio más barato, no siempre la 1. La
+                        // fecha se lee de ESA misma fila.
+                        int rowQuality = q;
+                        if (q == 0) {
+                            Map<String, Repository.Deal> deals =
+                                    repo.cheapestWithQuality(markets[i], ids);
+                            Repository.Deal deal =
+                                    deals == null ? null : deals.get(itemId);
+                            rowQuality = deal == null ? 0 : deal.quality;
+                            values[i] = deal == null ? 0L : deal.price;
+                        } else {
+                            Map<String, Long> found = repo.pricesFor(markets[i], q, ids);
+                            Long value = found == null ? null : found.get(itemId);
+                            values[i] = value == null ? 0L : value.longValue();
+                        }
+                        if (rowQuality < 1 || rowQuality > 5) {
+                            // Sin fila de precio no hay fecha que enseñar.
+                            updated[i] = 0L;
+                            continue;
+                        }
                         Map<String, Long> stamps =
-                                repo.priceUpdatedFor(markets[i], ids, q <= 0 ? 1 : q);
+                                repo.priceUpdatedFor(markets[i], ids, rowQuality);
                         Long stamp = stamps == null ? null : stamps.get(itemId);
                         updated[i] = stamp == null ? 0L : stamp.longValue();
                     }
@@ -701,7 +712,10 @@ final class MarketItemDialog {
                             }
                             Button rem = (Button) dialog.findViewById(R.id.mk_dialog_remove);
                             if (rem != null) {
-                                rem.setVisibility(selectedValue > 0L
+                                // «Quitar» exige fila en la ciudad y calidad del
+                                // diálogo: si no, borraría nada (o la de otra
+                                // ciudad) y avisaría de un borrado inexistente.
+                                rem.setVisibility(dialogValue > 0L
                                         ? View.VISIBLE : View.GONE);
                                 rem.setOnClickListener(new View.OnClickListener() {
                                     @Override
@@ -1031,6 +1045,11 @@ final class MarketItemDialog {
         if (item == null || chart == null) {
             return;
         }
+        historyDays = days;
+        // Cada petición invalida la anterior: pulsar 1D y enseguida 30D no
+        // puede acabar pintando la serie de 1D.
+        final int token = ++historyToken;
+        final int requestedDays = days;
         final View root = (View) chart.getParent();
         final TextView empty = root == null ? null
                 : (TextView) root.findViewById(R.id.mk_history_empty);
@@ -1069,7 +1088,8 @@ final class MarketItemDialog {
                 activity.runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
-                        if (!alive()) {
+                        if (!alive() || token != historyToken
+                                || requestedDays != historyDays) {
                             return;
                         }
                         if (chart != null) {
@@ -1166,8 +1186,13 @@ final class MarketItemDialog {
             public void run() {
                 boolean done;
                 try {
+                    // Solo hay borrado si la fila existía y deja de existir:
+                    // removePrice es idempotente y no devuelve filas afectadas,
+                    // así que sin esta comprobación se avisaba de un borrado
+                    // que no había ocurrido.
+                    long before = repo.price(market, item.id(), q);
                     repo.removePrice(market, item.id(), q);
-                    done = true;
+                    done = before > 0L && repo.price(market, item.id(), q) <= 0L;
                 } catch (RuntimeException error) {
                     done = false;
                 }

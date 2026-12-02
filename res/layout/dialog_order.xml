@@ -1,5 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!--
+    Diálogo de una orden (Órdenes). El formulario va dentro de un ScrollView: en
+    horizontal (o con el teclado abierto) los botones Guardar, Recibir y
+    Eliminar quedaban por debajo del borde y no se podían pulsar. En vertical el
+    ScrollView mide lo que mide su contenido, así que el aspecto no cambia.
+-->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+ android:layout_width="match_parent"
+ android:layout_height="wrap_content"
+ android:scrollbars="vertical"><LinearLayout
  android:layout_width="match_parent"
  android:layout_height="wrap_content"
  android:orientation="vertical"
@@ -90,4 +99,4 @@
  android:textColor="@color/m3_on_error_container"
  android:textSize="13sp"
  android:textStyle="bold" />
-</LinearLayout>
+</LinearLayout></ScrollView>
