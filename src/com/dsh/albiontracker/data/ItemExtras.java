@@ -166,6 +166,18 @@ public final class ItemExtras {
         load(context);
     }
 
+    /**
+     * True si {@code item_extras.txt} ya está parseado en memoria.
+     *
+     * <p>La interfaz lo consulta antes de pedir los datos ampliados (M-08): si
+     * el precargado de arranque aún no ha terminado, la ficha se pinta sin
+     * ellos en vez de leer y parsear el asset en el hilo principal. Un fallo no
+     * se cachea, así que puede pasar de {@code false} a {@code true} después.</p>
+     */
+    public static boolean isLoaded() {
+        return loaded;
+    }
+
     private static void load(Context context) {
         if (loaded || context == null) {
             // Sin contexto no hay de dónde leer y NO se cachea el fallo.
@@ -286,9 +298,11 @@ public final class ItemExtras {
     /**
      * Poder de objeto por nivel: {@code 700,800,900…}.
      *
-     * <p>Un valor no numérico se salta en vez de guardarse como 0: la lista se
-     * indexa por nivel de encantamiento, así que un hueco convertido en 0
-     * desplazaría todos los poderes siguientes.</p>
+     * <p>La lista se indexa por nivel de encantamiento, así que un valor roto
+     * <b>ocupa su posición</b> con un 0 en vez de saltarse: descartarlo era
+     * justo lo que desplazaba todos los poderes siguientes (B-03). Un 0 nunca
+     * se enseña: {@link #powerAt} lo devuelve como «sin dato» y la ficha usa la
+     * regla de +100 por encantamiento.</p>
      */
     private static void parsePowers(String field, Extra extra) {
         if (field.length() == 0) {
@@ -298,13 +312,16 @@ public final class ItemExtras {
         for (int i = 0; i < parts.length; i++) {
             String value = parts[i].trim();
             if (value.length() == 0) {
+                // Hueco vacío: conserva el nivel con 0 para no desplazar.
+                extra.powerByLevel.add(Integer.valueOf(0));
                 continue;
             }
             try {
                 extra.powerByLevel.add(Integer.valueOf(
                         (int) Double.parseDouble(value)));
             } catch (NumberFormatException notANumber) {
-                // valor roto: se salta, no ocupa un nivel
+                // Valor roto: ocupa su nivel con 0 en vez de mover los demás.
+                extra.powerByLevel.add(Integer.valueOf(0));
             }
         }
     }

@@ -46,8 +46,9 @@ final class TradeRepository {
 
     /**
      * Base de datos de la fachada: la apertura perezosa ({@code db()}) y
-     * {@code close()} viven solo allí, así que todos los repositorios ven
-     * siempre la misma conexión, incluso después de cerrar y reabrir.
+     * {@code close()} viven solo allí, así que es el único punto de verdad de
+     * la conexión. Un {@link Repository} cerrado ya no se reabre (M-22): esta
+     * llamada lanza {@link IllegalStateException}.
      */
     private SQLiteDatabase db() {
         return repository.database();
@@ -63,18 +64,20 @@ final class TradeRepository {
      * ({@link SQLiteDatabaseLockedException}) o si la conexión se cerró entre
      * {@code db()} y el momento de usarla ({@link IllegalStateException}).
      *
-     * <p>La conexión se vuelve a pedir en cada intento, así que tras un
-     * {@code close()} de otro hilo la escritura se hace sobre la conexión
-     * nueva en vez de perderse. La espera de SQLite ({@code busy_timeout}) ya
-     * ocurre dentro de la llamada; aquí no se añade una espera larga y, en el
-     * hilo principal, no se duerme nada (nada de ANR).</p>
+     * <p>La conexión se pide en cada intento, pero un cierre de la fachada ya
+     * no se reabre (M-22): si el {@link Repository} está cerrado, la excepción
+     * acaba propagándose; el reintento solo cubre el bloqueo de SQLite. La
+     * espera de SQLite ({@code busy_timeout}) ya ocurre dentro de la llamada;
+     * aquí no se añade una espera larga y, en el hilo principal, no se duerme
+     * nada (nada de ANR).</p>
      */
     private <T> T write(Write<T> work) {
         RuntimeException last = null;
         for (int attempt = 1; attempt <= WRITE_ATTEMPTS; attempt++) {
             try {
-                // La conexión se pide en cada intento: si otro hilo la cerró,
-                // db() la reabre y la escritura se hace sobre la nueva.
+                // La conexión se pide en cada intento por si se cerró mientras
+                // la fachada seguía viva; un Repository cerrado ya no se
+                // reabre (M-22) y db() lanza IllegalStateException.
                 return work.run(db());
             } catch (SQLiteDatabaseLockedException busy) {
                 last = busy;

@@ -84,7 +84,12 @@ public final class ItemCardFacts {
     public static void fill(Context context, Item item, View content, int quality) {
         ItemFacts.Item facts;
         try {
-            facts = ItemFacts.item(context, item.id());
+            // M-08: no se parsea el asset en el hilo de interfaz. Si el
+            // precargado de arranque (un hilo de datos) aún no ha terminado,
+            // la ficha se pinta sin datos y el diálogo conserva su contenido
+            // de siempre; congelar la pantalla ~1,2 s para leer ~2 MB era el
+            // fallo.
+            facts = ItemFacts.isLoaded() ? ItemFacts.item(context, item.id()) : null;
         } catch (RuntimeException noFacts) {
             facts = null;
         }
@@ -109,8 +114,12 @@ public final class ItemCardFacts {
         hide(content, R.id.cat_dialog_meta);
         hide(content, R.id.cat_dialog_stats);
 
+        // Los datos ampliados salen de otro asset: se pide solo si ya está
+        // cargado, por el mismo motivo (M-08).
         com.dsh.albiontracker.data.ItemExtras.Extra extras =
-                com.dsh.albiontracker.data.ItemExtras.get(context, item.id());
+                com.dsh.albiontracker.data.ItemExtras.isLoaded()
+                        ? com.dsh.albiontracker.data.ItemExtras.get(context, item.id())
+                        : null;
         host.addView(header(context, item, facts, qualityIndex, qualityColor, enchant,
                 enchantColor));
         if (extras != null) {

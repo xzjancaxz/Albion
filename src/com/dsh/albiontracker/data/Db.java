@@ -329,8 +329,10 @@ final class Db extends SQLiteOpenHelper {
     /**
      * Reintenta sembrar el catálogo en cada apertura: si un arranque anterior
      * no pudo leer el asset, la tabla se queda vacía para siempre sin esto.
-     * {@code importItems} e {@code importQuality} salen de inmediato cuando ya
-     * hay filas.
+     * {@code importItems}, {@code importQuality} e {@code importStats} salen de
+     * inmediato cuando ya hay datos (el de estadísticas porque {@link #hasStats}
+     * lo comprueba antes: releer {@code stats.txt} en cada apertura costaría
+     * miles de UPDATE sin necesidad).
      */
     @Override
     public void onOpen(SQLiteDatabase db) {
@@ -343,8 +345,37 @@ final class Db extends SQLiteOpenHelper {
             db.execSQL("CREATE TABLE IF NOT EXISTS quality_items(item_id TEXT PRIMARY KEY)");
         }
         importQuality(db);
+        // Lo mismo con peso, daño y tipo de equipo (B-05): importStats solo se
+        // llamaba desde onCreate/onUpgrade, así que un fallo al crear la base
+        // dejaba esos campos a 0 para siempre aunque el asset estuviera bien.
+        if (!hasStats(db)) {
+            importStats(db);
+        }
         // Acelera el arbol y las listas por categoria (bases creadas antes).
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_items_category ON items(category, subcategory)");
+    }
+
+    /**
+     * True si alguna fila del catálogo tiene ya estadísticas.
+     *
+     * <p>Sirve para no reimportar {@code stats.txt} en cada apertura y, a la
+     * vez, para reintentarlo cuando faltan: {@link #importStats} escribe todo
+     * en una sola transacción, así que o quedan todas las filas con datos o
+     * todas se quedan a 0. Ante un error de consulta se responde {@code true}
+     * (no reimportar) para no romper la apertura de la base.</p>
+     */
+    private static boolean hasStats(SQLiteDatabase db) {
+        Cursor c = null;
+        try {
+            c = db.rawQuery("SELECT 1 FROM items WHERE weight <> 0 OR damage <> 0"
+                    + " OR (slot IS NOT NULL AND slot <> '') LIMIT 1", null);
+            return c.moveToFirst();
+        } catch (RuntimeException error) {
+            AppLog.failure("Db", "Db#hasStats", error);
+            return true;
+        } finally {
+            closeQuietly(c);
+        }
     }
 
     /**

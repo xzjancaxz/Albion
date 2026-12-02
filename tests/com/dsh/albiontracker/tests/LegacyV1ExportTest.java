@@ -54,8 +54,13 @@ final class LegacyV1ExportTest {
                     "las tablas se descubren en sqlite_master (sin lista fija)");
             Check.ok(repo.contains("SELECT * FROM"),
                     "la exportación lee todas las columnas, no un mapeo adivinado");
-            Check.ok(repo.contains("beginTransactionNonExclusive"),
-                    "la exportación de la v1 usa una transacción coherente");
+            // M-04: la exportación ya no abre la transacción con
+            // beginTransactionNonExclusive. (En Android beginTransaction() es
+            // BEGIN EXCLUSIVE; la instantánea coherente se mantiene.)
+            Check.ok(!repo.contains("beginTransactionNonExclusive"),
+                    "la exportación no usa la transacción NonExclusive");
+            Check.ok(repo.contains("db.beginTransaction();"),
+                    "la exportación mantiene la transacción coherente");
 
             String settings = Fs.read(SRC + "/ui/pager/SettingsPage.java");
             Check.ok(settings.contains("btn_export_v1")

@@ -47,7 +47,9 @@ final class PriceRepository {
     /**
      * Base de datos de la fachada: la apertura perezosa ({@code db()}) y
      * {@code close()} viven solo allí, así que todos los repositorios ven
-     * siempre la misma conexión, incluso después de cerrar y reabrir.
+     * siempre la misma conexión mientras la fachada siga abierta. Tras
+     * {@code close()} la fachada ya no reabre (M-22) y esta llamada lanza
+     * {@link IllegalStateException}.
      */
     private SQLiteDatabase db() {
         return repository.database();
@@ -56,9 +58,8 @@ final class PriceRepository {
     /**
      * Intentos de una escritura de precios. La primera puede fallar con
      * {@code SQLITE_BUSY} (otra conexión escribiendo: importJson,
-     * saveCaptureSession…) o porque otro hilo cerró la conexión en caliente;
-     * en ambos casos se reintenta con la conexión actual, con un tope para no
-     * quedarse en bucle. Mismo patrón que {@code TradeRepository#write()}.
+     * saveCaptureSession…) y se reintenta con la conexión actual, con un tope
+     * para no quedarse en bucle. Mismo patrón que {@code TradeRepository#write()}.
      */
     private static final int WRITE_ATTEMPTS = 3;
 
@@ -71,9 +72,12 @@ final class PriceRepository {
      * Ejecuta una escritura y la reintenta si la base estaba bloqueada
      * ({@link SQLiteDatabaseLockedException}/{@link SQLiteTableLockedException})
      * o si la conexión se cerró entre {@code db()} y el momento de usarla
-     * ({@link IllegalStateException}). La conexión se vuelve a pedir en cada
-     * intento, así que tras un {@code close()} de otro hilo la escritura se
-     * hace sobre la conexión nueva en vez de perderse.
+     * ({@link IllegalStateException}).
+     *
+     * <p>El reintento sirve para el cierre concurrente dentro de la misma
+     * instancia viva; una fachada ya cerrada no se reabre (M-22), así que en
+     * ese caso la escritura termina lanzando la excepción, que la pantalla o
+     * {@code DataThread} captura.</p>
      */
     private <T> T write(Write<T> work) {
         RuntimeException last = null;
@@ -588,6 +592,9 @@ final class PriceRepository {
     /** Formato ISO que manda AODP en las fechas de precio (siempre en UTC). */
     private static final String QUOTE_DATE_PATTERN = "yyyy-MM-dd'T'HH:mm:ss";
 
+    /** Mismo instante pero con zona explícita ({@code Z} o {@code ±HH:MM}). */
+    private static final String QUOTE_DATE_ZONED_PATTERN = "yyyy-MM-dd'T'HH:mm:ssXXX";
+
     /**
      * Formatter estricto y por hilo: {@code SimpleDateFormat} no es
      * thread-safe, y con {@code lenient} una fecha imposible (31 de febrero)
@@ -599,6 +606,27 @@ final class PriceRepository {
                 protected SimpleDateFormat initialValue() {
                     SimpleDateFormat format =
                             new SimpleDateFormat(QUOTE_DATE_PATTERN, Locale.US);
+                    format.setLenient(false);
+                    format.setTimeZone(TimeZone.getTimeZone("UTC"));
+                    return format;
+                }
+            };
+
+    /**
+     * Formatter de las fechas que traen la zona explícita.
+     *
+     * <p>{@code XXX} acepta {@code Z} y {@code +02:00}/{@code -05:00}, y al
+     * aplicarlo el {@link Date} resultante queda en el instante correcto
+     * (B-04). Antes el sufijo se recortaba y se leía como UTC, así que una
+     * fecha con {@code +02:00} se guardaba 2 h desplazada y una con
+     * {@code -05:00} ni siquiera se reconocía y caía a la hora local.</p>
+     */
+    private static final ThreadLocal<SimpleDateFormat> QUOTE_DATE_ZONED =
+            new ThreadLocal<SimpleDateFormat>() {
+                @Override
+                protected SimpleDateFormat initialValue() {
+                    SimpleDateFormat format =
+                            new SimpleDateFormat(QUOTE_DATE_ZONED_PATTERN, Locale.US);
                     format.setLenient(false);
                     format.setTimeZone(TimeZone.getTimeZone("UTC"));
                     return format;
@@ -631,34 +659,33 @@ final class PriceRepository {
 
     /**
      * Convierte la fecha ISO de AODP ({@code "2026-11-17T15:00:00"}) a
-     * milisegundos UTC. Tolera fracciones de segundo y sufijo de zona
-     * ({@code Z}, {@code +00:00}) recortando lo que sobra; cualquier cosa que
-     * no encaje en el patrón devuelve 0 y el llamador usa la hora local.
+     * milisegundos UTC.
+     *
+     * <p>Tolera fracciones de segundo (se recortan: no cambian la frescura) y
+     * <b>aplica</b> el sufijo de zona cuando lo hay: {@code Z} o
+     * {@code ±HH:MM}. Si el sufijo no se puede interpretar, devuelve 0 y el
+     * llamador usa la hora local.</p>
      */
     private static long parseQuoteDate(String value) {
         String text = Repository.textOrNull(value);
         if (text == null) {
             return 0L;
         }
-        int end = text.indexOf('.');
-        if (end < 0) {
-            end = text.indexOf('Z');
-        }
-        if (end < 0) {
-            end = text.indexOf('+');
-        }
-        if (end < 0) {
-            end = text.length();
-        }
-        if (end != text.length()) {
-            text = text.substring(0, end);
-        }
-        // "yyyy-MM-ddTHH:mm:ss" mide exactamente 19 caracteres.
-        if (text.length() != 19) {
-            return 0L;
+        int dot = text.indexOf('.');
+        if (dot > 0) {
+            // "…15:00:00.123Z": la fracción sobra para lo que se guarda.
+            text = text.substring(0, dot);
         }
         try {
-            Date parsed = QUOTE_DATE.get().parse(text);
+            SimpleDateFormat format;
+            if (text.length() == 19) {
+                format = QUOTE_DATE.get();
+            } else {
+                // Con zona explícita se usa el formateador que la interpreta
+                // (XXX) en vez de recortarla y darla por UTC (B-04).
+                format = QUOTE_DATE_ZONED.get();
+            }
+            Date parsed = format.parse(text);
             if (parsed == null) {
                 return 0L;
             }

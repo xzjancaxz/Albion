@@ -27,10 +27,10 @@ import java.util.List;
  * cambian.</p>
  *
  * <p>La base de datos se abre de forma perezosa en el primer uso (el
- * constructor barato es seguro en el hilo principal) y {@link #close()}
- * permite volver a abrirla después. El helper, el fichero y el cierre se
- * quedan aquí para que siga habiendo un único estado de conexión aunque el
- * código se haya repartido.</p>
+ * constructor barato es seguro en el hilo principal) y {@link #close()} la
+ * cierra para siempre: una instancia cerrada no se reabre en silencio (M-22).
+ * El helper, el fichero y el cierre se quedan aquí para que siga habiendo un
+ * único estado de conexión aunque el código se haya repartido.</p>
  *
  * <p>Los objetos se identifican por su clave real del catálogo
  * ({@link Item#id()}) más la calidad 1..5; {@code itemName} se guarda como
@@ -101,6 +101,17 @@ public final class Repository {
 
     /** Helper perezoso; {@code null} hasta el primer uso o tras {@link #close()}. */
     private Db helper;
+
+    /**
+     * True cuando {@link #close()} ya se llamó.
+     *
+     * <p>Cerrar es definitivo (M-22): antes, una tarea ya encolada que llegaba
+     * tarde volvía a abrir la conexión de una pantalla destruida y nadie la
+     * cerraba nunca. Las pantallas que necesiten de nuevo la base crean otro
+     * {@code Repository}; las tareas viejas fallan con
+     * {@link IllegalStateException}, que {@code DataThread.run} ya captura.</p>
+     */
+    private volatile boolean closed;
 
     /**
      * Coordinación del {@link #prepare()} de arranque por fichero de base.
@@ -224,12 +235,19 @@ public final class Repository {
      * otro hilo tenga en marcha para este mismo fichero (ver
      * {@link #awaitPrepare()}). Después abre bajo el monitor de la instancia.
      * Si el helper se cerró por otra vía se recrea, y si la conexión devuelta
-     * ya no está abierta se vuelve a abrir, de modo que la base siempre queda
-     * utilizable (reabrible).</p>
+     * ya no está abierta se vuelve a abrir. Lo que NO hace es reabrir una
+     * instancia a la que ya se llamó {@link #close()}: eso devolvía la vida a
+     * una conexión de una pantalla destruida que nadie volvía a cerrar
+     * (M-22).</p>
+     *
+     * @throws IllegalStateException si esta instancia ya se cerró
      */
     private SQLiteDatabase db() {
         awaitPrepare();
         synchronized (this) {
+            if (closed) {
+                throw new IllegalStateException("Repository cerrado");
+            }
             return openLocked();
         }
     }
@@ -357,8 +375,11 @@ public final class Repository {
      * <p>Existe para que repartir el código no duplique la apertura: el
      * helper perezoso, el fichero de autopruebas y {@link #close()} siguen
      * viviendo solo en esta clase. Los repositorios piden la conexión por
-     * aquí y nunca abren ni cierran una propia, de modo que cerrar y reabrir
-     * la base sigue teniendo un único punto de verdad.</p>
+     * aquí y nunca abren ni cierran una propia, de modo que abrir y cerrar la
+     * base sigue teniendo un único punto de verdad.</p>
+     *
+     * <p>Tras {@link #close()} esta llamada lanza {@link IllegalStateException}:
+     * la instancia cerrada no se reabre (M-22).</p>
      *
      * <p>No es {@code synchronized} a propósito: {@link #db()} puede esperar a
      * la preparación de otro hilo y no debe retener el monitor mientras
@@ -483,18 +504,24 @@ public final class Repository {
     }
 
     /**
-     * Cierra la base de datos. Idempotente y reabrible: la siguiente llamada
-     * abre una instancia nueva.
+     * Cierra la base de datos. Idempotente, pero <b>no reabrible</b>: una vez
+     * cerrada, esta instancia no vuelve a abrir la conexión (M-22).
+     *
+     * <p>Antes {@code db()} reabría en silencio una conexión para el
+     * repositorio de una pantalla ya destruida, y esa conexión no la cerraba
+     * nadie. Ahora las tareas que se quedaron encoladas fallan con
+     * {@link IllegalStateException}, que {@code DataThread.run} captura; quien
+     * necesite la base otra vez crea un {@code Repository} nuevo.</p>
      *
      * <p>Los lectores se coordinan con {@link ReaderGate}: si otro hilo está a
      * mitad de una consulta, el cierre se aplaza y lo ejecuta el
-     * {@code releaseReader()} del último lector. La conexión se desvincula en
-     * el acto, así que una lectura posterior ya abre una instancia nueva; la
-     * antigua solo se destruye cuando nadie la usa.</p>
+     * {@code releaseReader()} del último lector; la conexión antigua solo se
+     * destruye cuando nadie la usa.</p>
      */
     public void close() {
         Db current;
         synchronized (this) {
+            closed = true;
             current = helper;
             helper = null;
         }
@@ -1271,6 +1298,23 @@ public final class Repository {
         public long target;
         public String name;
         public String nameEs;
+
+        /**
+         * Nombre para mostrar según el idioma activo del sistema (M-19).
+         *
+         * <p>Devuelve {@link #nameEs} solo si el idioma activo es español y hay
+         * traducción; en cualquier otro caso, {@link #name}. Nunca devuelve
+         * {@code null}: si no hay nombre queda una cadena vacía. Lo comparten
+         * la campana, Oportunidades y los avisos de Ajustes para no repetir la
+         * elección en cada pantalla.</p>
+         */
+        public String localizedName() {
+            if ("es".equals(java.util.Locale.getDefault().getLanguage())
+                    && nameEs != null && nameEs.length() > 0) {
+                return nameEs;
+            }
+            return name == null ? "" : name;
+        }
     }
 
     /** Un favorito guardado: objeto, mercado y calidad. */
@@ -1311,6 +1355,21 @@ public final class Repository {
         public long profit;
         public double roi;
         public long sellAt;
+
+        /**
+         * Nombre para mostrar según el idioma activo del sistema (M-19).
+         *
+         * <p>Mismo contrato que {@link Alert#localizedName()}: {@code nameEs} si
+         * el idioma activo es español y hay traducción, si no {@code name}, y
+         * nunca {@code null} (cadena vacía si no hay nombre).</p>
+         */
+        public String localizedName() {
+            if ("es".equals(java.util.Locale.getDefault().getLanguage())
+                    && nameEs != null && nameEs.length() > 0) {
+                return nameEs;
+            }
+            return name == null ? "" : name;
+        }
     }
 
     /** Cuántas oportunidades se devuelven como máximo (ya ordenadas). */
@@ -1530,10 +1589,10 @@ public final class Repository {
      * Los ids internos no se exportan; el orden de las filas conserva el que
      * tenían al leerlas.</p>
      *
-     * <p>{@link #resetAll()} borra trades, capturas e historial de precios, así
-     * que esas tres colecciones viajan en la copia: exportar, borrar y
-     * restaurar ya no las pierde. Un respaldo antiguo sin esas claves se
-     * importa igual (lo ausente no se toca).</p>
+     * <p>{@link #resetAll()} borra trades y capturas (los precios y su
+     * histórico se conservan), así que esas dos colecciones viajan en la copia:
+     * exportar, borrar y restaurar ya no las pierde. Un respaldo antiguo sin
+     * esas claves se importa igual (lo ausente no se toca).</p>
      */
     public String exportJson() throws JSONException {
         acquireReader();
@@ -1544,7 +1603,16 @@ public final class Repository {
             // dejaba la copia con el almacén anterior y la venta nueva, y al
             // restaurarla el almacén se duplicaba. La transacción de lectura
             // congela las nueve colecciones en un mismo instante.
-            db.beginTransactionNonExclusive();
+            //
+            // M-04: se pide con beginTransaction() (la variante sin
+            // NonExclusive), como indica el informe. Ojo: en Android
+            // beginTransaction() es BEGIN EXCLUSIVE, no una transacción
+            // diferida; con WAL lectores y escritor conviven igual que con
+            // BEGIN IMMEDIATE (NonExclusive). Una transacción diferida de solo
+            // lectura (beginTransactionReadOnly) solo existe desde API 35, así
+            // que en minSdk 26 no hay una opción mejor sin renunciar a la
+            // instantánea coherente de la copia.
+            db.beginTransaction();
             try {
                 JSONObject root = new JSONObject();
                 root.put("version", EXPORT_VERSION);
@@ -1810,7 +1878,10 @@ public final class Repository {
                     + " como *_v1. No sustituye a la copia de seguridad: es una"
                     + " recuperación de datos antiguos.");
             JSONArray tables = new JSONArray();
-            db.beginTransactionNonExclusive();
+            // M-04: beginTransaction() (sin NonExclusive), como el resto de
+            // exportaciones. La lectura sigue siendo un corte coherente; ver la
+            // nota de exportJson sobre el modo real de esta transacción.
+            db.beginTransaction();
             try {
                 List<String> names = pendingLegacyTablesLocked(db);
                 for (int i = 0; i < names.size(); i++) {
@@ -1979,6 +2050,33 @@ public final class Repository {
         return o.optBoolean(key, false);
     }
 
+    /**
+     * Calidad que viaja en la copia: siempre la válida del juego (1..5).
+     *
+     * <p>La importación descarta las filas con la calidad fuera de rango, así
+     * que volcar el valor tal cual podía producir un respaldo que la propia app
+     * era incapaz de restaurar: una fila antigua con {@code quality = 0}
+     * (AlertRepository ya la recorta al leer) tumbaba la importación entera por
+     * el recuento exacto. Se recorta al exportar, que es donde el dato todavía
+     * se puede conservar (A-02).</p>
+     */
+    private static int copyQuality(int quality) {
+        if (quality < 1) {
+            return 1;
+        }
+        return quality > 5 ? 5 : quality;
+    }
+
+    /**
+     * Unidades que viajan en la copia: al menos 1, que es lo que exige la
+     * importación ({@code insertStock}/{@code insertSales} descartan las filas
+     * con menos). Evita que una fila antigua inválida haga irreproducible la
+     * copia (A-02).
+     */
+    private static int copyQuantity(int quantity) {
+        return quantity < 1 ? 1 : quantity;
+    }
+
     private static JSONArray exportOrders(SQLiteDatabase db) throws JSONException {
         JSONArray out = new JSONArray();
         Cursor c = null;
@@ -1990,7 +2088,7 @@ public final class Repository {
                 o.put("market", c.getString(1));
                 o.put("itemId", c.getString(2));
                 o.put("itemName", c.getString(3));
-                o.put("quality", c.getInt(4));
+                o.put("quality", copyQuality(c.getInt(4)));
                 o.put("basePrice", c.getLong(5));
                 o.put("taxBp", c.getInt(6));
                 o.put("priceWithTax", c.getLong(7));
@@ -2016,8 +2114,8 @@ public final class Repository {
                 o.put("market", c.getString(1));
                 o.put("itemId", c.getString(2));
                 o.put("itemName", c.getString(3));
-                o.put("quality", c.getInt(4));
-                o.put("quantity", c.getInt(5));
+                o.put("quality", copyQuality(c.getInt(4)));
+                o.put("quantity", copyQuantity(c.getInt(5)));
                 o.put("basePrice", c.getLong(6));
                 o.put("priceWithTax", c.getLong(7));
                 o.put("orderSale", c.getInt(8) != 0);
@@ -2038,8 +2136,8 @@ public final class Repository {
                 JSONObject o = new JSONObject();
                 o.put("itemId", c.getString(1));
                 o.put("itemName", c.getString(2));
-                o.put("quality", c.getInt(3));
-                o.put("quantity", c.getInt(4));
+                o.put("quality", copyQuality(c.getInt(3)));
+                o.put("quantity", copyQuantity(c.getInt(4)));
                 o.put("salePrice", c.getLong(5));
                 o.put("netProfit", c.getLong(6));
                 o.put("at", c.getLong(7));
@@ -2062,7 +2160,7 @@ public final class Repository {
                 JSONObject o = new JSONObject();
                 o.put("city", c.getString(0));
                 o.put("itemId", c.getString(1));
-                o.put("quality", c.getInt(2));
+                o.put("quality", copyQuality(c.getInt(2)));
                 o.put("price", c.getLong(3));
                 // Sin la fecha, al restaurar una copia todos los precios
                 // aparecían como "sin datos" y se redescargaban enteros.
@@ -2085,7 +2183,7 @@ public final class Repository {
                 JSONObject o = new JSONObject();
                 o.put("itemId", c.getString(0));
                 o.put("market", c.getString(1));
-                o.put("quality", c.getInt(2));
+                o.put("quality", copyQuality(c.getInt(2)));
                 o.put("addedAt", c.getLong(3));
                 out.put(o);
             }
@@ -2105,7 +2203,7 @@ public final class Repository {
                 JSONObject o = new JSONObject();
                 o.put("itemId", c.getString(0));
                 o.put("city", c.getString(1));
-                o.put("quality", c.getInt(2));
+                o.put("quality", copyQuality(c.getInt(2)));
                 o.put("direction", c.getString(3));
                 o.put("target", c.getLong(4));
                 o.put("createdAt", c.getLong(5));
@@ -2163,7 +2261,7 @@ public final class Repository {
                 o.put("city", c.getString(0));
                 o.put("itemId", c.getString(1));
                 o.put("itemName", c.getString(2));
-                o.put("quality", c.getInt(3));
+                o.put("quality", copyQuality(c.getInt(3)));
                 o.put("oldPrice", c.getLong(4));
                 o.put("newPrice", c.getLong(5));
                 o.put("at", c.getLong(6));
@@ -2487,16 +2585,16 @@ public final class Repository {
                 continue;
             }
             int taxBp = (int) taxBpLong;
-            // El impuesto se calcula SOLO si el respaldo no trae el campo: antes
-            // se evaluaba siempre y un precio enorme abortaba la importación
-            // entera con IllegalArgumentException aunque el dato ya viniera.
+            // El impuesto se recalcula SIEMPRE con Tax.withTax y no se acepta
+            // el campo del respaldo (B-02): es un dato derivado y una copia
+            // corrupta o manipulada metía cifras falsas en el Resumen
+            // (marketInvestment/warehouseInvestment). basePrice y taxBp ya
+            // están validados; un precio enorme que desbordara la cuenta
+            // descarta la fila en vez de tumbar la importación entera.
             long priceWithTax;
-            if (o.has("priceWithTax") && !o.isNull("priceWithTax")) {
-                priceWithTax = number(o, "priceWithTax", 0L);
-            } else {
+            try {
                 priceWithTax = Tax.withTax(basePrice, taxBp);
-            }
-            if (priceWithTax < 0L) {
+            } catch (IllegalArgumentException outOfRange) {
                 continue;
             }
             long receivedLong = number(o, "received", 0L);
@@ -2641,9 +2739,11 @@ public final class Repository {
             v.put("item_id", itemId);
             v.put("quality", (int) qualityLong);
             v.put("price", price);
-            // La fecha viaja en el respaldo; si no viene (copia antigua) se usa
-            // la hora de la importación para no dejarla en 0.
-            v.put("updated_at", number(o, "updatedAt", System.currentTimeMillis()));
+            // La fecha viaja en el respaldo; si no viene (copia antigua) se
+            // guarda 0 = «sin datos» (M-05). Antes se ponía la hora de la
+            // importación: una copia vieja entraba marcada como recién
+            // sincronizada y idsStaleFor() no la refrescaba nunca.
+            v.put("updated_at", number(o, "updatedAt", 0L));
             if (db.insertWithOnConflict(Db.T_PRICES, null, v,
                     SQLiteDatabase.CONFLICT_REPLACE) >= 0L) {
                 inserted++;
@@ -2768,19 +2868,20 @@ public final class Repository {
                     db.delete(Db.T_SALES, null, null);
                     // «Borrar todos los datos» borra de verdad todo lo que ha
                     // creado el usuario, no solo las tres tablas de dinero: antes
-                    // dejaba trades, favoritos, avisos, el historial de precios y
-                    // las sesiones de captura, y la pantalla seguía avisando con
-                    // datos viejos. Todo esto viaja en la copia JSON, así que
-                    // exportar + borrar + restaurar ya no lo pierde.
+                    // dejaba trades, favoritos, avisos y las sesiones de captura,
+                    // y la pantalla seguía avisando con datos viejos. Trades y
+                    // capturas viajan en la copia JSON, así que exportar + borrar
+                    // + restaurar ya no las pierde.
                     db.delete("trades", null, null);
                     db.delete("favorites", null, null);
                     db.delete("alerts", null, null);
-                    db.delete(Db.T_PRICE_LOG, null, null);
                     db.delete(Db.T_CAPTURE_ITEMS, null, null);
                     db.delete(Db.T_CAPTURE_SESSIONS, null, null);
-                    // T_PRICES SÍ se conserva, y la pantalla lo dice: es el
-                    // trabajo que más cuesta recuperar (descargas de AODP y
-                    // precios a mano).
+                    // T_PRICES y T_PRICE_LOG se conservan, como dice el javadoc
+                    // y el diálogo de confirmación (M-07): son datos de la API y
+                    // del catálogo, no del usuario, y volver a descargarlos
+                    // cuesta red y tiempo. Antes se borraba el histórico y la
+                    // pantalla seguía prometiendo que se conservaba.
                     db.setTransactionSuccessful();
                 } finally {
                     db.endTransaction();
@@ -2836,7 +2937,8 @@ public final class Repository {
 
     /**
      * Upsert de precio + entrada de histórico si el valor cambia.
-     * No abre transacción: la aprovecha quien la llame.
+     * No abre transacción: la aprovecha quien la llame (así el precio anterior,
+     * el nuevo y la entrada de {@code price_log} quedan en la misma).
      */
     static void writePrice(SQLiteDatabase db, String city, String itemId, String itemName,
                                    int quality, long price, long at, long runId) {
@@ -2849,18 +2951,18 @@ public final class Repository {
             return;
         }
         ContentValues values = new ContentValues();
+        values.put("city", city);
+        values.put("item_id", itemId);
+        values.put("quality", quality);
         values.put("price", price);
         values.put("updated_at", at);
-        if (previous < 0L) {
-            values.put("city", city);
-            values.put("item_id", itemId);
-            values.put("quality", quality);
-            db.insertOrThrow(Db.T_PRICES, null, values);
-        } else {
-            db.update(Db.T_PRICES, values,
-                    "city = ? AND item_id = ? AND quality = ?",
-                    new String[]{city, itemId, Integer.toString(quality)});
-        }
+        // UPSERT atómico (M-06): con SELECT + insertOrThrow, dos escritores del
+        // mismo (city, item_id, quality) chocaban con el UNIQUE de prices y la
+        // SQLiteConstraintException no la reintenta nadie, así que el precio se
+        // perdía. CONFLICT_REPLACE reemplaza la fila (o la crea si no estaba)
+        // dentro de la transacción que ya abre el llamador.
+        db.insertWithOnConflict(Db.T_PRICES, null, values,
+                SQLiteDatabase.CONFLICT_REPLACE);
         ContentValues log = new ContentValues();
         log.put("city", city);
         log.put("item_id", itemId);

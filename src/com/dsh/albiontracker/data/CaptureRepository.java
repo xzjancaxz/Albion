@@ -29,8 +29,9 @@ final class CaptureRepository {
 
     /**
      * Base de datos de la fachada: la apertura perezosa ({@code db()}) y
-     * {@code close()} viven solo allí, así que todos los repositorios ven
-     * siempre la misma conexión, incluso después de cerrar y reabrir.
+     * {@code close()} viven solo allí, así que es el único punto de verdad de
+     * la conexión. Un {@link Repository} cerrado ya no se reabre (M-22): esta
+     * llamada lanza {@link IllegalStateException}.
      */
     private SQLiteDatabase db() {
         return repository.database();

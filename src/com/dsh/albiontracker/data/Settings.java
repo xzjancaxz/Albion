@@ -322,13 +322,32 @@ public final class Settings {
      * <p>La diferencia se toma entre <b>números de día del calendario local</b>,
      * de modo que a las 00:00 se pasa al día siguiente y el resultado no se
      * desfasa con el horario de verano.</p>
+     *
+     * <p>Delega en {@link #dayNumber(long, long)} para que el cálculo se pueda
+     * probar sin {@code Context}.</p>
      */
     public int dayNumber() {
-        long start = startDate();
-        if (start <= 0L) {
+        return dayNumber(System.currentTimeMillis(), startDate());
+    }
+
+    /**
+     * Día de operación para un instante y una fecha de inicio dados.
+     *
+     * <p>Función pura (no toca {@code SharedPreferences}): es la misma cuenta
+     * que {@link #dayNumber()}, separada para poder probarla sin
+     * {@code Context}. {@code startMillis <= 0} (sin fecha de inicio) es el día
+     * 1, y una fecha futura también. Se acota por arriba a
+     * {@link Integer#MAX_VALUE}.</p>
+     *
+     * @param nowMillis   instante a evaluar, en milisegundos
+     * @param startMillis fecha de inicio en milisegundos; {@code <= 0} = sin iniciar
+     * @return día de operación, nunca menor que 1
+     */
+    public static int dayNumber(long nowMillis, long startMillis) {
+        if (startMillis <= 0L) {
             return 1;
         }
-        long days = civilDayIndex(System.currentTimeMillis()) - civilDayIndex(start);
+        long days = civilDayIndex(nowMillis) - civilDayIndex(startMillis);
         if (days < 0L) {
             days = 0L; // fecha futura: se trata como el primer día
         }

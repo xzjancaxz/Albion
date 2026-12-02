@@ -35,8 +35,11 @@ import java.util.Map;
  * la ficha lo leía como «fila Q/W/E», así que un peto salía con Q y W.</p>
 
  *
- * <p>Se carga una sola vez, al abrir la primera ficha, y se queda en memoria.
- * Todo es local: aquí no se pide nada por la red.</p>
+ * <p>Se carga una sola vez, en un hilo de datos ({@link #warm(Context)} al
+ * arrancar o, si hiciera falta, en la primera consulta de fondo), y se queda en
+ * memoria. La interfaz pregunta antes con {@link #isLoaded()}: si aún no está,
+ * pinta la ficha sin datos en vez de parsear el asset en el hilo principal
+ * (M-08). Todo es local: aquí no se pide nada por la red.</p>
  */
 public final class ItemFacts {
 
@@ -159,6 +162,19 @@ public final class ItemFacts {
      */
     public static void warm(Context context) {
         load(context);
+    }
+
+    /**
+     * True si los assets ya están parseados en memoria.
+     *
+     * <p>La interfaz lo consulta antes de pedir una ficha (M-08): si el
+     * precargado de arranque, que va en un hilo de datos, todavía no ha
+     * terminado, la tarjeta se pinta sin datos en vez de parsear ~2 MB en el
+     * hilo principal. Un fallo de lectura no se cachea, así que esto puede
+     * pasar de {@code false} a {@code true} en una llamada posterior.</p>
+     */
+    public static boolean isLoaded() {
+        return loaded;
     }
 
     private static void load(Context context) {
