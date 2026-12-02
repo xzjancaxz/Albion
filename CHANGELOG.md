@@ -5,6 +5,34 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), v
 > **Historial reiniciado en 9.0.0.** La serie 9 empieza aquí y no conserva el historial
 > anterior. Las entradas se cuentan desde la versión siguiente a la 9.0.0.
 
+## [9.3.2] - 2026-12-02
+
+Sincronización de precios más rápida, completa y con reintento real.
+
+### Cambiado
+- La descarga de precios pide los ocho mercados en la misma petición (`locations`
+  separadas por comas): el catálogo entero pasa de ~904 a ~113 peticiones y de ~12 min
+  a ~1-2 min.
+- La actualización automática horaria ya no repasa una porción rotatoria de 600+120 por
+  mercado (que tardaba ~19 h en dar la vuelta): cada hora recorre todo el catálogo con esa
+  misma pasada multi-mercado.
+
+### Corregido
+- El reintento automático ya no se lanza a ciegas contra el cooldown de 60 s de AODP:
+  espera a que expire y continúa; el reintento de lotes fallidos usa esperas crecientes.
+- Una pasada incompleta (fallos, cooldown o cruce con otra) se reanuda sola en 15 minutos,
+  también la automática.
+- Se puede cancelar una descarga en curso: el botón pasa a «Detener» conservando lo ya
+  guardado, y se limpia el aviso de progreso.
+- La sincronización automática y la manual no pueden correr a la vez (candado global), que
+  era una causa del HTTP 429.
+- Los objetos de los que AODP no devuelve precio se marcan como consultados y no se
+  vuelven a pedir en cada pasada.
+- Los avisos distinguen fallidos, pendientes y «AODP pidió esperar; se reintentará».
+
+### Notas
+- 784 comprobaciones automáticas.
+
 ## [9.3.1] - 2026-12-02
 
 Arreglos de la auditoría completa (ronda 5) y de la revisión en el móvil.
