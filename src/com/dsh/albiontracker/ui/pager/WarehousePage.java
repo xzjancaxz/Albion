@@ -185,6 +185,14 @@ public final class WarehousePage extends BasePage {
     private long stockTotalValue;
     /** Ya llegó al menos una carga de existencias (evita el aviso prematuro). */
     private boolean stockLoaded;
+    /**
+     * Ya se hizo el fundido de entrada de la lista de existencias.
+     *
+     * <p>Antes se repetía en cada carga (y el Almacén recarga al entrar), así
+     * que la lista parpadeaba cada vez que se volvía a la página. Ahora solo se
+     * anima la primera pintada de la vista.</p>
+     */
+    private boolean listAnimated;
 
     /** Ventas del periodo completo, en orden de la más reciente. */
     private final ArrayList<SaleRow> periodSales = new ArrayList<SaleRow>();
@@ -408,6 +416,8 @@ public final class WarehousePage extends BasePage {
         dateFormat = null;
         dayFormat = null;
         qualities = null;
+        // Vista nueva: el fundido de entrada vuelve a hacerse una vez.
+        listAnimated = false;
         super.onDestroyView();
     }
 
@@ -570,7 +580,7 @@ public final class WarehousePage extends BasePage {
         stockLoaded = true;
         bindHeader();
         stockAdapter.notifyDataSetChanged();
-        if (!rows.isEmpty()) {
+        if (!listAnimated && !rows.isEmpty()) {
             animateListOnce();
         }
     }
@@ -593,6 +603,9 @@ public final class WarehousePage extends BasePage {
         if (stockList == null) {
             return;
         }
+        // Solo la primera pintada: las siguientes cargas (volver a la página)
+        // no deben reiniciar el fundido, que se veía como un parpadeo.
+        listAnimated = true;
         AlphaAnimation fade = new AlphaAnimation(0f, 1f);
         fade.setDuration(150L);
         stockList.startAnimation(fade);
