@@ -432,6 +432,43 @@ public final class PriceApi {
     }
 
     /**
+     * Igual que {@link #fetch(List, String, String)} pero pidiendo <b>varios
+     * mercados en la misma petición</b> ({@code locations=A,B,C}).
+     *
+     * <p>AODP admite la lista de localizaciones separada por comas, así que los
+     * ocho mercados de la app caben en una sola llamada por lote de ids: baja
+     * el número de peticiones ~8 veces (de ~900 a ~110 en el catálogo entero) y
+     * con ello el tiempo y el riesgo de que AODP corte por ritmo.</p>
+     */
+    public List<Quote> fetchMarkets(List<String> itemIds, List<String> cities,
+                                    String qualities) throws PriceApiException {
+        return fetchMarkets(itemIds, cities, qualities, null);
+    }
+
+    /** Igual que {@link #fetchMarkets(List, List, String)} con aviso de avance. */
+    public List<Quote> fetchMarkets(List<String> itemIds, List<String> cities,
+                                    String qualities, Progress progress)
+            throws PriceApiException {
+        StringBuilder locations = new StringBuilder();
+        if (cities != null) {
+            for (int i = 0; i < cities.size(); i++) {
+                String city = cities.get(i) == null ? "" : cities.get(i).trim();
+                if (city.length() == 0) {
+                    continue;
+                }
+                if (locations.length() > 0) {
+                    locations.append(',');
+                }
+                locations.append(encode(city));
+            }
+        }
+        if (locations.length() == 0) {
+            throw new PriceApiException(PriceApiException.ERR_PARSE, "ciudades vacías");
+        }
+        return fetchWithLocations(itemIds, locations.toString(), qualities, progress);
+    }
+
+    /**
      * Igual que {@link #fetch(List, String, String)} informando del avance lote
      * a lote con {@code progress} (puede ser {@code null}). Los lotes que
      * agotan sus reintentos no abortan la descarga: se cuentan en
@@ -443,6 +480,17 @@ public final class PriceApi {
     public List<Quote> fetch(List<String> itemIds, String city, String qualities,
                              Progress progress)
             throws PriceApiException {
+        String location = city == null ? "" : city.trim();
+        if (location.length() == 0) {
+            throw new PriceApiException(PriceApiException.ERR_PARSE, "ciudad vacía");
+        }
+        return fetchWithLocations(itemIds, encode(location), qualities, progress);
+    }
+
+    /** Cuerpo común: {@code locations} ya codificado (una ciudad o varias). */
+    private List<Quote> fetchWithLocations(List<String> itemIds, String locations,
+                                           String qualities, Progress progress)
+            throws PriceApiException {
         lastFailedBatches = 0;
         if (inCooldown()) {
             throw new PriceApiException(PriceApiException.ERR_HTTP, "rate limit");
@@ -450,10 +498,6 @@ public final class PriceApi {
         List<String> ids = cleanIds(itemIds);
         if (ids.isEmpty()) {
             return new ArrayList<Quote>();
-        }
-        String location = city == null ? "" : city.trim();
-        if (location.length() == 0) {
-            throw new PriceApiException(PriceApiException.ERR_PARSE, "ciudad vacía");
         }
         String qualityFilter = qualities == null || qualities.trim().length() == 0
                 ? DEFAULT_QUALITIES : qualities.trim();
@@ -479,7 +523,7 @@ public final class PriceApi {
                 end = ids.size();
             }
             List<String> slice = new ArrayList<String>(ids.subList(start, end));
-            List<Quote> quotes = fetchBatch(slice, location, qualityFilter);
+            List<Quote> quotes = fetchBatch(slice, locations, qualityFilter);
             if (quotes == null) {
                 lastFailedBatches++;
             } else {
@@ -525,9 +569,9 @@ public final class PriceApi {
      * @return cotizaciones del lote, o {@code null} si se agotaron los
      *         reintentos (queda contabilizado en {@link #lastFailedBatches()})
      */
-    private List<Quote> fetchBatch(List<String> batch, String city, String qualities)
+    private List<Quote> fetchBatch(List<String> batch, String locations, String qualities)
             throws PriceApiException {
-        String url = buildUrl(batch, city, qualities);
+        String url = buildUrl(batch, locations, qualities);
         long waitMs = 0L;
         for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
             if (attempt > 0) {
@@ -779,7 +823,7 @@ public final class PriceApi {
     // Internos: utilidades
     // ------------------------------------------------------------------
 
-    private String buildUrl(List<String> batch, String city, String qualities)
+    private String buildUrl(List<String> batch, String locations, String qualities)
             throws PriceApiException {
         String base = baseForThis();
         StringBuilder url = new StringBuilder(base.length() + 256);
@@ -790,7 +834,8 @@ public final class PriceApi {
             }
             url.append(encode(batch.get(i)));
         }
-        url.append("?locations=").append(encode(city));
+        // locations llega ya codificado: una ciudad o varias separadas por coma.
+        url.append("?locations=").append(locations);
         url.append("&qualities=").append(encode(qualities));
         return url.toString();
     }

@@ -342,6 +342,18 @@ public final class MarketPage extends BasePage {
         syncButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
+                // Mientras descarga, el mismo botón cancela; antes quedaba
+                // deshabilitado y no había forma de parar una pasada.
+                if (sync.isSyncing()) {
+                    final Activity current = getActivity();
+                    sync.cancel();
+                    setSyncBusy(false);
+                    com.dsh.albiontracker.ui.Notices.clearProgress();
+                    if (current != null) {
+                        Ui.toast(current, R.string.mk_sync_cancelled);
+                    }
+                    return;
+                }
                 syncPrices();
             }
         });
@@ -1322,9 +1334,10 @@ public final class MarketPage extends BasePage {
         if (syncButton == null) {
             return;
         }
-        syncButton.setEnabled(!busy);
-        syncButton.setText(busy ? R.string.mk_syncing : R.string.mk_sync);
-        syncButton.setAlpha(busy ? 0.5f : 1f);
+        // Sigue pulsable: durante la descarga el botón es "Detener".
+        syncButton.setEnabled(true);
+        syncButton.setText(busy ? R.string.mk_sync_stop : R.string.mk_sync);
+        syncButton.setAlpha(1f);
     }
 
     // ------------------------------------------------------------------
@@ -1721,7 +1734,7 @@ public final class MarketPage extends BasePage {
             if (syncButton == null) {
                 return;
             }
-            syncButton.setText(getString(R.string.mk_syncing_progress, done, total));
+            syncButton.setText(getString(R.string.mk_sync_stop_progress, done, total));
         }
 
         @Override

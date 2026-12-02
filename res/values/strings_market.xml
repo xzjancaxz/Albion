@@ -81,7 +81,7 @@
 
     <!-- Actualización de la selección desde AODP (5 calidades, lotes de 100). -->
     <string name="mk_sync">Actualizar precios</string>
-    <string name="mk_syncing">Actualizando…</string>
+    <string name="mk_syncing">Actualizando…</string><string name="mk_sync_stop">Detener</string><string name="mk_sync_stop_progress">Detener · %1$d/%2$d</string><string name="mk_sync_cancelled">Actualización cancelada</string><string name="mk_sync_busy">Ya hay una actualización de precios en curso</string><string name="mk_sync_cooldown_pending">AODP pidió esperar; se reintentará</string>
     <string name="mk_syncing_progress">Actualizando… %1$d/%2$d</string>
     <string name="mk_sync_done">%1$d precios actualizados</string>
     <string name="mk_sync_empty">No hay objetos que actualizar en la selección</string>

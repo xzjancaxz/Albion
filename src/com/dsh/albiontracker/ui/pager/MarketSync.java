@@ -51,6 +51,17 @@ final class MarketSync {
     static final int SYNC_BATCH = 100;
 
     /**
+     * Veces que la descarga espera a que expire el cooldown de AODP en vez de
+     * darse por vencida. Antes un solo 429 abortaba el resto de la pasada y el
+     * "reintento automático" (3 s y 8 s) chocaba con el cooldown de 60 s y
+     * fallaba siempre.
+     */
+    private static final int MAX_COOLDOWN_WAITS = 2;
+
+    /** Reanudación programada tras una pasada incompleta. */
+    static final long RESUME_DELAY_MS = 15L * 60L * 1000L;
+
+    /**
      * Pausa entre tandas de la descarga manual (ms). Se subió de 350 ms a
      * 900 ms: AODP agradece el ritmo y la descarga deja de fallar a mitad con
      * la pantalla llena de objetos. El botón dice el avance, así que la espera
@@ -167,6 +178,7 @@ final class MarketSync {
      */
     boolean cancel() {
         stopped = true;
+        com.dsh.albiontracker.data.SyncGate.requestCancel();
         token++;
         MarketPage.dismiss(syncAllDialog);
         syncAllDialog = null;
@@ -225,6 +237,12 @@ final class MarketSync {
             return;
         }
         syncAllConfirmed = false;
+        // Una sola pasada a la vez: la automática y la manual se sumaban y
+        // provocaban el HTTP 429 de AODP.
+        if (!com.dsh.albiontracker.data.SyncGate.tryStart("manual")) {
+            Ui.toast(activity, R.string.mk_sync_busy);
+            return;
+        }
 
         // La marca de "cuándo se preguntó" sale de syncKey(), que con el
         // buscador lee el EditText: se calcula aquí, en el hilo de la interfaz,
@@ -251,26 +269,20 @@ final class MarketSync {
             @Override
             public void run() {
                 final long syncStart = System.currentTimeMillis();
-                // Una tanda de precios para TODA la sincronización: los ocho
-                // mercados se piden en lotes con pausas, y la pestaña Captura
-                // tiene que enseñarlos como una sola actualización.
+                // Una sola tanda de precios para toda la sincronización.
                 final long priceRun = Repository.newPriceRunId();
                 final android.content.SharedPreferences syncPrefs = activity
                         .getSharedPreferences("sync_state", Context.MODE_PRIVATE);
                 final ArrayList<String> ids = new ArrayList<String>();
-                final int[] processedBatches = new int[]{0};
-                // Objetos que no llegaron a pedirse (corte, cooldown o error):
-                // se cuentan por mercado, no restando lotes del total de ids.
+                int requestedItems = 0;
                 int pendingItems = 0;
                 int changed = 0;
                 int failure = 0;
                 int failedBatches = 0;
                 boolean hadIds = false;
-                // Lotes (mercado + ids) que fallaron, para reintentarlos solos
-                // al final de la pasada, sin que haya que pulsar el botón.
-                final java.util.ArrayList<java.util.Map.Entry<String, List<String>>>
-                        failedTodos =
-                        new java.util.ArrayList<java.util.Map.Entry<String, List<String>>>();
+                boolean cooldownWaited = false;
+                // Lotes fallidos (ids) para reintentarlos al final.
+                final ArrayList<List<String>> failedList = new ArrayList<List<String>>();
                 try {
                     List<String> loaded = repo.itemIdsIn(category, subcategory);
                     if (loaded != null) {
@@ -286,157 +298,120 @@ final class MarketSync {
                         }
                     }
                     hadIds = !ids.isEmpty();
-                    // Se sincronizan TODOS los mercados: el selector de la
-                    // pantalla solo filtra la vista. Cada mercado aporta sus
-                    // propios lotes y un fallo en uno no detiene a los demás.
-                    final LinkedHashMap<String, List<String>> byMarket =
-                            new LinkedHashMap<String, List<String>>();
-                    int totalBatches = 0;
-                    if (hadIds && !stopped) {
-                        for (int i = 0; i < marketKeys.size(); i++) {
-                            final String one = marketKeys.get(i);
-                            // Si a este mercado se le preguntó hace menos de la
-                            // ventana no se vuelve a pedir. Sin esto se repetía la
-                            // descarga entera: updated_at guarda la fecha del DATO
-                            // de AODP, y un precio que no cambia conserva la fecha
-                            // vieja, así que parecía obsoleto para siempre.
-                            List<String> stale = null;
-                            try {
-                                // Manual = ahora. Se pide TODO lo de la línea
-                                // (0 = sin ventana de antigüedad) en vez de
-                                // saltarse lo descargado hace menos de 10 min:
-                                // el usuario ha pulsado «Actualizar precios» y
-                                // espera que se actualice todo lo que AODP
-                                // tenga de esos objetos.
-                                // Todo (sin ventana) y de más viejo a más nuevo:
-                                // así una pasada larga se puede cortar y retomar sin
-                                // repetir siempre el mismo principio.
-                                stale = repo.idsStaleFor(one, syncQuality, ids, 1L);
-                            } catch (RuntimeException error) {
-                                AppLog.failure("MarketSync", "MarketSync#run", error);
-                                stale = null; // sin dato de frescura se pide igual
-                            }
-                            if (stale == null) {
-                                stale = new ArrayList<String>(ids);
-                            }
-                            if (stale.isEmpty()) {
-                                continue;
-                            }
-                            byMarket.put(one, stale);
-                            totalBatches += (stale.size() + SYNC_BATCH - 1) / SYNC_BATCH;
-                        }
-                        // Todo lo que hay que pedir, por mercado: lo que no se
-                        // llegue a pedir al final será lo "sin actualizar".
-                        for (List<String> todo : byMarket.values()) {
-                            pendingItems += todo.size();
-                        }
-                    }
+                    pendingItems = ids.size();
+                    final int totalBatches = hadIds
+                            ? (ids.size() + SYNC_BATCH - 1) / SYNC_BATCH : 0;
 
-                    if (totalBatches > 0 && !stopped) {
+                    if (totalBatches > 0 && !isCancelled()) {
                         postProgress(runToken, 0, totalBatches, 0L);
                         final PriceApi api = new PriceApi();
                         int doneBatches = 0;
-                        for (Map.Entry<String, List<String>> entry : byMarket.entrySet()) {
-                            if (stopped || Thread.currentThread().isInterrupted()) {
+                        int cooldownWaits = 0;
+                        for (int start = 0; start < ids.size(); start += SYNC_BATCH) {
+                            if (isCancelled()) {
                                 break;
                             }
-                            final String one = entry.getKey();
-                            int failsBefore = failedBatches;
-                            List<String> todo = entry.getValue();
-                            for (int start = 0; start < todo.size(); start += SYNC_BATCH) {
-                                if (stopped || Thread.currentThread().isInterrupted()) {
+                            if (PriceApi.inCooldown()) {
+                                if (cooldownWaits >= MAX_COOLDOWN_WAITS) {
                                     break;
                                 }
-                                if (PriceApi.inCooldown()) {
-                                    break; // AODP pidió esperar: se corta aquí
+                                cooldownWaits++;
+                                cooldownWaited = true;
+                                // Antes se abortaba la pasada entera y el
+                                // reintento de 3 s/8 s chocaba con el cooldown
+                                // de 60 s: se espera de verdad y se sigue.
+                                waitCooldown();
+                                if (isCancelled()) {
+                                    break;
                                 }
-                                if (doneBatches > 0) {
-                                    Thread.sleep(SYNC_BATCH_DELAY_MS);
-                                }
-                                int stopAt = Math.min(todo.size(), start + SYNC_BATCH);
-                                List<String> batch =
-                                        new ArrayList<String>(todo.subList(start, stopAt));
-                                List<PriceApi.Quote> quotes = null;
-                                boolean batchFailed = false;
-                                try {
-                                    quotes = api.fetch(batch, one, SYNC_QUALITIES, null);
-                                    int innerFailed = api.lastFailedBatches();
-                                    if (innerFailed > 0) {
-                                        failedBatches += innerFailed;
-                                        batchFailed = true;
-                                    }
-                                } catch (PriceApiException error) {
-                                    // Un lote que no se puede leer (4xx no
-                                    // reintentable, respuesta rara) se cuenta y
-                                    // se sigue con el siguiente: antes una sola
-                                    // tanda abortaba los siete mercados.
-                                    failedBatches++;
+                            }
+                            if (doneBatches > 0 && !sleepQuietly(SYNC_BATCH_DELAY_MS)) {
+                                break;
+                            }
+                            int stopAt = Math.min(ids.size(), start + SYNC_BATCH);
+                            final List<String> batch = new ArrayList<String>(
+                                    ids.subList(start, stopAt));
+                            List<PriceApi.Quote> quotes = null;
+                            boolean batchFailed = false;
+                            try {
+                                // MULTI-MERCADO: una petición trae los ocho
+                                // mercados del lote (~8 veces menos llamadas).
+                                quotes = api.fetchMarkets(batch, marketKeys,
+                                        SYNC_QUALITIES, null);
+                                int innerFailed = api.lastFailedBatches();
+                                if (innerFailed > 0) {
+                                    failedBatches += innerFailed;
                                     batchFailed = true;
-                                    AppLog.log("Sync", "lote fallido en " + one + ": " + error);
-                                    quotes = null;
                                 }
-                                if (batchFailed) {
-                                    failedTodos.add(new java.util.AbstractMap.SimpleEntry
-                                            <String, List<String>>(one,
-                                            new ArrayList<String>(batch)));
-                                }
-                                if (quotes != null && !quotes.isEmpty()) {
-                                    changed += repo.applyQuotes(quotes, priceRun);
-                                }
-                                // Este lote ya se pidió: deja de contar como
-                                // pendiente, aunque haya fallado (para eso está
-                                // el reintento y el contador de fallidos).
-                                pendingItems -= batch.size();
-                                doneBatches++;
-                                processedBatches[0]++;
-                                long elapsed = System.currentTimeMillis() - syncStart;
-                                long eta = doneBatches > 0
-                                        ? (elapsed / (long) doneBatches)
-                                                * (long) (totalBatches - doneBatches)
-                                        : 0L;
-                                postProgress(runToken, doneBatches, totalBatches, eta);
+                            } catch (PriceApiException error) {
+                                failedBatches++;
+                                batchFailed = true;
+                                AppLog.log("Sync", "lote fallido ("
+                                        + batch.size() + " ids): " + error);
                             }
-                            // Se apunta solo si ese mercado bajó sin fallos.
-                            if (failedBatches == failsBefore) {
-                                final String syncKey = syncKeys.get(one);
-                                if (syncKey != null) {
-                                    syncPrefs.edit().putLong(syncKey,
-                                            System.currentTimeMillis()).apply();
-                                }
+                            if (quotes != null && !quotes.isEmpty()) {
+                                changed += repo.applyQuotes(quotes, priceRun);
                             }
-                        }
-                        // Reintento automático SOLO de los lotes fallidos: dos
-                        // rondas con espera creciente. Antes había que volver a
-                        // pulsar «Actualizar precios» y se pedía el catálogo
-                        // entero otra vez.
-                        if (!failedTodos.isEmpty() && !stopped
-                                && !Thread.currentThread().isInterrupted()) {
-                            final long[] waits = {3000L, 8000L};
-                            for (int round = 0; round < waits.length
-                                    && !failedTodos.isEmpty() && !stopped; round++) {
+                            if (batchFailed) {
+                                failedList.add(batch);
+                            } else {
                                 try {
-                                    Thread.sleep(waits[round]);
-                                } catch (InterruptedException stop) {
-                                    Thread.currentThread().interrupt();
-                                    break;
+                                    repo.markChecked(marketKeys, batch,
+                                            System.currentTimeMillis());
+                                } catch (RuntimeException error) {
+                                    AppLog.failure("Sync", "markChecked", error);
                                 }
-                                if (stopped || Thread.currentThread().isInterrupted()) {
+                            }
+                            requestedItems += batch.size();
+                            pendingItems -= batch.size();
+                            doneBatches++;
+                            long elapsed = System.currentTimeMillis() - syncStart;
+                            long eta = doneBatches > 0
+                                    ? (elapsed / (long) doneBatches)
+                                            * (long) (totalBatches - doneBatches)
+                                    : 0L;
+                            postProgress(runToken, doneBatches, totalBatches, eta);
+                        }
+
+                        // Reintento de los lotes fallidos: espera creciente y,
+                        // si AODP pidió esperar, se espera al cooldown real.
+                        if (!failedList.isEmpty() && !isCancelled()) {
+                            final long[] waits = {3000L, 8000L, 15000L};
+                            for (int round = 0; round < waits.length
+                                    && !failedList.isEmpty() && !isCancelled(); round++) {
+                                long wait = waits[round];
+                                if (PriceApi.inCooldown()) {
+                                    cooldownWaited = true;
+                                    wait = Math.max(wait,
+                                            PriceApi.cooldownRemainingMs() + 1500L);
+                                }
+                                if (!sleepQuietly(wait) || isCancelled()) {
                                     break;
                                 }
                                 int recovered = 0;
-                                java.util.Iterator<java.util.Map.Entry<String, List<String>>>
-                                        pending = failedTodos.iterator();
-                                while (pending.hasNext() && !stopped) {
-                                    java.util.Map.Entry<String, List<String>> failed =
-                                            pending.next();
-                                    List<String> batch = failed.getValue();
+                                java.util.Iterator<List<String>> pending = failedList.iterator();
+                                while (pending.hasNext() && !isCancelled()) {
+                                    if (PriceApi.inCooldown()) {
+                                        cooldownWaited = true;
+                                        waitCooldown();
+                                        if (PriceApi.inCooldown() || isCancelled()) {
+                                            break;
+                                        }
+                                    }
+                                    List<String> batch = pending.next();
                                     try {
-                                        List<PriceApi.Quote> quotes = api.fetch(
-                                                batch, failed.getKey(), SYNC_QUALITIES, null);
+                                        List<PriceApi.Quote> quotes = api.fetchMarkets(
+                                                batch, marketKeys, SYNC_QUALITIES, null);
                                         if (quotes != null && !quotes.isEmpty()) {
                                             changed += repo.applyQuotes(quotes, priceRun);
                                         }
                                         if (api.lastFailedBatches() == 0) {
+                                            try {
+                                                repo.markChecked(marketKeys, batch,
+                                                        System.currentTimeMillis());
+                                            } catch (RuntimeException ignored) {
+                                                // Marca de trabajo, no dato de precio.
+                                            }
                                             failedBatches = Math.max(0, failedBatches - 1);
                                             pending.remove();
                                             recovered++;
@@ -444,53 +419,56 @@ final class MarketSync {
                                     } catch (PriceApiException error) {
                                         // Sigue pendiente para la ronda siguiente.
                                     }
-                                    try {
-                                        Thread.sleep(SYNC_BATCH_DELAY_MS);
-                                    } catch (InterruptedException stop) {
-                                        Thread.currentThread().interrupt();
+                                    if (!sleepQuietly(SYNC_BATCH_DELAY_MS)) {
                                         break;
                                     }
                                 }
                                 AppLog.log("Sync", "reintento " + (round + 1) + "/"
                                         + waits.length + ": recuperados=" + recovered
-                                        + " pendientes=" + failedTodos.size());
+                                        + " pendientes=" + failedList.size());
+                            }
+                        }
+                        // Marca de "cuándo se preguntó" por mercado, solo si la
+                        // pasada quedó completa.
+                        if (failedBatches == 0 && pendingItems <= 0) {
+                            long now = System.currentTimeMillis();
+                            for (int i = 0; i < marketKeys.size(); i++) {
+                                String syncKey = syncKeys.get(marketKeys.get(i));
+                                if (syncKey != null) {
+                                    syncPrefs.edit().putLong(syncKey, now).apply();
+                                }
                             }
                         }
                     }
-                } catch (InterruptedException error) {
-                    Thread.currentThread().interrupt();
                 } catch (RuntimeException error) {
                     failure = R.string.err_storage;
+                } finally {
+                    com.dsh.albiontracker.data.SyncGate.finish("manual");
                 }
 
                 final int count = changed;
                 final int errorRes = failure;
                 final int failed = failedBatches;
-                // Nada que pedir = todos los mercados se saltaron por recientes.
-                // Si no se pidió ningún lote y tampoco quedaba nada pendiente, es
-                // que todo estaba reciente; un corte antes de la primera tanda
-                // deja pendientes y no debe decir "Precios al día".
-                final boolean allFresh = hadIds && processedBatches[0] == 0
+                final boolean allFresh = hadIds && requestedItems == 0
                         && failedBatches == 0 && pendingItems == 0;
-                // Pendientes = objetos de todos los mercados que no llegaron a
-                // pedirse. Antes se restaban los lotes al total de ids y con
-                // ocho mercados el contador caía a 0 aunque faltaran tandas.
-                final int leftItems = allFresh ? 0 : Math.max(0, pendingItems);
                 final boolean noneSelected = !hadIds;
+                final int leftItems = Math.max(0, pendingItems);
+                final boolean waitedCooldown = cooldownWaited;
+                final boolean scheduleResume = !noneSelected && (failed > 0 || leftItems > 0);
                 activity.runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
                         if (runToken != token) {
                             return;
                         }
-                        // El aviso queda en la campana aunque el panel esté cerrado.
                         Notices.clearProgress();
                         if (errorRes != 0) {
                             Notices.add(activity.getString(R.string.shell_sync_error_title),
                                     activity.getString(errorRes), true);
                         } else if (!noneSelected && !allFresh) {
                             Notices.add(activity.getString(R.string.shell_sync_done_title),
-                                    doneText(activity, count, failed, leftItems), false);
+                                    doneText(activity, count, failed, leftItems,
+                                            waitedCooldown), false);
                         }
                         if (!host.alive()) {
                             return;
@@ -502,15 +480,23 @@ final class MarketSync {
                         } else if (noneSelected) {
                             Ui.toast(activity, R.string.mk_sync_empty);
                         } else if (allFresh) {
-                            // Todo dentro de la ventana de 10 min: sin red.
                             Ui.toast(activity, R.string.mk_dialog_sync_uptodate);
                         } else {
-                            Ui.toast(activity, doneText(activity, count, failed, leftItems));
-                            AppLog.log("Sync", "lotes=" + count
-                                    + " fallidos=" + failed + " pendientes=" + leftItems);
+                            Ui.toast(activity, doneText(activity, count, failed, leftItems,
+                                    waitedCooldown));
+                            AppLog.log("Sync", "fallidos=" + failed
+                                    + " pendientes=" + leftItems
+                                    + " cooldown=" + waitedCooldown);
                             UploadsLog.add(activity.getApplicationContext(),
-                                    "Prices → AODP", count + " lotes · " + failed + " fallidos",
-                                    failed == 0 ? "OK" : "Parcial");
+                                    "Prices → AODP", count + " precios · " + failed
+                                            + " fallidos",
+                                    failed == 0 && leftItems == 0 ? "OK" : "Parcial");
+                        }
+                        // Pasada incompleta: se reanuda sola en unos minutos,
+                        // sin que el usuario tenga que volver a pulsar.
+                        if (scheduleResume) {
+                            com.dsh.albiontracker.data.SyncScheduler.scheduleRetry(activity.getApplicationContext(),
+                                    RESUME_DELAY_MS);
                         }
                         host.reload();
                         AlertCheck.check(activity);
@@ -683,8 +669,34 @@ final class MarketSync {
      * sus reintentos, " · N lotes fallidos" para que nada se dé por perdido en
      * silencio.
      */
+    /** ¿Se pidió cancelar la pasada (botón Detener o vista destruida)? */
+    private boolean isCancelled() {
+        return stopped
+                || Thread.currentThread().isInterrupted()
+                || com.dsh.albiontracker.data.SyncGate.cancelRequested();
+    }
+
+    /** Espera sin propagar la interrupción como error. */
+    private static boolean sleepQuietly(long millis) {
+        try {
+            Thread.sleep(millis);
+            return true;
+        } catch (InterruptedException stop) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+    }
+
+    /** Espera a que expire el cooldown global de AODP (máximo ~65 s). */
+    private static void waitCooldown() {
+        long wait = com.dsh.albiontracker.data.PriceApi.cooldownRemainingMs();
+        if (wait > 0L) {
+            sleepQuietly(wait + 250L);
+        }
+    }
+
     private static String doneText(Activity activity, int count, int failedBatches,
-                                   int pending) {
+                                   int pending, boolean cooldown) {
         String message = activity.getString(R.string.mk_sync_done, count);
         if (failedBatches > 0) {
             message = message + " · " + activity.getResources().getQuantityString(
@@ -692,6 +704,10 @@ final class MarketSync {
         }
         if (pending > 0) {
             message = message + " · " + activity.getString(R.string.mk_sync_pending, pending);
+            if (cooldown) {
+                message = message + " · "
+                        + activity.getString(R.string.mk_sync_cooldown_pending);
+            }
         }
         return message;
     }

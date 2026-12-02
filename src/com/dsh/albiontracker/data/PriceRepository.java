@@ -945,6 +945,20 @@ final class PriceRepository {
     /** Ids del catálogo que todavía no tienen precio para ese mercado y calidad. */
     public java.util.List<String> idsWithoutPrice(String city, int quality,
                                                   java.util.List<String> ids) {
+        return idsWithoutPrice(city, quality, ids, SyncScheduler.STALE_MS);
+    }
+
+    /**
+     * Igual que {@link #idsWithoutPrice(String, int, java.util.List)} pero sin
+     * devolver los objetos que ya se consultaron hace menos de {@code freshMs}
+     * aunque AODP no tuviera precio para ellos.
+     *
+     * <p>Antes esos objetos se volvían a sondear en cada pasada automática
+     * (120 por mercado y hora) y gastaban peticiones que hacían falta para los
+     * precios que sí cambian.</p>
+     */
+    public java.util.List<String> idsWithoutPrice(String city, int quality,
+                                                  java.util.List<String> ids, long freshMs) {
         java.util.List<String> out = new java.util.ArrayList<String>();
         if (city == null || ids == null || ids.isEmpty()) {
             return out;
@@ -983,15 +997,89 @@ final class PriceRepository {
                     }
                 }
             }
+            java.util.Set<String> checked = new java.util.HashSet<String>();
+            if (freshMs > 0L) {
+                long since = System.currentTimeMillis() - freshMs;
+                for (int i = 0; i < ids.size(); i += 500) {
+                    int to = Math.min(ids.size(), i + 500);
+                    java.util.List<String> chunk = ids.subList(i, to);
+                    StringBuilder marks = new StringBuilder();
+                    for (int k = 0; k < chunk.size(); k++) {
+                        if (k > 0) {
+                            marks.append(",");
+                        }
+                        marks.append("?");
+                    }
+                    String[] args = new String[chunk.size() + 2];
+                    args[0] = city;
+                    args[1] = String.valueOf(since);
+                    for (int k = 0; k < chunk.size(); k++) {
+                        args[k + 2] = chunk.get(k);
+                    }
+                    Cursor cursor = null;
+                    try {
+                        cursor = db().rawQuery("SELECT item_id FROM price_checks WHERE city = ?"
+                                + " AND checked_at >= ? AND item_id IN (" + marks + ")", args);
+                        while (cursor.moveToNext()) {
+                            checked.add(cursor.getString(0));
+                        }
+                    } finally {
+                        if (cursor != null) {
+                            cursor.close();
+                        }
+                    }
+                }
+            }
             for (int i = 0; i < ids.size(); i++) {
-                if (!withPrice.contains(ids.get(i))) {
-                    out.add(ids.get(i));
+                String itemId = ids.get(i);
+                if (!withPrice.contains(itemId) && !checked.contains(itemId)) {
+                    out.add(itemId);
                 }
             }
             return out;
         } finally {
             repository.releaseReader();
         }
+    }
+
+    /**
+     * Marca (mercado, objeto) como consultado en {@code at}, haya precio o no.
+     *
+     * <p>Cierra el agujero de los objetos de los que AODP no devuelve precio:
+     * sin esta marca seguían contando como obsoletos para siempre y cada
+     * sincronización volvía a pedirlos enteros. No toca {@code prices}: es una
+     * marca de trabajo, no un dato de precio.</p>
+     */
+    public void markChecked(String city, java.util.List<String> ids, long at) {
+        String key = Repository.textOrNull(city);
+        if (key == null || ids == null || ids.isEmpty()) {
+            return;
+        }
+        SQLiteDatabase db = db();
+        db.beginTransaction();
+        try {
+            ContentValues values = new ContentValues(3);
+            for (int i = 0; i < ids.size(); i++) {
+                String itemId = Repository.textOrNull(ids.get(i));
+                if (itemId == null) {
+                    continue;
+                }
+                values.clear();
+                values.put("city", key);
+                values.put("item_id", itemId);
+                values.put("checked_at", at);
+                db.insertWithOnConflict("price_checks", null, values,
+                        SQLiteDatabase.CONFLICT_REPLACE);
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    /** Olvida las marcas de "ya consultado" (al borrar los precios o los datos). */
+    public void clearChecks() {
+        db().delete("price_checks", null, null);
     }
 
     /**
@@ -1070,11 +1158,47 @@ final class PriceRepository {
                     Repository.closeQuietly(c);
                 }
             }
+            // Objetos ya consultados hace poco, aunque AODP no devolviera
+            // precio: no se vuelven a pedir dentro de la ventana.
+            java.util.Map<String, Long> checked = new java.util.HashMap<String, Long>();
+            for (int start = 0; start < list.size(); start += chunkSize) {
+                int end = Math.min(list.size(), start + chunkSize);
+                int count = end - start;
+                StringBuilder selection = new StringBuilder(40 + count * 3)
+                        .append("city = ? AND item_id IN (");
+                String[] args = new String[count + 1];
+                args[0] = key;
+                for (int i = 0; i < count; i++) {
+                    if (i > 0) {
+                        selection.append(",");
+                    }
+                    selection.append("?");
+                    args[i + 1] = list.get(start + i);
+                }
+                selection.append(")");
+                Cursor c = null;
+                try {
+                    c = db().query("price_checks", new String[]{"item_id", "checked_at"},
+                            selection.toString(), args, null, null, null);
+                    while (c.moveToNext()) {
+                        String itemId = c.getString(0);
+                        if (itemId != null && itemId.length() > 0) {
+                            checked.put(itemId, Long.valueOf(c.getLong(1)));
+                        }
+                    }
+                } finally {
+                    Repository.closeQuietly(c);
+                }
+            }
             for (int i = 0; i < list.size(); i++) {
                 String itemId = list.get(i);
                 Long updatedAt = stored.get(itemId);
-                if (updatedAt == null
-                        || SyncScheduler.isStale(now, updatedAt.longValue(), freshMs)) {
+                boolean priceFresh = updatedAt != null
+                        && !SyncScheduler.isStale(now, updatedAt.longValue(), freshMs);
+                Long checkedAt = checked.get(itemId);
+                boolean checkFresh = checkedAt != null
+                        && !SyncScheduler.isStale(now, checkedAt.longValue(), freshMs);
+                if (!priceFresh && !checkFresh) {
                     out.add(itemId);
                 }
             }

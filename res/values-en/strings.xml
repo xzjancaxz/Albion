@@ -260,7 +260,7 @@
     <string name="mk_more">Showing %1$d of %2$d · tap to load more</string>
     <string name="mk_more_idle">Show more</string>
     <string name="mk_sync">Update prices</string>
-    <string name="mk_syncing">Updating…</string>
+    <string name="mk_syncing">Updating…</string><string name="mk_sync_stop">Stop</string><string name="mk_sync_stop_progress">Stop · %1$d/%2$d</string><string name="mk_sync_cancelled">Update cancelled</string><string name="mk_sync_busy">A price update is already running</string><string name="mk_sync_cooldown_pending">AODP asked to wait; it will retry</string>
     <string name="mk_syncing_progress">Updating… %1$d/%2$d</string>
     <string name="mk_sync_done">%1$d prices updated</string>
     <string name="mk_sync_empty">No items to update in the selection</string>

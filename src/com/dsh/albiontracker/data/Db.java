@@ -312,6 +312,13 @@ final class Db extends SQLiteOpenHelper {
                 + " market TEXT NOT NULL, quality INTEGER NOT NULL, added_at INTEGER NOT NULL,"
                 + " PRIMARY KEY(item_id, market, quality))");
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_favorites_added ON favorites(added_at)");
+        // Última vez que se preguntó a AODP por (mercado, objeto), haya
+        // precio o no. Sin esto, un objeto del que AODP no devuelve precio
+        // seguía contando como obsoleto para siempre y cada sincronización
+        // lo volvía a pedir entero (Sincronización de precios).
+        db.execSQL("CREATE TABLE IF NOT EXISTS price_checks("
+                + "city TEXT NOT NULL, item_id TEXT NOT NULL,"
+                + " checked_at INTEGER NOT NULL, PRIMARY KEY(city, item_id))");
         db.execSQL("CREATE TABLE IF NOT EXISTS quality_items(item_id TEXT PRIMARY KEY)");
         importQuality(db);
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_items_category ON items(category, subcategory)");
@@ -353,6 +360,13 @@ final class Db extends SQLiteOpenHelper {
         }
         // Acelera el arbol y las listas por categoria (bases creadas antes).
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_items_category ON items(category, subcategory)");
+        // Última vez que se preguntó a AODP por (mercado, objeto), haya
+        // precio o no. Sin esto, un objeto del que AODP no devuelve precio
+        // seguía contando como obsoleto para siempre y cada sincronización
+        // lo volvía a pedir entero (Sincronización de precios).
+        db.execSQL("CREATE TABLE IF NOT EXISTS price_checks("
+                + "city TEXT NOT NULL, item_id TEXT NOT NULL,"
+                + " checked_at INTEGER NOT NULL, PRIMARY KEY(city, item_id))");
     }
 
     /**

@@ -169,6 +169,13 @@ public final class AutoSyncJobService extends JobService {
 
     /** Una pasada: refresca precios viejos y sondea objetos sin precio. */
     private int runSync(Context context) {
+        // Una sola pasada a la vez (la manual también lo comprueba): pedir a
+        // AODP desde dos sitios a la vez disparaba el HTTP 429.
+        if (!SyncGate.tryStart("auto")) {
+            com.dsh.albiontracker.AppLog.log("AutoSync",
+                    "pasada omitida: hay otra sincronización en curso");
+            return 0;
+        }
         int changed = 0;
         com.dsh.albiontracker.ui.Notices.init(context);
         Repository repo = new Repository(context);
@@ -262,6 +269,7 @@ public final class AutoSyncJobService extends JobService {
             // falla antes, no se confirman y se reintentan en la próxima.
             repo.confirmTriggeredAlerts();
         } finally {
+            SyncGate.finish("auto");
             com.dsh.albiontracker.ui.Notices.clearProgress();
             repo.close();
         }
@@ -313,6 +321,14 @@ public final class AutoSyncJobService extends JobService {
             try {
                 List<PriceApi.Quote> quotes = api.fetch(batch, market, "1,2,3,4,5");
                 changed += repo.applyQuotes(quotes, priceRun);
+                // Consultados: aunque AODP no devuelva precio, no se repiten
+                // en la próxima pasada hasta que pase la ventana.
+                try {
+                    repo.markChecked(java.util.Collections.singletonList(market), batch,
+                            System.currentTimeMillis());
+                } catch (RuntimeException ignored) {
+                    // Marca de trabajo: su fallo no invalida el precio guardado.
+                }
             } catch (PriceApiException error) {
                 return changed;
             }

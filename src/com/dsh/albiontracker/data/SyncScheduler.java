@@ -121,6 +121,19 @@ public final class SyncScheduler {
         schedule(app, nextAt(System.currentTimeMillis()));
     }
 
+    /**
+     * Reanuda una pasada que se quedó incompleta (lotes fallidos o pendientes)
+     * dentro de {@code delayMs}. Reutiliza la misma alarma de la sincronización
+     * automática: al terminar, {@link #afterRun} vuelve a la cadencia horaria.
+     */
+    public static void scheduleRetry(Context context, long delayMs) {
+        if (context == null) {
+            return;
+        }
+        Context app = application(context);
+        schedule(app, System.currentTimeMillis() + Math.max(60_000L, delayMs));
+    }
+
     /** Programa la siguiente pasada cuando una acaba de terminar. */
     public static void afterRun(Context context, boolean enabled) {
         if (context == null || !enabled) {

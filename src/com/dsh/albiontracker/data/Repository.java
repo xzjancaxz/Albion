@@ -880,6 +880,7 @@ public final class Repository {
     /** Borra los precios guardados (al cambiar de servidor no valen). */
     public void clearPrices() {
         prices.clearPrices();
+        prices.clearChecks();
     }
 
     /** Calidad del precio más bajo de cada objeto (cualquier ciudad). */
@@ -930,6 +931,25 @@ public final class Repository {
     public java.util.List<String> idsWithoutPrice(String city, int quality,
                                                   java.util.List<String> ids) {
         return prices.idsWithoutPrice(city, quality, ids);
+    }
+
+    /**
+     * Marca como consultados (mercado, objeto) en {@code at}, haya precio o no,
+     * para no volver a pedir a AODP lo mismo en cada pasada.
+     */
+    public void markChecked(java.util.List<String> markets,
+                            java.util.List<String> ids, long at) {
+        if (markets == null || ids == null || ids.isEmpty()) {
+            return;
+        }
+        for (int i = 0; i < markets.size(); i++) {
+            prices.markChecked(markets.get(i), ids, at);
+        }
+    }
+
+    /** Olvida las marcas de "ya consultado". */
+    public void clearPriceChecks() {
+        prices.clearChecks();
     }
 
     /**
@@ -2877,6 +2897,8 @@ public final class Repository {
                     db.delete("alerts", null, null);
                     db.delete(Db.T_CAPTURE_ITEMS, null, null);
                     db.delete(Db.T_CAPTURE_SESSIONS, null, null);
+                    // Marcas de trabajo de la sincronización: se rehacen solas.
+                    db.delete("price_checks", null, null);
                     // T_PRICES y T_PRICE_LOG se conservan, como dice el javadoc
                     // y el diálogo de confirmación (M-07): son datos de la API y
                     // del catálogo, no del usuario, y volver a descargarlos
