@@ -103,6 +103,19 @@ justificados con evidencia y 1 pendiente de decisión (ver Notas).
   del selector dejan de ser tautológicos; la guía de desarrollo y el protocolo de datos se
   actualizan.
 
+### Ajustes de la revisión en el móvil
+
+- Cuenta premium: por defecto «sin premium»; la corona junto al personaje sale gris si la
+  cuenta no tiene premium y a color cuando lo tiene (Ajustes o captura). El valor heredado
+  de versiones anteriores se corrige una vez y el impuesto de venta pasa al 8 % sin premium.
+- Órdenes: sin línea separadora entre tarjetas (ni bajo el título).
+- Calculadora, Catálogo y Nueva orden: llevan el mismo panel exterior redondeado que el
+  resto de pantallas.
+- Almacén: las ventas del historial van en tarjeta, como las existencias.
+- Selector de mercado de «Nuevo trade»: se abre pegado al campo y, si no cabe, se desplaza
+  dentro del hueco en vez de tapar el título y quedar cortado.
+- Histórico de precio: sin botones 1D/7D/30D; siempre los últimos 31 días.
+
 ### Notas
 - Verificado en móvil y con pantalla simulada de tablet (2400x3200): dos columnas y dos
   paneles funcionan; el tamaño de pantalla se restauró con `wm size reset`.
