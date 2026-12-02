@@ -60,10 +60,57 @@ Migración a Material 3 oficial y diseño adaptativo.
 - Importar copia: el tope de 8 MB impedía leer el respaldo del usuario (>10 MB); ahora admite hasta 64 MB.
 - Diálogos de Captura/Precios y de Mercado usan Material 3, con cierre legible.
 
+### Corregido en la auditoría completa (ronda 5)
+
+61 hallazgos revisados (0 críticos, 9 altos, 25 medios, 27 bajos): 60 corregidos o
+justificados con evidencia y 1 pendiente de decisión (ver Notas).
+
+- Copia de seguridad: exportar ya no puede producir un JSON que la propia app no restaure
+  (calidades y cantidades se sanean al exportar); al importar se recalcula el precio con
+  impuesto en vez de aceptarlo del archivo; una fecha de precio ausente ya no se marca como
+  recién sincronizada; guardar un precio es un upsert atómico; "Borrar todos los datos"
+  conserva el histórico de precios, como ya prometía el diálogo.
+- Un repositorio cerrado ya no se reabre en silencio: las tareas que quedaron encoladas
+  fallan y no dejan conexiones sin dueño.
+- Ficha de objeto: el catálogo y los datos del objeto no se parsean en el hilo principal; si
+  aún no están cargados se muestra la ficha sin datos en vez de congelar la pantalla.
+- Fechas de cotización con zona horaria: se aplica el desfase en vez de recortarlo; los
+  poderes del objeto conservan su nivel cuando un valor viene ilegible; los stats se
+  reimportan si faltaban al crear la base.
+- Captura: la notificación y su canal se traducen al idioma de la app, y el servicio atiende
+  el límite de 6 h de los servicios `dataSync` de Android 15.
+- Sincronización automática: sus avisos usan el idioma de la app.
+- Oportunidades, campana y lista de avisos muestran el nombre del objeto en el idioma activo.
+- Actualizaciones: el aviso no se da por descartado hasta que arranca el instalador; una
+  release sin APK abre su página en el navegador; sin permiso de instalación no queda un APK
+  huérfano en la caché.
+- Diálogos de precio, venta, orden, fecha y ficha del catálogo: ya no se recortan en
+  horizontal (contenido desplazable).
+- Mercado, Catálogo y Órdenes: con la ventana baja la lista de resultados deja de quedar a
+  0dp y la página se desplaza; los filtros del catálogo se recuerdan al reabrir el selector;
+  "Sincronizar objeto" refresca la oferta más barata también con el filtro en "Todos"; el
+  histórico y el favorito ya no se pisan al cambiar de ciudad o de rango.
+- Almacén: el pie del historial se repinta al cambiar de página (antes "›" se quedaba
+  bloqueado); en horizontal las dos listas ya no desaparecen.
+- Navegación: Atrás no cae en el separador interno; el ancho legible se aplica de verdad en
+  pantallas anchas; al rotar se recalculan los paneles adaptativos; el cajón se cierra al
+  abrir otra pantalla; los calendarios se cierran con la vista.
+- Resumen y Actividad dejan de repintar páginas ocultas y se refrescan al volver.
+- Build: `gradle.sh debug` ya no pisa el APK release ni lo firma con la clave de release; el
+  release local se llama `...-release.apk`; `sign_apk.sh` no deja `.idsig` huérfanos.
+- Pruebas y documentación: el test del manifiesto valida también el `<provider>`; la
+  verificación de assets detecta IDs desalineados; los tests del día de operación, del mapa y
+  del selector dejan de ser tautológicos; la guía de desarrollo y el protocolo de datos se
+  actualizan.
+
 ### Notas
 - Verificado en móvil y con pantalla simulada de tablet (2400x3200): dos columnas y dos
   paneles funcionan; el tamaño de pantalla se restauró con `wm size reset`.
-- 781 comprobaciones automáticas.
+- 784 comprobaciones automáticas.
+- Auditoría ronda 5: queda pendiente de decisión A-01 (la validación del cliente del puerto
+  de captura acepta el flujo por cabecera PCAP cuando Android oculta el UID del par). El
+  rechazo estricto ya se probó y dejaba la captura sin arrancar (ver entrada de 9.3.0); una
+  solución real exige un handshake propio o una API privilegiada.
 
 ## [9.2.1] - 2026-12-01
 
