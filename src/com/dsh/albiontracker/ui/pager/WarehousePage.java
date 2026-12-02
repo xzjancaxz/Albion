@@ -1652,9 +1652,16 @@ public final class WarehousePage extends BasePage {
                 holder.icon.setImageDrawable(null);
                 Icons.load(holder.icon, sale.itemId(), ICON_PX);
             }
-            holder.title.setText(getString(R.string.wh_sale_row_title, sale.itemName(),
-                    ListRowSupport.safe(row.tierLabel),
-                    ListRowSupport.qualityLabel(qualities, sale.quality()), sale.quantity()));
+            // El nombre va solo en el título (hasta dos líneas) y el
+            // tier/calidad/cantidad bajan a su propia línea: antes todo junto
+            // cortaba los nombres largos.
+            holder.title.setText(ListRowSupport.safe(sale.itemName()));
+            if (holder.meta != null) {
+                holder.meta.setText(getString(R.string.wh_sale_row_meta,
+                        ListRowSupport.safe(row.tierLabel),
+                        ListRowSupport.qualityLabel(qualities, sale.quality()),
+                        sale.quantity()));
+            }
             if (dateFormat != null) {
                 holder.date.setText(dateFormat.format(new Date(sale.at())));
             }
@@ -1752,6 +1759,7 @@ public final class WarehousePage extends BasePage {
             SaleHolder holder = new SaleHolder();
             holder.icon = (ImageView) view.findViewById(R.id.sale_icon);
             holder.title = (TextView) view.findViewById(R.id.sale_item);
+            holder.meta = (TextView) view.findViewById(R.id.sale_meta);
             holder.date = (TextView) view.findViewById(R.id.sale_date);
             holder.profit = (TextView) view.findViewById(R.id.sale_profit);
             view.setTag(holder);
@@ -1801,6 +1809,7 @@ public final class WarehousePage extends BasePage {
         private final class SaleHolder {
             ImageView icon;
             TextView title;
+            TextView meta;
             TextView date;
             TextView profit;
         }

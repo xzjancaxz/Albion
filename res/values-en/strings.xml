@@ -212,7 +212,7 @@
     <string name="w_hist_pick_day">Pick a day</string>
     <string name="wh_period_profit">Period profit: %1$s</string>
     <string name="wh_sales_empty">No sales in this period.</string>
-    <string name="wh_sale_row_title"> %1$s (%2$s · %3$s) x%4$d</string>
+    <string name="wh_sale_row_meta">%1$s · %2$s · x%3$d</string>
     <string name="wh_sales_more">Showing %1$d of %2$d · tap to load more</string>
     <string name="wh_sold">Sale logged</string>
     <string name="wh_deleted">Entry deleted</string>

@@ -111,7 +111,9 @@ justificados con evidencia y 1 pendiente de decisión (ver Notas).
 - Órdenes: sin línea separadora entre tarjetas (ni bajo el título).
 - Calculadora, Catálogo y Nueva orden: llevan el mismo panel exterior redondeado que el
   resto de pantallas.
-- Almacén: las ventas del historial van en tarjeta, como las existencias.
+- Almacén: las ventas del historial van en tarjeta, como las existencias, sin el borde
+  exterior que rodeaba el bloque. El nombre del objeto ocupa hasta dos líneas y el
+  tier/calidad/cantidad y la fecha van debajo, para que no se corte la información.
 - Selector de mercado de «Nuevo trade»: ahora es una lista modal («Mercado») que se ve
   entera; antes el desplegable se abría encima del formulario, tapaba el título y se cortaba.
   Los demás desplegables, si no caben en el hueco, se desplazan dentro de él en vez de
