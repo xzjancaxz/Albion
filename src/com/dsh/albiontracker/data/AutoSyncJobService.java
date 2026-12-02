@@ -6,10 +6,8 @@ import android.app.job.JobScheduler;
 import android.app.job.JobService;
 import android.content.ComponentName;
 import android.content.Context;
-import android.content.SharedPreferences;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -23,10 +21,10 @@ import java.util.concurrent.Executors;
  * receptor de broadcast. {@link AutoSyncReceiver} solo comprueba el
  * interruptor y encola este trabajo.</p>
  *
- * <p>La lógica de la pasada no cambia: se leen los mercados del repositorio y,
- * por cada uno, se refrescan 600 precios viejos rotando el punto de partida y
- * se prueban 120 objetos sin precio, con el mismo ritmo de 350 ms entre lotes
- * de 100 y la misma reprogramación de la alarma al terminar.</p>
+ * <p>La pasada es completa: recorre todo el catálogo en lotes de 100 ids contra
+ * los ocho mercados a la vez (multi-mercado), así que cada hora se refrescan
+ * todos los precios con ~113 peticiones (~1-2 min). Si una pasada falla o queda
+ * a medias, se reintenta en 15 minutos.</p>
  */
 public final class AutoSyncJobService extends JobService {
 
@@ -34,36 +32,16 @@ public final class AutoSyncJobService extends JobService {
     private static final int JOB_ID = 7311;
 
     /**
-     * Objetos con precio que se refrescan por pasada y mercado.
-     *
-     * <p>Con la cadencia de una hora, 600 por mercado y 7 mercados son 4.200
-     * precios/hora: el catálogo completo (78.652 pares objeto·mercado) da la
-     * vuelta en ~19 horas, y lo que más viejo está va primero. A 50 por
-     * petición son 84 peticiones por hora, un ritmo que AODP aguanta.</p>
-     */
-    private static final int STALE_PER_MARKET = 600;
-
-    /** Objetos sin precio que se prueban por pasada y mercado. */
-    private static final int NEW_PER_MARKET = 120;
-
-    /**
      * Un único hilo para toda la app: si el sistema repite el trabajo, las dos
      * pasadas no se solapan ni compiten por la base.
      */
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
 
-    /**
-     * Preferencias donde se guarda por qué punto del catálogo va cada mercado.
-     *
-     * <p>{@code applyQuotes} no toca {@code updated_at} cuando el precio no
-     * cambia, así que los mismos 600 «más viejos» volverían a salir en cada
-     * pasada. Con este cursor cada pasada empieza donde terminó la anterior y
-     * el catálogo entero termina rotando.</p>
-     */
-    private static final String ROTATION_PREFS = "auto_sync_rotation";
-
     /** Lo activa {@link #onStopJob} para que el hilo deje de pedir lotes. */
     private volatile boolean stopped;
+
+    /** La pasada quedó incompleta: se reintenta en 15 minutos. */
+    private volatile boolean needsRetry;
 
     /**
      * Encola una pasada inmediata.
@@ -143,6 +121,13 @@ public final class AutoSyncJobService extends JobService {
                     // aquí una sola vez, también si el sistema detuvo el
                     // trabajo, para no reprogramar dos veces.
                     SyncScheduler.afterRun(app, true);
+                    if (needsRetry) {
+                        // Pasada incompleta (fallos, cooldown o trabajo
+                        // pendiente): se reintenta en 15 min en vez de esperar
+                        // la hora entera. Sustituye a la alarma horaria; al
+                        // terminar, afterRun vuelve a la cadencia normal.
+                        SyncScheduler.scheduleRetry(app, SyncScheduler.RETRY_DELAY_MS);
+                    }
                     if (!stopped) {
                         // SIEMPRE, también si la pasada falló: si no, el
                         // sistema da el trabajo por colgado y no vuelve a
@@ -167,95 +152,113 @@ public final class AutoSyncJobService extends JobService {
         return false;
     }
 
-    /** Una pasada: refresca precios viejos y sondea objetos sin precio. */
+    /**
+     * Una pasada completa: todo el catálogo en los ocho mercados con una sola
+     * petición por lote de 100 ids (multi-mercado).
+     *
+     * <p>Antes se refrescaban 600 precios viejos + 120 objetos sin precio por
+     * mercado y el catálogo tardaba ~19 horas en dar la vuelta. Con el
+     * multi-mercado una pasada entera son ~113 peticiones y ~1-2 minutos, así
+     * que la promesa de «cada hora» pasa a ser real sin acercarse al límite de
+     * AODP. Si una pasada falla o queda a medias, se reintenta en 15 minutos
+     * en vez de esperar a la hora siguiente.</p>
+     */
     private int runSync(Context context) {
+        needsRetry = false;
         // Una sola pasada a la vez (la manual también lo comprueba): pedir a
         // AODP desde dos sitios a la vez disparaba el HTTP 429.
         if (!SyncGate.tryStart("auto")) {
             com.dsh.albiontracker.AppLog.log("AutoSync",
                     "pasada omitida: hay otra sincronización en curso");
+            needsRetry = true;
             return 0;
         }
         int changed = 0;
+        boolean failed = false;
         com.dsh.albiontracker.ui.Notices.init(context);
         Repository repo = new Repository(context);
         try {
-            // MEDIO-07: el host se fija a la pasada con una instancia propia, no
-            // con el static global. Antes se llamaba a setHost y cada lote
-            // releía el static: si se cambiaba de servidor con la pasada en
-            // marcha, los lotes siguientes iban al host nuevo y se guardaban en
-            // la base (vieja) de este Repository.
+            // MEDIO-07: el host se fija a la pasada con una instancia propia.
             PriceApi api = new PriceApi(new Settings(context).host());
-            SharedPreferences rotation = context.getSharedPreferences(
-                    ROTATION_PREFS, Context.MODE_PRIVATE);
             List<String> markets = repo.markets();
-            // idsStaleFor espera una DURACIÓN («más viejo que»), no un instante.
-            // Antes se le pasaba ahora−6 h y el corte caía en 1970: no había
-            // nunca precios viejos que refrescar.
-            final long staleMs = SyncScheduler.STALE_MS;
-            // Primero se calcula el trabajo total: si no hay nada que pedir, no
-            // se publica progreso ni se toca la campana.
-            java.util.List<java.util.List<String>> plan = new java.util.ArrayList<>();
-            java.util.List<String> planMarkets = new java.util.ArrayList<>();
-            int total = 0;
-            // El catálogo completo (11.400 ids) se lee UNA vez, no por mercado.
             List<String> allIds = repo.allItemIds();
-            for (int m = 0; m < markets.size(); m++) {
-                if (stopped) {
-                    return changed;
-                }
-                String market = markets.get(m);
-                List<String> stale = repo.idsStaleFor(market, 1, allIds, staleMs);
-                List<String> fresh = repo.idsWithoutPrice(market, 1, allIds);
-                java.util.ArrayList<String> work = new java.util.ArrayList<>();
-                if (stale != null && !stale.isEmpty()) {
-                    // idsStaleFor devuelve los más viejos primero, pero
-                    // applyQuotes no refresca updated_at cuando el precio no
-                    // cambia: sin rotar el cursor se repetirían siempre los
-                    // mismos 600. Se toma la ventana desde el punto guardado y
-                    // la siguiente pasada empieza donde acaba esta.
-                    int size = stale.size();
-                    int start = rotation.getInt(rotationKey(market), 0);
-                    if (start < 0) {
-                        start = 0;
-                    }
-                    start %= size;
-                    List<String> picked = rotate(stale, start, STALE_PER_MARKET);
-                    work.addAll(picked);
-                    rotation.edit().putInt(rotationKey(market),
-                            (start + picked.size()) % size).apply();
-                }
-                if (fresh != null && !fresh.isEmpty()) {
-                    Collections.shuffle(fresh);
-                    work.addAll(fresh.subList(0, Math.min(fresh.size(), NEW_PER_MARKET)));
-                }
-                plan.add(work);
-                planMarkets.add(market);
-                total += work.size();
-            }
-            if (total <= 0 || stopped) {
+            if (markets == null || markets.isEmpty()
+                    || allIds == null || allIds.isEmpty()) {
                 return 0;
             }
-            int done = 0;
-            int totalBatches = (total + 99) / 100;
+            int totalBatches = (allIds.size() + 99) / 100;
             com.dsh.albiontracker.ui.Notices.setProgress(
                     context.getString(com.dsh.albiontracker.R.string.auto_sync_title),
                     0, totalBatches, 0L);
-            // Una sola tanda de precios para toda la pasada: la pestaña Captura
-            // la enseña como «la sincronización automática», no como cien lotes.
+            // Una sola tanda de precios para toda la pasada.
             long priceRun = Repository.newPriceRunId();
-            for (int m = 0; m < plan.size(); m++) {
-                java.util.List<String> work = plan.get(m);
-                if (work.isEmpty()) {
-                    continue;
+            int done = 0;
+            int cooldownWaits = 0;
+            for (int start = 0; start < allIds.size(); start += 100) {
+                if (stopped || SyncGate.cancelRequested()) {
+                    needsRetry = true;
+                    break;
                 }
-                int before = done;
-                changed += sync(api, repo, planMarkets.get(m), work, work.size(), priceRun);
-                done = before + work.size();
-                int batchesDone = (done + 99) / 100;
+                if (PriceApi.inCooldown()) {
+                    if (cooldownWaits >= 2) {
+                        needsRetry = true;
+                        break;
+                    }
+                    cooldownWaits++;
+                    long wait = PriceApi.cooldownRemainingMs();
+                    if (wait > 0L) {
+                        try {
+                            Thread.sleep(wait + 250L);
+                        } catch (InterruptedException stop) {
+                            Thread.currentThread().interrupt();
+                            needsRetry = true;
+                            break;
+                        }
+                    }
+                    if (PriceApi.inCooldown()) {
+                        needsRetry = true;
+                        break;
+                    }
+                }
+                int end = Math.min(allIds.size(), start + 100);
+                List<String> batch = new ArrayList<String>(allIds.subList(start, end));
+                List<PriceApi.Quote> quotes = null;
+                boolean ok = false;
+                try {
+                    quotes = api.fetchMarkets(batch, markets,
+                            "1,2,3,4,5", null);
+                    if (api.lastFailedBatches() > 0) {
+                        failed = true;
+                    } else {
+                        ok = true;
+                    }
+                } catch (PriceApiException error) {
+                    failed = true;
+                }
+                if (quotes != null && !quotes.isEmpty()) {
+                    changed += repo.applyQuotes(quotes, priceRun);
+                }
+                if (ok) {
+                    try {
+                        repo.markChecked(markets, batch, System.currentTimeMillis());
+                    } catch (RuntimeException ignored) {
+                        // Marca de trabajo: su fallo no invalida el precio.
+                    }
+                }
+                done++;
                 com.dsh.albiontracker.ui.Notices.setProgress(
                         context.getString(com.dsh.albiontracker.R.string.auto_sync_title),
-                        batchesDone, totalBatches, 0L);
+                        done, totalBatches, 0L);
+                try {
+                    Thread.sleep(350L);
+                } catch (InterruptedException stop) {
+                    Thread.currentThread().interrupt();
+                    needsRetry = true;
+                    break;
+                }
+            }
+            if (failed || done < totalBatches) {
+                needsRetry = true;
             }
             java.util.List<Repository.Alert> hits = repo.takeTriggeredAlerts();
             for (int h = 0; h < hits.size(); h++) {
@@ -272,72 +275,6 @@ public final class AutoSyncJobService extends JobService {
             SyncGate.finish("auto");
             com.dsh.albiontracker.ui.Notices.clearProgress();
             repo.close();
-        }
-        return changed;
-    }
-
-    /** Clave del punto de rotación de un mercado en {@link #ROTATION_PREFS}. */
-    private static String rotationKey(String market) {
-        return "offset_" + market;
-    }
-
-    /**
-     * Toma hasta {@code max} ids de {@code ids} desde {@code start}, dando la
-     * vuelta al llegar al final.
-     *
-     * <p>La ventana rota en cada pasada porque {@code applyQuotes} conserva
-     * {@code updated_at} cuando el precio no cambia: sin esto, los mismos ids
-     * «más viejos» se pedirían siempre y el resto del catálogo no se tocaría
-     * nunca.</p>
-     */
-    private static List<String> rotate(List<String> ids, int start, int max) {
-        List<String> out = new ArrayList<String>();
-        int size = ids == null ? 0 : ids.size();
-        if (size == 0 || max <= 0) {
-            return out;
-        }
-        int take = Math.min(size, max);
-        int from = start % size;
-        if (from < 0) {
-            from += size;
-        }
-        for (int i = 0; i < take; i++) {
-            out.add(ids.get((from + i) % size));
-        }
-        return out;
-    }
-
-    private int sync(PriceApi api, Repository repo, String market,
-                     List<String> ids, int max, long priceRun) {
-        int changed = 0;
-        int end = Math.min(ids.size(), max);
-        List<String> slice = new ArrayList<String>(ids.subList(0, end));
-        for (int i = 0; i < slice.size(); i += 100) {
-            if (stopped) {
-                return changed;
-            }
-            int to = Math.min(slice.size(), i + 100);
-            List<String> batch = slice.subList(i, to);
-            try {
-                List<PriceApi.Quote> quotes = api.fetch(batch, market, "1,2,3,4,5");
-                changed += repo.applyQuotes(quotes, priceRun);
-                // Consultados: aunque AODP no devuelva precio, no se repiten
-                // en la próxima pasada hasta que pase la ventana.
-                try {
-                    repo.markChecked(java.util.Collections.singletonList(market), batch,
-                            System.currentTimeMillis());
-                } catch (RuntimeException ignored) {
-                    // Marca de trabajo: su fallo no invalida el precio guardado.
-                }
-            } catch (PriceApiException error) {
-                return changed;
-            }
-            try {
-                Thread.sleep(350L);
-            } catch (InterruptedException stop) {
-                Thread.currentThread().interrupt();
-                return changed;
-            }
         }
         return changed;
     }

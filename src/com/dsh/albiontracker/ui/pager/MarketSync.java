@@ -59,7 +59,7 @@ final class MarketSync {
     private static final int MAX_COOLDOWN_WAITS = 2;
 
     /** Reanudación programada tras una pasada incompleta. */
-    static final long RESUME_DELAY_MS = 15L * 60L * 1000L;
+    static final long RESUME_DELAY_MS = com.dsh.albiontracker.data.SyncScheduler.RETRY_DELAY_MS;
 
     /**
      * Pausa entre tandas de la descarga manual (ms). Se subió de 350 ms a

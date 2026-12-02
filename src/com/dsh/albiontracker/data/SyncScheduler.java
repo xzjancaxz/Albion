@@ -38,6 +38,9 @@ public final class SyncScheduler {
      */
     public static final long STALE_MS = INTERVAL_MS;
 
+    /** Reintento de una pasada que quedó incompleta. */
+    public static final long RETRY_DELAY_MS = 15L * 60L * 1000L;
+
     /** Instante (ms) de la próxima pasada ya programada; 0 = ninguna. */
     private static final String KEY_NEXT = "auto_sync_next_at";
 
