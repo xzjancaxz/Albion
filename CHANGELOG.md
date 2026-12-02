@@ -5,7 +5,29 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), v
 > **Historial reiniciado en 9.0.0.** La serie 9 empieza aquí y no conserva el historial
 > anterior. Las entradas se cuentan desde la versión siguiente a la 9.0.0.
 
-## [9.3.0] - no publicado
+## [9.3.1] - 2026-12-02
+
+Arreglos de la auditoría completa (ronda 5) y de la revisión en el móvil.
+
+### Corregido
+- Auditoría ronda 5: 60 de los 61 hallazgos corregidos o justificados con evidencia
+  (9 altos, 25 medios y 27 bajos); el detalle por área está en la sección 9.3.0.
+  Queda pendiente de decisión A-01 (validación del cliente de captura).
+- Corona de premium gris cuando la cuenta no es premium: el valor heredado se corrige
+  una vez y el impuesto de venta pasa al 8 % sin premium.
+- Órdenes sin línea separadora entre tarjetas.
+- Almacén: el historial de ventas usa tarjetas como Existencias, sin contorno exterior,
+  con el nombre del objeto a dos líneas y tier/calidad/cantidad debajo; las existencias
+  ya no parpadean al volver a la pantalla.
+- Selector de mercado de «Nuevo trade» como lista modal: se ve entero y no tapa el
+  formulario.
+- Histórico de precio fijo en 31 días, sin botones 1D/7D/30D.
+- Panel exterior en Calculadora, Catálogo y Nueva orden.
+
+### Notas
+- 784 comprobaciones automáticas.
+
+## [9.3.0] - 2026-12-02
 
 Migración a Material 3 oficial y diseño adaptativo.
 
