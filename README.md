@@ -34,11 +34,11 @@ rentabilidad. Sin cuenta, sin nube y sin PC.
 
 Se instala **encima** de la versión anterior sin desinstalar y sin perder datos.
 
-Antes de instalar, verifica el sha256; debe coincidir exactamente con el de la Release:
+Antes de instalar, verifica el sha256; debe coincidir exactamente con el que muestra la
+página de esa Release:
 
 ```
-sha256sum albion-trading-9.2.1.apk
-# 719195ab8120f220a3ac9c96907c9045f3956ecb8903dca91c993a010125e598
+sha256sum albion-trading-<versión>.apk
 ```
 
 Si no coincide, no lo instales.
