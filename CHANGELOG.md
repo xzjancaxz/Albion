@@ -112,8 +112,10 @@ justificados con evidencia y 1 pendiente de decisión (ver Notas).
 - Calculadora, Catálogo y Nueva orden: llevan el mismo panel exterior redondeado que el
   resto de pantallas.
 - Almacén: las ventas del historial van en tarjeta, como las existencias.
-- Selector de mercado de «Nuevo trade»: se abre pegado al campo y, si no cabe, se desplaza
-  dentro del hueco en vez de tapar el título y quedar cortado.
+- Selector de mercado de «Nuevo trade»: ahora es una lista modal («Mercado») que se ve
+  entera; antes el desplegable se abría encima del formulario, tapaba el título y se cortaba.
+  Los demás desplegables, si no caben en el hueco, se desplazan dentro de él en vez de
+  salirse de la ventana.
 - Histórico de precio: sin botones 1D/7D/30D; siempre los últimos 31 días.
 
 ### Notas

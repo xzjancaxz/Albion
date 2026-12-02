@@ -499,11 +499,34 @@ public final class DataTradesPage extends Fragment
         marketParams.topMargin = ClientUi.dp(getActivity(), 10);
         box.addView(marketField, marketParams);
         final TextView marketView = marketField;
-        Dropdown.attach(marketField, MARKETS, 0, new Dropdown.OnPick() {
+        // Detalle 5: dentro de este diálogo el desplegable se abría encima del
+        // formulario (tapaba el título y se cortaba). Un selector modal de una
+        // sola elección se ve entero y no tapa nada: se toca "Mercado", sale la
+        // lista y al elegir se cierra.
+        marketField.setOnClickListener(new View.OnClickListener() {
             @Override
-            public void pick(int which) {
-                market[0] = MARKETS[which];
-                marketView.setText(getString(R.string.dt_trades_market_fmt, market[0]));
+            public void onClick(View view) {
+                int selected = 0;
+                for (int i = 0; i < MARKETS.length; i++) {
+                    if (MARKETS[i].equals(market[0])) {
+                        selected = i;
+                        break;
+                    }
+                }
+                new MaterialAlertDialogBuilder(getActivity())
+                        .setTitle(getString(R.string.dt_trades_market_title))
+                        .setSingleChoiceItems(MARKETS, selected,
+                                new DialogInterface.OnClickListener() {
+                                    @Override
+                                    public void onClick(DialogInterface picker, int which) {
+                                        market[0] = MARKETS[which];
+                                        marketView.setText(getString(
+                                                R.string.dt_trades_market_fmt, market[0]));
+                                        picker.dismiss();
+                                    }
+                                })
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show();
             }
         });
         final boolean[] buy = {true};
