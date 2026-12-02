@@ -3,13 +3,13 @@ package com.dsh.albiontracker.ui.pager;
 import com.dsh.albiontracker.AppLog;
 
 import android.app.Activity;
+import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.DatePicker;
 import android.widget.TextView;
 
 import com.dsh.albiontracker.R;
@@ -48,6 +48,9 @@ public class HomePage extends BasePage {
 
     private Repository repository;
     private Settings settings;
+
+    /** Calendario de la fecha de inicio abierto (se cierra con la vista). */
+    private AlertDialog dateDialog;
 
     private TextView dayPill;
     private TextView kpiMarket;
@@ -149,6 +152,10 @@ public class HomePage extends BasePage {
             repository = null;
         }
         settings = null;
+        if (dateDialog != null) {
+            dateDialog.dismiss();
+            dateDialog = null;
+        }
         dayPill = null;
         kpiMarket = null;
         kpiWarehouse = null;
@@ -168,10 +175,15 @@ public class HomePage extends BasePage {
         if (activity == null) {
             return;
         }
+        // Si ya había uno abierto se cierra: uno solo y cerrado en onDestroyView.
+        if (dateDialog != null) {
+            dateDialog.dismiss();
+            dateDialog = null;
+        }
         // Se abre con la fecha ya guardada; antes pasaba 0L (enero de 1970).
         final Settings prefs = settings;
         final long current = prefs == null ? 0L : prefs.startDate();
-        DateDialog.show(activity, R.string.main_pick_date_title, current,
+        dateDialog = DateDialog.show(activity, R.string.main_pick_date_title, current,
                 new DateDialog.OnDatePicked() {
                     @Override
                     public void onDatePicked(long millis) {

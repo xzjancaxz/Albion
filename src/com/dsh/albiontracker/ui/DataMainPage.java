@@ -22,7 +22,8 @@ import com.dsh.albiontracker.data.CaptureReceiver;
 import com.dsh.albiontracker.data.Settings;
 
 /** Página Resumen dentro del pager de Datos. */
-public final class DataMainPage extends Fragment {
+public final class DataMainPage extends Fragment
+        implements com.dsh.albiontracker.ui.pager.PageShown {
 
     private LinearLayout content;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -272,7 +273,23 @@ public final class DataMainPage extends Fragment {
     public void onResume() {
         super.onResume();
         ticking = true;
+        handler.removeCallbacks(tick);
         handler.postDelayed(tick, 2000L);
+    }
+
+    /**
+     * La página vuelve a ser la visible: las doce del pager viven a la vez y
+     * cambiar de página no dispara {@code onPause}, así que el tick se paró
+     * solo y hay que reanudarlo aquí.
+     */
+    @Override
+    public void onPageShown() {
+        if (!isResumed() || getView() == null) {
+            return;
+        }
+        ticking = true;
+        handler.removeCallbacks(tick);
+        handler.post(tick);
     }
 
     @Override
@@ -283,10 +300,36 @@ public final class DataMainPage extends Fragment {
         super.onPause();
     }
 
+    /** ¿Esta página es la que se ve ahora en el pager? */
+    private boolean isPageVisible() {
+        View view = getView();
+        if (view == null) {
+            return false;
+        }
+        android.view.ViewParent container = view.getParent();
+        if (!(container instanceof View)) {
+            return false;
+        }
+        android.view.ViewParent host = ((View) container).getParent();
+        if (!(host instanceof com.dsh.albiontracker.ui.pager.SwipePager)) {
+            return false;
+        }
+        com.dsh.albiontracker.ui.pager.SwipePager pager =
+                (com.dsh.albiontracker.ui.pager.SwipePager) host;
+        return pager.getCurrentItem() == pager.indexOfChild((View) container);
+    }
+
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
             if (!ticking) {
+                return;
+            }
+            if (!isPageVisible()) {
+                // Se dejó de ver (otra página del pager): se detiene y
+                // onPageShown lo reanuda al volver, en vez de repintar una
+                // vista oculta cada 2 s.
+                ticking = false;
                 return;
             }
             // Solo se repinta cuando cambia algo: antes reconstruía toda la

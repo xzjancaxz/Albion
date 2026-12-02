@@ -29,11 +29,16 @@ public final class DateDialog {
     private DateDialog() {
     }
 
-    /** Muestra el calendario sobre {@code activity} con la fecha {@code initial}. */
-    public static void show(final Activity activity, int titleRes, long initial,
-                            final OnDatePicked callback) {
+    /**
+     * Muestra el calendario sobre {@code activity} con la fecha {@code initial}.
+     *
+     * @return el diálogo mostrado, para que la pantalla lo cierre al destruir su
+     *         vista; {@code null} si no se pudo abrir
+     */
+    public static AlertDialog show(final Activity activity, int titleRes, long initial,
+                                   final OnDatePicked callback) {
         if (activity == null || activity.isFinishing()) {
-            return;
+            return null;
         }
         final View content = LayoutInflater.from(activity).inflate(R.layout.dialog_date, null);
         final TextView title = (TextView) content.findViewById(R.id.date_title);
@@ -89,5 +94,6 @@ public final class DateDialog {
             int width = Math.min((int) (screen * 0.92f), max);
             dialog.getWindow().setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
         }
+        return dialog;
     }
 }

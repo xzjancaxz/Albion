@@ -93,11 +93,32 @@ public final class DataSettingsPage extends Fragment {
                         new Runnable() {
                             @Override
                             public void run() {
-                                getActivity().getSharedPreferences("activity", 0).edit()
+                                final android.app.Activity activity = getActivity();
+                                if (activity == null || !isAdded()) {
+                                    return;
+                                }
+                                // La pantalla Actividad manda sobre la sesión
+                                // VIVA (en memoria): limpiar solo preferencias
+                                // la dejaba grabando y al terminar volvía a
+                                // guardar la sesión "borrada".
+                                try {
+                                    com.dsh.albiontracker.data.activity.ActivitySession live =
+                                            com.dsh.albiontracker.data.CaptureReceiver.stream()
+                                                    .activity();
+                                    if (live != null) {
+                                        live.endSession();
+                                        live.clearCounters();
+                                    }
+                                } catch (RuntimeException error) {
+                                    AppLog.failure("DataSettingsPage",
+                                            "DataSettingsPage#clearActivity", error);
+                                    // Sin flujo de captura no hay sesión viva.
+                                }
+                                activity.getSharedPreferences("activity", 0).edit()
                                         .remove("sessions")
                                         .putLong("session_start", 0L)
                                         .apply();
-                                Ui.toast(getActivity(),
+                                Ui.toast(activity,
                                         getString(R.string.dt_settings_activity_cleared));
                             }
                         });

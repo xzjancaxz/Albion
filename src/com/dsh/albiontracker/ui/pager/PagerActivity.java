@@ -181,7 +181,13 @@ public final class PagerActivity extends BaseActivity {
                     return;
                 }
                 if (pager != null && pager.getCurrentItem() > 0) {
-                    pager.setCurrentItem(pager.getCurrentItem() - 1, true);
+                    // La página PAGE_DIVIDER es un separador interno (sin
+                    // contenido ni título): Atrás nunca debe caer en ella.
+                    int previous = pager.getCurrentItem() - 1;
+                    if (previous == PAGE_DIVIDER) {
+                        previous--;
+                    }
+                    pager.setCurrentItem(previous, true);
                     return;
                 }
                 setEnabled(false);
@@ -283,16 +289,24 @@ public final class PagerActivity extends BaseActivity {
         applyAdaptiveWidth();
     }
 
-    /** En pantallas anchas el contenido se centra con un ancho legible. */
+    /**
+     * En pantallas anchas el contenido se centra con un ancho legible.
+     *
+     * <p>El relleno va en el contenedor {@code pager_panel}, no en el
+     * {@link SwipePager}: su {@code onLayout} coloca las páginas con
+     * {@code getWidth()} sin restar padding, así que allí el inset no se veía.</p>
+     */
     private void applyAdaptiveWidth() {
-        android.view.ViewGroup page =
-                (android.view.ViewGroup) findViewById(R.id.pager);
-        if (page == null) {
-            return;
-        }
+        View panel = findViewById(R.id.pager_panel);
+        ViewGroup page = (ViewGroup) findViewById(R.id.pager);
         int inset = com.dsh.albiontracker.ui.WindowSize.centeredInset(this);
-        page.setPadding(inset, 0, inset, 0);
-        page.setClipToPadding(false);
+        if (panel != null) {
+            panel.setPadding(inset, 0, inset, 0);
+        }
+        if (page != null) {
+            // El pager ya no lleva el inset: lo aplica su contenedor.
+            page.setPadding(0, 0, 0, 0);
+        }
     }
 
     @Override
@@ -307,6 +321,23 @@ public final class PagerActivity extends BaseActivity {
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         applyAdaptiveWidth();
+        reapplyAdaptivePanes();
+    }
+
+    /**
+     * Reaplica el reparto adaptativo (filtros + resultados en dos paneles) de
+     * las páginas ya creadas. Al rotar no se recrea la Activity ni las vistas
+     * de los fragmentos, y {@code AdaptivePanes.apply} solo se llamó al crear
+     * cada página: sin esto el reparto se quedaba con el ancho anterior.
+     */
+    private void reapplyAdaptivePanes() {
+        java.util.List<Fragment> pages = getSupportFragmentManager().getFragments();
+        for (int i = 0; i < pages.size(); i++) {
+            Fragment page = pages.get(i);
+            if (page != null) {
+                com.dsh.albiontracker.ui.AdaptivePanes.reapply(page.getView());
+            }
+        }
     }
 
     /** Al cambiar de versión, muestra una vez las novedades. */

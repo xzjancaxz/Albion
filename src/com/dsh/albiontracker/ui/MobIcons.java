@@ -14,6 +14,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.Closeable;
+import java.lang.ref.WeakReference;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
@@ -60,9 +61,10 @@ public final class MobIcons {
     private static final java.util.Set<String> IN_FLIGHT =
             java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
 
-    /** Quién espera cada descarga. */
-    private static final Map<String, List<ImageView>> WAITERS =
-            java.util.Collections.synchronizedMap(new HashMap<String, List<ImageView>>());
+    /** Quién espera cada descarga (referencias débiles: no retienen la fila). */
+    private static final Map<String, List<WeakReference<ImageView>>> WAITERS =
+            java.util.Collections.synchronizedMap(
+                    new HashMap<String, List<WeakReference<ImageView>>>());
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
@@ -138,12 +140,12 @@ public final class MobIcons {
             return;
         }
         synchronized (WAITERS) {
-            List<ImageView> list = WAITERS.get(key);
+            List<WeakReference<ImageView>> list = WAITERS.get(key);
             if (list == null) {
-                list = new ArrayList<ImageView>();
+                list = new ArrayList<WeakReference<ImageView>>();
                 WAITERS.put(key, list);
             }
-            list.add(view);
+            list.add(new WeakReference<ImageView>(view));
         }
         if (!IN_FLIGHT.add(key)) {
             return; // ya se está descargando
@@ -182,7 +184,7 @@ public final class MobIcons {
 
     /** Entrega el bitmap a todas las vistas que lo esperaban, en el hilo de UI. */
     private static void deliver(final String key, final Bitmap bitmap) {
-        final List<ImageView> waiting;
+        final List<WeakReference<ImageView>> waiting;
         synchronized (WAITERS) {
             waiting = WAITERS.remove(key);
         }
@@ -193,9 +195,10 @@ public final class MobIcons {
             @Override
             public void run() {
                 for (int i = 0; i < waiting.size(); i++) {
-                    ImageView view = waiting.get(i);
+                    WeakReference<ImageView> reference = waiting.get(i);
+                    ImageView view = reference == null ? null : reference.get();
                     if (view == null) {
-                        continue;
+                        continue; // la fila ya se recolectó: nada que pintar
                     }
                     Object tag = view.getTag();
                     if (tag == null || !key.equals(tag.toString())) {

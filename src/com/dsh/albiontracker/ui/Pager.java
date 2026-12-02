@@ -273,11 +273,12 @@ public final class Pager {
                         }
                     }
                 })
-                .show();
+                .create();
         // El diálogo pertenece a la Activity que aloja la barra: si esa
         // Activity se destruye (rotación, cierre), su ventana no puede quedar
-        // viva sobre una jerarquía muerta. Se cierra en ON_DESTROY y se quita
-        // el observador en el mismo evento.
+        // viva sobre una jerarquía muerta. El observador se quita en cuanto el
+        // diálogo se cierra, no solo al morir la Activity: antes cada apertura
+        // dejaba un observador retenido hasta ON_DESTROY.
         final LifecycleOwner owner = lifecycleOwnerOf(context);
         if (owner != null) {
             final Lifecycle lifecycle = owner.getLifecycle();
@@ -291,7 +292,14 @@ public final class Pager {
                 }
             };
             lifecycle.addObserver(observer);
+            dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
+                @Override
+                public void onDismiss(DialogInterface dismissed) {
+                    lifecycle.removeObserver(observer);
+                }
+            });
         }
+        dialog.show();
     }
 
     /**

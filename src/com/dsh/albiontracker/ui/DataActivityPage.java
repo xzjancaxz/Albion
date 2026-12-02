@@ -27,7 +27,8 @@ import java.util.Date;
 import java.util.Locale;
 
 /** Página Actividad dentro del pager de Datos. */
-public final class DataActivityPage extends Fragment {
+public final class DataActivityPage extends Fragment
+        implements com.dsh.albiontracker.ui.pager.PageShown {
 
     /**
      * Aire de esta pantalla: tiene que entrar entera en 1080x2294 sin desplazar.
@@ -530,7 +531,23 @@ public final class DataActivityPage extends Fragment {
     public void onResume() {
         super.onResume();
         ticking = true;
+        handler.removeCallbacks(tick);
         handler.postDelayed(tick, 1000L);
+    }
+
+    /**
+     * La página vuelve a ser la visible: el cronómetro no corre mientras está
+     * oculta y hay que reanudarlo al volver (cambiar de página no dispara
+     * {@code onPause} porque las doce páginas viven a la vez).
+     */
+    @Override
+    public void onPageShown() {
+        if (!isResumed() || getView() == null) {
+            return;
+        }
+        ticking = true;
+        handler.removeCallbacks(tick);
+        handler.post(tick);
     }
 
     @Override
@@ -538,6 +555,25 @@ public final class DataActivityPage extends Fragment {
         ticking = false;
         handler.removeCallbacks(tick);
         super.onPause();
+    }
+
+    /** ¿Esta página es la que se ve ahora en el pager? */
+    private boolean isPageVisible() {
+        View view = getView();
+        if (view == null) {
+            return false;
+        }
+        android.view.ViewParent container = view.getParent();
+        if (!(container instanceof View)) {
+            return false;
+        }
+        android.view.ViewParent host = ((View) container).getParent();
+        if (!(host instanceof com.dsh.albiontracker.ui.pager.SwipePager)) {
+            return false;
+        }
+        com.dsh.albiontracker.ui.pager.SwipePager pager =
+                (com.dsh.albiontracker.ui.pager.SwipePager) host;
+        return pager.getCurrentItem() == pager.indexOfChild((View) container);
     }
 
     @Override
@@ -1165,6 +1201,13 @@ public final class DataActivityPage extends Fragment {
         @Override
         public void run() {
             if (!ticking) {
+                return;
+            }
+            if (!isPageVisible()) {
+                // Otra página del pager está a la vista: se para el tick y
+                // onPageShown lo reanuda al volver, en vez de repintar una
+                // vista oculta cada segundo.
+                ticking = false;
                 return;
             }
             // Con una sesión pasada a la vista no hay nada que refrescar: el

@@ -73,6 +73,8 @@ public class SettingsPage extends BasePage {
     private static final String BACKUP_TYPE = "application/json";
     private static final String BACKUP_NAME_PREFIX = "albion_trading_backup_";
     private static final String BACKUP_NAME_SUFFIX = ".json";
+    /** Marca el contenedor de dos columnas para poder deshacerlo al rotar. */
+    private static final String TAG_COLUMNS = "settings.columns";
 
 
     private final SimpleDateFormat dateFormat =
@@ -123,15 +125,30 @@ public class SettingsPage extends BasePage {
     // Ciclo de vida
     // ------------------------------------------------------------------
 
-    /** En tablet reparte las tarjetas en dos columnas legibles. */
+    /**
+     * En tablet reparte las tarjetas en dos columnas legibles.
+     *
+     * <p>Se puede llamar varias veces: al rotar se deshace el reparto anterior
+     * y se decide otra vez con el ancho nuevo, porque la Activity no se recrea
+     * ({@code configChanges}) y las vistas de las páginas sobreviven.</p>
+     */
     private void applyAdaptiveColumns(View root) {
         Activity activity = getActivity();
-        if (activity == null || !com.dsh.albiontracker.ui.WindowSize.isAtLeastMedium(activity)) {
+        if (activity == null || root == null) {
             return;
         }
         android.widget.LinearLayout content =
                 (android.widget.LinearLayout) root.findViewById(R.id.settings_content);
-        if (content == null || content.getChildCount() < 2) {
+        if (content == null) {
+            return;
+        }
+        // Deshace un reparto anterior (rotación) antes de volver a decidir.
+        View previous = content.findViewWithTag(TAG_COLUMNS);
+        if (previous instanceof android.widget.LinearLayout) {
+            flattenColumns(content, (android.widget.LinearLayout) previous);
+        }
+        if (!com.dsh.albiontracker.ui.WindowSize.isAtLeastMedium(activity)
+                || content.getChildCount() < 2) {
             return;
         }
         int count = content.getChildCount();
@@ -163,7 +180,32 @@ public class SettingsPage extends BasePage {
                 right.addView(card);
             }
         }
+        columns.setTag(TAG_COLUMNS);
         content.addView(columns);
+    }
+
+    /** Devuelve las tarjetas del reparto en dos columnas a la lista vertical. */
+    private static void flattenColumns(android.widget.LinearLayout content,
+                                       android.widget.LinearLayout columns) {
+        content.removeView(columns);
+        for (int c = 0; c < columns.getChildCount(); c++) {
+            View child = columns.getChildAt(c);
+            if (!(child instanceof android.widget.LinearLayout)) {
+                continue;
+            }
+            android.widget.LinearLayout list = (android.widget.LinearLayout) child;
+            while (list.getChildCount() > 0) {
+                View card = list.getChildAt(0);
+                list.removeViewAt(0);
+                content.addView(card);
+            }
+        }
+    }
+
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        applyAdaptiveColumns(getView());
     }
 
     @Override
@@ -667,8 +709,9 @@ public class SettingsPage extends BasePage {
             row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
             row.setPadding(pad, pad / 2, pad, pad / 2);
             TextView text = new TextView(host);
-            String name = alert.nameEs != null && alert.nameEs.length() > 0
-                    ? alert.nameEs : alert.name;
+            // El nombre resuelto por idioma: antes se prefería nameEs siempre y
+            // con la app en inglés la campana y esta lista salían en español.
+            String name = alert.localizedName();
             text.setText(name + "\n" + alert.city + " · " + alert.target);
             text.setTextColor(getResources().getColor(R.color.text_primary, null));
             text.setTextSize(13f);
@@ -958,7 +1001,9 @@ public class SettingsPage extends BasePage {
                 activity.getString(R.string.settings_language_en)
         };
         final int selected = LocaleHelper.LANG_EN.equals(LocaleHelper.current(activity)) ? 1 : 0;
-        Dropdown.attach(languageField, labels, selected, new Dropdown.OnPick() {
+        // attachAndOpen: el toque que llega hasta aquí ya abrió el campo; con
+        // attach solo se reinstalaba el escuchador y hacía falta un segundo toque.
+        Dropdown.attachAndOpen(languageField, labels, selected, new Dropdown.OnPick() {
                     @Override
                     public void pick(int index) {
                         if (index < 0 || index >= values.length) {

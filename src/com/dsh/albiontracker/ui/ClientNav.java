@@ -7,8 +7,9 @@ import com.dsh.albiontracker.R;
 
 /**
  * Barra inferior de la sección Datos. Solo pinta el elemento activo: la
- * navegación real la hace {@code DataPagerActivity} (el pager). Antes aquí se
- * abrían las actividades {@code Client*} del shell antiguo, ya eliminadas.
+ * navegación real la hace el pager principal ({@code PagerActivity}). Antes
+ * aquí se abrían las actividades {@code Client*} del shell antiguo, ya
+ * eliminadas.
  */
 final class ClientNav {
 

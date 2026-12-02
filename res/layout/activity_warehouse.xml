@@ -13,39 +13,39 @@
 
     Las dos mitades comparten la superficie del panel, pero conservan un scroll
     cada una a propósito: son dos listas independientes y unificarlas obligaría
-    a atravesar todas las existencias para llegar al historial. El conjunto
-    termina 8dp por encima de la barra de navegación, como Mercado.
+    a atravesar todas las existencias para llegar al historial.
 
-    La cabecera del historial y su pie se inflan una vez y se rellenan a mano;
-    la lista solo contiene filas de venta.
+    El panel vive en un NestedScrollView con fillViewport: con altura normal
+    mide exactamente la ventana y las dos mitades se reparten el alto (igual
+    que antes, sin scroll de página); con la ventana baja (horizontal) las
+    mitades se quedan con una altura fija y la página entera se desplaza, para
+    que ninguna lista quede a 0dp.
 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.core.widget.NestedScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@android:color/transparent"
-    android:orientation="vertical">
-
-    <!-- La barra superior la pinta activity_pager (view_appbar); esta página no
-         la incluye para no duplicar appbar/menu/campana. -->
-
+    android:fillViewport="true"
+    android:scrollbars="none">
 
     <LinearLayout
         android:id="@+id/wh_panel"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
+        android:layout_height="wrap_content"
         android:background="@android:color/transparent"
         android:clipToOutline="true"
         android:orientation="vertical">
 
-    <LinearLayout
-        android:id="@+id/wh_header"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingLeft="12dp"
-        android:paddingTop="12dp"
-        android:paddingRight="12dp" />
+        <LinearLayout
+            android:id="@+id/wh_header"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingLeft="12dp"
+            android:paddingTop="12dp"
+            android:paddingRight="12dp" />
+
         <LinearLayout
             android:id="@+id/wh_stock_card"
             android:layout_width="match_parent"
@@ -93,6 +93,7 @@
                 android:scrollbars="none" />
 
         </LinearLayout>
+
         <LinearLayout
             android:id="@+id/wh_sales_card"
             android:layout_width="match_parent"
@@ -127,4 +128,4 @@
 
     </LinearLayout>
 
-</LinearLayout>
+</androidx.core.widget.NestedScrollView>

@@ -7,6 +7,7 @@ import androidx.appcompat.app.AlertDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import androidx.fragment.app.Fragment;
 import android.content.DialogInterface;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -122,6 +123,8 @@ public final class WarehousePage extends BasePage {
     private AlertDialog saleDialog;
     /** Confirmación de borrado abierta (se cierra con la vista). */
     private AlertDialog confirmDialog;
+    /** Calendario del historial abierto (se cierra con la vista). */
+    private AlertDialog dateDialog;
 
     /** Formato de la fecha de cada venta. */
     private static final String DATE_PATTERN = "dd/MM HH:mm";
@@ -134,6 +137,12 @@ public final class WarehousePage extends BasePage {
 
     /** Resolución de descarga del icono de fila (40dp). */
     private static final int ICON_PX = 96;
+
+    /** Altura de ventana (dp) por debajo de la cual la página se desplaza. */
+    private static final int SHORT_HEIGHT_DP = 480;
+
+    /** Alto de cada mitad (dp) cuando la ventana es baja (horizontal). */
+    private static final int SHORT_CARD_HEIGHT_DP = 180;
 
     // ------------------------------------------------------------------
     // Tipos de fila de cada RecyclerView: cada lista usa su propio adaptador,
@@ -235,6 +244,9 @@ public final class WarehousePage extends BasePage {
         // El pager ya pinta la barra superior de la app: la del layout sobra.
         ListRowSupport.hideAppbar(root);
 
+        // Con poca altura las dos mitades con peso se quedaban a 0dp.
+        applyAdaptiveHeight(root);
+
         final Activity activity = getActivity();
         if (activity == null) {
             return root;
@@ -293,6 +305,48 @@ public final class WarehousePage extends BasePage {
         return root;
     }
 
+    /**
+     * Reparte las dos mitades según la altura de la ventana.
+     *
+     * <p>Con altura normal se mantiene el reparto a partes iguales de siempre
+     * (y {@code wh_panel} mide exactamente la ventana, sin scroll de página).
+     * Con la ventana baja —horizontal o ventanas pequeñas— las mitades se
+     * quedan con una altura fija y el {@code NestedScrollView} de la página
+     * desplaza el conjunto: antes cabecera + dos mitades con peso dejaban las
+     * dos listas a 0dp y no se veía nada.</p>
+     */
+    private void applyAdaptiveHeight(View root) {
+        if (root == null) {
+            return;
+        }
+        View stockCard = root.findViewById(R.id.wh_stock_card);
+        View salesCard = root.findViewById(R.id.wh_sales_card);
+        if (stockCard == null || salesCard == null) {
+            return;
+        }
+        boolean shortWindow = getResources().getConfiguration().screenHeightDp
+                <= SHORT_HEIGHT_DP;
+        int fixed = Math.round(SHORT_CARD_HEIGHT_DP
+                * getResources().getDisplayMetrics().density);
+        if (shortWindow) {
+            stockCard.setLayoutParams(new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, fixed));
+            salesCard.setLayoutParams(new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, fixed));
+        } else {
+            stockCard.setLayoutParams(new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+            salesCard.setLayoutParams(new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        }
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        applyAdaptiveHeight(getView());
+    }
+
     @Override
     public void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
@@ -335,6 +389,12 @@ public final class WarehousePage extends BasePage {
         if (confirmDialog != null) {
             confirmDialog.dismiss();
             confirmDialog = null;
+        }
+        // El calendario pertenece a la Activity: una ventana viva sobre una
+        // vista destruida filtra la ventana (WindowLeaked).
+        if (dateDialog != null) {
+            dateDialog.dismiss();
+            dateDialog = null;
         }
         settings = null;
         stockList = null;
@@ -612,7 +672,11 @@ public final class WarehousePage extends BasePage {
         if (activity == null) {
             return;
         }
-        DateDialog.show(activity, R.string.w_hist_pick_day, 0L,
+        if (dateDialog != null) {
+            dateDialog.dismiss();
+            dateDialog = null;
+        }
+        dateDialog = DateDialog.show(activity, R.string.w_hist_pick_day, 0L,
                 new DateDialog.OnDatePicked() {
                     @Override
                     public void onDatePicked(long millis) {
@@ -836,11 +900,21 @@ public final class WarehousePage extends BasePage {
     /** Página activa del historial acotada a [1, salesTotalPages()]. */
     private int currentSalesPage() {
         int total = salesTotalPages();
+        boolean adjusted = false;
         if (salesPage < 1) {
             salesPage = 1;
+            adjusted = true;
         }
         if (salesPage > total) {
             salesPage = total;
+            adjusted = true;
+        }
+        if (adjusted) {
+            // Si una recarga deja la página fuera de rango, la cabecera y el
+            // pie se repintan con el valor acotado: Pager.render captura el
+            // número actual en sus listeners y, si no, "›" seguía enviando la
+            // página vieja.
+            bindHeader();
         }
         return salesPage;
     }
@@ -886,6 +960,10 @@ public final class WarehousePage extends BasePage {
         if (salesList != null) {
             salesList.scrollToPosition(0);
         }
+        // El pie es una vista fija: sin repintarlo, el número activo y el
+        // estado de "›" se quedaban en la página anterior (Pager.render captura
+        // la página en sus listeners).
+        bindHeader();
     }
 
     // ------------------------------------------------------------------

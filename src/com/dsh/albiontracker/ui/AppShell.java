@@ -643,6 +643,9 @@ public final class AppShell {
         row.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
+                // El cajón se cierra antes de abrir la otra pantalla: si no,
+                // al volver seguía desplegado encima del contenido.
+                closePanel();
                 try {
                     activity.startActivity(intent);
                 } catch (RuntimeException error) {
