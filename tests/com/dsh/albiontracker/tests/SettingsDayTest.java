@@ -10,10 +10,11 @@ import java.util.TimeZone;
  * Día de operación y límites del día en {@link Settings}.
  *
  * <p>{@code Settings} necesita un {@code Context} con {@code SharedPreferences},
- * que no existe en la JVM de la batería. Por eso se prueban sus dos piezas
- * puras: la conversión a días civiles ({@code daysFromCivil}) y el índice de
- * día local ({@code civilDayIndex}), que es lo que usa {@code dayNumber()}. Sin
- * ese cálculo, un cambio de hora desplazaba el corte de jornada.</p>
+ * que no existe en la JVM de la batería. Por eso se prueban sus piezas puras:
+ * {@code dayNumber(nowMillis, startMillis)} (la misma cuenta que usa la app,
+ * que delega en ella), la conversión a días civiles ({@code daysFromCivil}) y
+ * el índice de día local ({@code civilDayIndex}). Sin ese cálculo, un cambio
+ * de hora desplazaba el corte de jornada.</p>
  */
 final class SettingsDayTest {
 
@@ -59,11 +60,18 @@ final class SettingsDayTest {
                     springOne, springThree);
 
             // 12:00 del 9 (EST) y 12:00 del 10 (EDT): 23 horas reales.
-            long springBefore = civil(method, utc(2024, Calendar.MARCH, 9, 17, 0));
+            long springStart = utc(2024, Calendar.MARCH, 9, 17, 0);
+            long springBefore = civil(method, springStart);
             long springAfter = civil(method, utc(2024, Calendar.MARCH, 10, 16, 0));
             Check.eqNum("del 9 al 10 de marzo hay un día (no menos por las 23 h)",
                     1L, springAfter - springBefore);
-            Check.eqNum("el día de operación pasa a 2", 2L, springAfter - springBefore + 1L);
+            // Contrato real de Settings.dayNumber(): el día 1 es el de inicio
+            // y el corte va por fecha civil, no por horas transcurridas.
+            long springLater = utc(2024, Calendar.MARCH, 11, 16, 0);
+            Check.eqNum("con inicio el 9, el 11 es el día de operación 3",
+                    3L, Settings.dayNumber(springLater, springStart));
+            Check.eqNum("una fecha de inicio futura se queda en el día 1",
+                    1L, Settings.dayNumber(springStart, springLater));
 
             // 01:30 ocurre dos veces el 3 de noviembre: 05:30 y 06:30 UTC.
             long fallOne = civil(method, utc(2024, Calendar.NOVEMBER, 3, 5, 30));

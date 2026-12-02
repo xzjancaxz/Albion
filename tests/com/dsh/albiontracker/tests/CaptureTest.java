@@ -187,10 +187,8 @@ final class CaptureTest {
                 "la captura abre la sesión al arrancar");
         Check.ok(service.contains("endCaptureSession"),
                 "la captura cierra la sesión al parar");
-        Check.ok(Fs.read(SRC + "/ui/DataPagerActivity.java").contains("new DataCapturePage()"),
-                "la pestaña Captura monta la página nueva");
         Check.ok(Fs.read(SRC + "/ui/pager/PagerActivity.java").contains("DataCapturePage"),
-                "el pager principal también monta la página Captura");
+                "el pager principal monta la página Captura");
         Check.ok(!Fs.read(SRC + "/ui/pager/PagerActivity.java").contains("DataUploadsPage"),
                 "el pager principal ya no monta la página de subidas");
         String page = Fs.read(SRC + "/ui/DataCapturePage.java");

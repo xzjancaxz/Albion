@@ -56,7 +56,7 @@ Nombres de archivo = eventos y respuestas que el core sabe interpretar.
 
 | Código | Evento | Para qué |
 |---:|---|---|
-| 1 | `Leave` | cambio de zona: cierra y abre sesión |
+| 1 | `Leave` | una entidad sale de tu vista; NO delimita sesión (§4.2) |
 | 29 | `NewCharacter` | personaje y zona (**tu parser ya lo usa**) |
 | 45 | `NewBuilding` | edificios de isla/granja |
 | 61 | `HarvestFinished` | recolección |
@@ -193,7 +193,7 @@ sale de tu vista**. Para abrir y cerrar sesiones hay que usar el cambio de zona
   `activity()`.
 - `CaptureService` escribe un resumen `Actividad: plata=… fama=… recogido=…` al
   detener la captura.
-- Pruebas: `ActivityEventsTest` (24 comprobaciones) y `PcapFramingTest`.
+- Pruebas: `ActivityEventsTest` (58 comprobaciones) y `PcapFramingTest`.
 
 ### Lo que falta
 

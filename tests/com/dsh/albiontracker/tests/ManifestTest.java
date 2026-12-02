@@ -43,7 +43,9 @@ final class ManifestTest {
     };
 
     private static final Pattern COMPONENT = Pattern.compile(
-            "<(activity|service|receiver)\\s([^>]*)>", Pattern.DOTALL);
+            "<(activity|service|receiver|provider)\\s([^>]*)>", Pattern.DOTALL);
+    private static final Pattern APPLICATION = Pattern.compile(
+            "<application\\b([^>]*)>", Pattern.DOTALL);
     private static final Pattern NAME = Pattern.compile("android:name=\"([^\"]+)\"");
     private static final Pattern USES_SDK = Pattern.compile(
             "<uses-sdk\\b([^>]*)>", Pattern.DOTALL);
@@ -129,18 +131,37 @@ final class ManifestTest {
                 "todos los componentes declaran android:exported"
                         + (withoutExported.isEmpty() ? "" : " (sin exported: " + withoutExported + ")"));
 
+        // El <application android:name> también es una clase declarada: si un
+        // rename la deja apuntando a una clase inexistente, el sistema no
+        // arranca la app y aapt no lo detecta.
+        Matcher application = APPLICATION.matcher(text);
+        String applicationName = "";
+        if (application.find()) {
+            Matcher applicationAttr = NAME.matcher(application.group(1));
+            if (applicationAttr.find()) {
+                applicationName = applicationAttr.group(1);
+            }
+        }
+        Check.ok(applicationName.length() > 0,
+                "el <application> declara android:name"
+                        + (applicationName.length() > 0 ? "" : " (falta)"));
+
         // Las clases declaradas tienen que existir: un rename deja el
         // componente apuntando a una clase inexistente y el sistema falla al
-        // arrancarlo (o al recibir el broadcast).
+        // arrancarlo (o al recibir el broadcast). El <provider> entra en esa
+        // lista desde M-18; los de bibliotecas (androidx.*) no tienen fuentes
+        // que comprobar y se omiten.
         List<String> missingClasses = new ArrayList<String>();
+        String applicationClass = fullyQualified(applicationName);
+        if (applicationClass != null && !sourceExists(applicationClass)) {
+            missingClasses.add(applicationName);
+        }
         for (String componentName : seen) {
             String className = fullyQualified(componentName);
             if (className == null) {
                 continue;
             }
-            String source = "src/" + className.replace('.', '/');
-            if (!new java.io.File(source + ".java").isFile()
-                    && !new java.io.File(source + ".kt").isFile()) {
+            if (!sourceExists(className)) {
                 missingClasses.add(componentName);
             }
         }
@@ -179,6 +200,13 @@ final class ManifestTest {
         }
         // androidx.* u otras bibliotecas: aquí no hay fuentes que comprobar.
         return null;
+    }
+
+    /** True si la clase declarada tiene fuente Java o Kotlin en src/. */
+    private static boolean sourceExists(String className) {
+        String source = "src/" + className.replace('.', '/');
+        return new java.io.File(source + ".java").isFile()
+                || new java.io.File(source + ".kt").isFile();
     }
 
     private static int sdkValue(String text, Pattern pattern) {

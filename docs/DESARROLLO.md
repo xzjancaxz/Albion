@@ -8,10 +8,13 @@ repositorio (no en el layout por defecto de Gradle): `src/`, `tests/`, `res/`, `
 
 ```
 bash gradle.sh         # APK de release firmado en dist/
-bash test.sh           # compila tests/ y ejecuta las 781 comprobaciones
+bash test.sh           # compila tests/ y ejecuta la batería de comprobaciones
 bash build.sh          # compile.sh + test.sh + APK delegado en gradle.sh
-bash compile.sh        # aapt + javac, con 0 avisos obligatorios
+bash compile.sh        # Gradle, con 0 avisos obligatorios
 ```
+
+El número de comprobaciones no se fija aquí: lo imprime `bash test.sh` y
+`CHANGELOG.md` lo registra al publicar.
 
 - `compile.sh` — **Gradle** (`:app:gateCompile`): compila Java + Kotlin con los recursos
   fusionados. La puerta de **0 avisos** es `-Xlint:all -Werror` en `compileReleaseJavaWithJavac`;
@@ -21,7 +24,8 @@ bash compile.sh        # aapt + javac, con 0 avisos obligatorios
 - `build.sh` — `compile.sh` → `test.sh` → `gradle.sh`. Si las pruebas fallan, no se firma nada.
   El APK lo produce `gradle.sh`; la cadena manual ya no puede generar un APK funcional desde que
   la app usa AndroidX (le falta `androidx/recyclerview/R$attr`, que solo fusiona Gradle).
-- `gradle.sh` — `assembleRelease`/`assembleDebug` (R8) y firma con `sign_apk.sh`. La versión
+- `gradle.sh` — `assembleRelease`/`assembleDebug` (R8); el release se firma con `sign_apk.sh` y
+  el debug conserva la firma de Gradle con la clave de debug. La versión
   tiene una sola fuente: `VERSION_NAME`/`VERSION_CODE` del entorno, si no el tag `vX.Y.Z`
   más reciente y, si no hay tag, los valores de `app/build.gradle`. Esos valores se copian a
   `app/build.gradle` antes de compilar.
@@ -29,10 +33,11 @@ bash compile.sh        # aapt + javac, con 0 avisos obligatorios
   Ya no hay `out/` ni `gen/`: las clases viven en `app/build/intermediates/`.
 
 Requiere la plataforma **Android 36** (`$HOME/android-sdk/platforms/android-36/android.jar`),
-OpenJDK 21 y `aapt` en el SDK. Si falta la plataforma 36, los scripts usan la más nueva que haya y,
-como último recurso, `$HOME/android.jar`. `libs/` es el classpath del camino manual: los AAR/JAR
-resueltos por Gradle (`releaseRuntimeClasspath`) extraídos a `libs/`, con una sola versión de cada
-artefacto (core 1.18.0, activity 1.13.0, fragment 1.9.1, recyclerview 1.4.0 y sus transitivas).
+OpenJDK 21, `gradle` y `aapt` en el SDK. `compileSdk 36` es obligatorio: no hay fallback a otra
+plataforma ni a un `android.jar` suelto; si falta la plataforma, Gradle falla. `libs/` es el
+classpath del camino manual: los AAR/JAR resueltos por Gradle (`releaseRuntimeClasspath`)
+extraídos a `libs/`, con una sola versión de cada artefacto (core 1.18.0, activity 1.13.0,
+fragment 1.9.1, recyclerview 1.4.0 y sus transitivas).
 `dist/` no se vacía en cada compilación: los APK de versiones anteriores se conservan.
 
 `compileSdk` y `targetSdk` son **36** (Android 16) y `minSdk` 26. El dibujo borde a borde y el
@@ -58,8 +63,9 @@ tema y de los componentes vienen de AAR y no se pueden fusionar con el `aapt` v1
 
 ## Restricciones del compilador
 
-- **Sin lambdas ni referencias a métodos en Java** (`x -> ...`, `Foo::bar`): `compile.sh` usa
-  `android.jar` como bootclasspath sin `LambdaMetafactory`. Usa clases anónimas.
+- **Sin lambdas ni referencias a métodos en Java** (`x -> ...`, `Foo::bar`): es una regla del
+  proyecto (estilo explícito con clases anónimas), no una limitación del compilador. Gradle
+  compila con `sourceCompatibility`/`targetCompatibility` 1.8.
 - `minSdkVersion 26`: cualquier API de SDK 28+ va con `Build.VERSION.SDK_INT >= ...` y un
   fallback limpio.
 - `abortOnError true` en lint: no se desactiva, no se añaden `@SuppressWarnings`.

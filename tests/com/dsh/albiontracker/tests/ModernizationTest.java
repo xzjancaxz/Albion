@@ -26,7 +26,8 @@ final class ModernizationTest {
         for (int i = 0; i < files.length; i++) {
             if (files[i].isDirectory()) {
                 collect(files[i], out);
-            } else if (files[i].getName().endsWith(".java")) {
+            } else if (files[i].getName().endsWith(".java")
+                    || files[i].getName().endsWith(".kt")) {
                 out.add(files[i]);
             }
         }
@@ -104,15 +105,16 @@ final class ModernizationTest {
                             .contains("startActivityForResult"),
                     "el control de PCAPdroid ya no espera resultado");
 
-            // Ningún archivo puede volver al patrón heredado.
-            java.util.List<java.io.File> javaFiles = new java.util.ArrayList<java.io.File>();
-            collect(new java.io.File(SRC), javaFiles);
+            // Ningún archivo (Java o Kotlin) puede volver al patrón heredado.
+            java.util.List<java.io.File> sources = new java.util.ArrayList<java.io.File>();
+            collect(new java.io.File(SRC), sources);
             java.util.List<String> legacy = new java.util.ArrayList<String>();
-            for (int i = 0; i < javaFiles.size(); i++) {
-                java.io.File file = javaFiles.get(i);
+            for (int i = 0; i < sources.size(); i++) {
+                java.io.File file = sources.get(i);
                 String text = Fs.read(file.getPath());
                 if (text.contains("startActivityForResult")
-                        || text.contains("protected void onActivityResult")) {
+                        || text.contains("protected void onActivityResult")
+                        || text.contains("override fun onActivityResult")) {
                     legacy.add(file.getName());
                 }
             }

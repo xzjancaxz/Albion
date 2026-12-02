@@ -51,9 +51,12 @@ for c in CATS:
     print("   %-24s %5d" % (c, cats.get(c,0)))
 need=['T4_WOOD','T4_ORE','T4_FIBER','T4_HIDE','T4_ROCK']
 print("recursos presentes:", [(x, x in ids) for x in need])
-print("names_es sin linea para algun id:", len(ids - set(ids_es)), "| ids extra en names_es:", len(set(ids_es)-ids))
+sin_linea = ids - set(ids_es)
+sobran = set(ids_es) - ids
+print("names_es sin linea para algun id:", len(sin_linea), "| ids extra en names_es:", len(sobran))
 print("errores:", len(errs))
 for e in errs[:10]: print("   ",e)
-ok = (not errs) and not faltan and all(x in ids for x in need) and len(ids)==len(it)==len(es)
+ok = (not errs) and not faltan and all(x in ids for x in need) \
+     and len(ids)==len(it)==len(es) and not sin_linea and not sobran
 print("RESULTADO:", "OK" if ok else "FALLO")
 sys.exit(0 if ok else 1)

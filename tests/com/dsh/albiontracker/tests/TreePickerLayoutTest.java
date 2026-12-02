@@ -39,7 +39,11 @@ final class TreePickerLayoutTest {
                     ? source.substring(render, next) : "";
             Check.ok(renderBody.contains("requestRemeasure()"),
                     "render() vuelve a medir el panel después de pintar opciones");
-            Check.ok(renderBody.indexOf("adapter.notifyDataSetChanged()")
+            boolean publishes = renderBody.contains("adapter.notifyDataSetChanged()");
+            Check.ok(publishes,
+                    "render() publica las opciones en el adaptador");
+            Check.ok(publishes
+                            && renderBody.indexOf("adapter.notifyDataSetChanged()")
                             < renderBody.indexOf("requestRemeasure()"),
                     "la medición se pide después de publicar las opciones");
 

@@ -10,11 +10,12 @@ import java.io.InputStream;
 /**
  * Herramienta: pasa un volcado {@code .pcap} por el parser y resume lo que saca.
  *
- * <p>Sirve para diagnosticar capturas sin el móvil:</p>
- * <pre>
- *   javac -cp out -d tests-out tests/com/dsh/albiontracker/tests/PcapReplay.java
- *   java -cp "tests-out:out:$HOME/android.jar" com.dsh.albiontracker.tests.PcapReplay captura.pcap
- * </pre>
+ * <p>Sirve para diagnosticar capturas sin el móvil. La batería automática se
+ * ejecuta con {@code bash test.sh} ({@code :app:gateTest}); esa tarea compila
+ * este archivo, pero no llama a {@code main} porque necesita un volcado. Para
+ * reproducir una captura, invoca {@code PcapReplay.main} desde otra clase de
+ * {@code tests/} con la ruta del archivo: el classpath lo aporta la tarea
+ * {@code :app:gateCompileTests}.</p>
  */
 public final class PcapReplay {
 

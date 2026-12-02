@@ -60,7 +60,7 @@ final class SessionRecordTest {
         Check.ok(back != null, "la línea se vuelve a leer");
         Check.eqNum("la plata vuelve igual", 123L, back.silver);
         Check.eqNum("la duración vuelve igual", 180L, back.durationSeconds);
-        Check.eqNum("el mapa vuelve igual", 16L, back.mapName.length());
+        Check.eq("el mapa vuelve igual", "Whitebank Stream", back.mapName);
         Check.eqNum("el desglose de loot vuelve", 2L,
                 back.loot.get(Integer.valueOf(5678)).intValue());
         Check.eqNum("la ficha vuelve con su daño", 500L, back.mobKills.get(0).damage);

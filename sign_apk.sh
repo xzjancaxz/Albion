@@ -55,7 +55,7 @@ fi
 PASS_DIR="$(mktemp -d)"
 cleanup() {
   rm -rf "$PASS_DIR"
-  rm -f "$APK.signed"
+  rm -f "$APK.signed" "$APK.signed.idsig"
 }
 trap cleanup EXIT
 chmod 700 "$PASS_DIR"

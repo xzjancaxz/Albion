@@ -6,7 +6,7 @@
 #   bash gradle.sh debug      → APK de debug (más pesado, para depurar)
 #
 # Requisitos que ya deja preparados este script:
-#   $HOME/android-sdk/platforms/android-34/android.jar
+#   $HOME/android-sdk/platforms/android-36/android.jar
 #   $HOME/android-sdk/build-tools/36.0.0/{aapt,aapt2,d8,zipalign,apksigner}
 #   $HOME/android-sdk/cacerts.p12  (el JDK del dispositivo viene SIN almacén de
 #   certificados: sin él, Gradle no puede descargar nada por HTTPS)
@@ -80,15 +80,17 @@ if [ ! -f "$OUT" ]; then
 fi
 
 mkdir -p dist
-DEST="dist/$NAME-$VERSION_NAME-gradle.apk"
+DEST="dist/$NAME-$VERSION_NAME-$VARIANT.apk"
 cp "$OUT" "$DEST"
 
-# sign_apk.sh vuelve a firmar el APK con la clave de release del proyecto:
-# UNA sola clave y sin --lineage (la rotación de clave se retiró; el comentario
-# anterior daba por hecho un linaje que no existe). ALTO-05: gradle.sh y el
-# workflow de CI usan el MISMO script (sign_apk.sh), con las comprobaciones de
-# todos los ficheros de contraseña que lee (BAJO-12) y la verificación final.
-bash "$ROOT/sign_apk.sh" "$DEST"
+# Firmar solo el release. El APK de debug ya sale firmado por Gradle con la
+# clave de debug (app/build.gradle) y no debe re-firmarse con la de release.
+# Antes de A-06 el destino no llevaba la variante: el debug se copiaba con el
+# MISMO nombre que el release y lo pisaba. sign_apk.sh sigue siendo el único
+# punto de firma para lo que se publica (release y CI), sin --lineage.
+if [ "$VARIANT" = "release" ]; then
+  bash "$ROOT/sign_apk.sh" "$DEST"
+fi
 
 echo "[gradle] APK: $DEST ($(wc -c < "$DEST") bytes)"
 APKSIGNER_VERIFY="${APKSIGNER:-$(command -v apksigner 2>/dev/null || true)}"

@@ -4,8 +4,8 @@ package com.dsh.albiontracker.tests;
  * Punto de entrada de la batería de pruebas automáticas.
  *
  * <p>Se ejecuta desde {@code test.sh} (y {@code build.sh} lo llama antes de
- * firmar). Sin JUnit ni emulador: solo la JVM, {@code out/} y
- * {@code $HOME/android.jar}.</p>
+ * firmar), dentro de la tarea Gradle {@code :app:gateTest}. Sin JUnit ni
+ * emulador: solo la JVM y las clases de la variante release.</p>
  */
 public final class TestMain {
 
