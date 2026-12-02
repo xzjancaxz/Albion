@@ -105,8 +105,16 @@ public final class CatalogActivity extends BaseActivity
         // Id fijo de recurso: generateViewId() cambia en cada creación y el
         // FragmentManager restaurado busca su contenedor por el id guardado.
         container.setId(R.id.catalog_fragment_container);
-        root.addView(container, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        // Mismo panel redondeado que las páginas del paginador (detalle 3):
+        // antes la ficha del catálogo iba a pelo sobre el fondo.
+        container.setBackgroundResource(R.drawable.bg_panel);
+        container.setClipToOutline(true);
+        LinearLayout.LayoutParams containerParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+        containerParams.leftMargin = dp(12);
+        containerParams.rightMargin = dp(12);
+        containerParams.bottomMargin = dp(8);
+        root.addView(container, containerParams);
         setContentView(root);
 
         Fragment restored = getSupportFragmentManager().findFragmentByTag(TAG_CATALOG);

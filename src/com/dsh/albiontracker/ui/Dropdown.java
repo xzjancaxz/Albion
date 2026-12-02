@@ -269,13 +269,49 @@ public final class Dropdown {
         int x = anchorPos[0] - rootPos[0];
         int y = anchorPos[1] - rootPos[1];
         int gap = dp(activity, 4);
-        boolean dropUp = y + anchor.getHeight() + height + gap > root.getHeight();
+        int anchorHeight = anchor.getHeight();
 
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(width, height);
+        // Detalle 5: en un diálogo con el campo abajo, la lista de 8 filas no
+        // cabe ni encima ni debajo. Antes se abría hacia arriba y, al no caber,
+        // se quedaba pegada al borde superior tapando el título y cortada por
+        // abajo. Ahora se elige el lado con más hueco y, si aun así no cabe, la
+        // lista se desplaza dentro de ese hueco.
+        int rootHeight = root.getHeight();
+        int spaceAbove = rootHeight > 0 ? Math.max(0, y - gap * 2) : height;
+        int spaceBelow = rootHeight > 0
+                ? Math.max(0, rootHeight - y - anchorHeight - gap * 2) : height;
+        boolean dropUp = rootHeight > 0 && height > spaceBelow && spaceAbove >= spaceBelow;
+        int visibleHeight = height;
+        if (rootHeight > 0) {
+            int available = Math.max(spaceAbove, spaceBelow);
+            visibleHeight = Math.min(height, available);
+            if (visibleHeight < dp(activity, 48)) {
+                // Queda muy poco hueco: se usa el máximo disponible aunque sea
+                // pequeño, para no tapar el campo entero.
+                visibleHeight = Math.min(height, Math.max(dp(activity, 48), available));
+            }
+        }
+
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(width, visibleHeight);
         lp.leftMargin = x;
-        lp.topMargin = dropUp ? Math.max(gap, y - height - gap)
-                : y + anchor.getHeight() + gap;
-        overlay.addView(column, lp);
+        int top = dropUp ? y - visibleHeight - gap : y + anchorHeight + gap;
+        if (top < gap) {
+            top = gap;
+        }
+        if (rootHeight > 0 && top + visibleHeight > rootHeight - gap) {
+            top = Math.max(gap, rootHeight - gap - visibleHeight);
+        }
+        lp.topMargin = top;
+
+        // La lista puede ser más alta que el hueco: se desplaza, en vez de
+        // salirse del diálogo. Con hueco de sobra no hay cambio de aspecto.
+        ScrollView scroller = new ScrollView(activity);
+        scroller.setFillViewport(false);
+        scroller.setVerticalScrollBarEnabled(false);
+        scroller.addView(column, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT));
+        overlay.addView(scroller, lp);
 
         // Ninguna capa anterior puede sobrevivir a esta.
         clearOverlays(root);

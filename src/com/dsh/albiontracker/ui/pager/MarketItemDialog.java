@@ -161,11 +161,14 @@ final class MarketItemDialog {
      */
     private boolean favorite;
 
-    /** Descarta series de histórico antiguas (1D/7D/30D o cambio de ciudad). */
+    /** Descarta series de histórico antiguas (cambio de ciudad). */
     private int historyToken;
 
+    /** Días de histórico: siempre los últimos 31 (el máximo de la API). */
+    private static final int HISTORY_DAYS = 31;
+
     /** Días de la última serie de histórico pedida: se recarga al cambiar de ciudad. */
-    private int historyDays = 7;
+    private int historyDays = HISTORY_DAYS;
 
     /** Gráfica del histórico, para recargarla con la ciudad elegida. */
     private GoldChart historyChart;
@@ -353,28 +356,9 @@ final class MarketItemDialog {
             if (history != null) {
                 // Se guarda para poder recargar la gráfica al cambiar de ciudad.
                 historyChart = history;
-                final TextView d1 = (TextView) content.findViewById(R.id.mk_hist_1d);
-                final TextView d7 = (TextView) content.findViewById(R.id.mk_hist_7d);
-                final TextView d30 = (TextView) content.findViewById(R.id.mk_hist_30d);
-                d1.setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        loadHistory(item, history, 1);
-                    }
-                });
-                d7.setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        loadHistory(item, history, 7);
-                    }
-                });
-                d30.setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        loadHistory(item, history, 30);
-                    }
-                });
-                loadHistory(item, history, 7);
+                // Detalle 6: sin selector 1D/7D/30D; siempre los últimos 31
+                // días (el máximo que ofrece la API).
+                loadHistory(item, history, HISTORY_DAYS);
             }
 
             final AlertDialog dialog = new MaterialAlertDialogBuilder(activity)

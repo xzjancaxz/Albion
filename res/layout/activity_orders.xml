@@ -98,11 +98,7 @@
  android:text="@string/main_placeholder"
  android:textColor="@color/m3_on_surface_variant"
  android:textSize="11sp"
- android:textStyle="bold" /></LinearLayout><View
- android:layout_width="match_parent"
- android:layout_height="1dp"
- android:layout_marginTop="10dp"
- android:background="@color/m3_outline_variant" /><androidx.recyclerview.widget.RecyclerView
+ android:textStyle="bold" /></LinearLayout><androidx.recyclerview.widget.RecyclerView
  android:id="@+id/orders_list"
  android:layout_width="match_parent"
  android:layout_height="0dp"

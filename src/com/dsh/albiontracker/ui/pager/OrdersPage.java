@@ -109,10 +109,8 @@ public class OrdersPage extends BasePage {
 
         listView = (RecyclerView) root.findViewById(R.id.orders_list);
         listView.setLayoutManager(new LinearLayoutManager(getActivity()));
-        // Misma línea de 1dp que daba el divider del ListView.
-        listView.addItemDecoration(com.dsh.albiontracker.ui.ListDecoration.line(
-                Math.max(1, (int) (getResources().getDisplayMetrics().density * 1f)),
-                getResources().getColor(R.color.border_soft, null)));
+        // Sin línea entre tarjetas: cada fila ya es una MaterialCard con su
+        // margen inferior. La línea de 1dp sobraba visualmente (detalle 2).
         emptyView = root.findViewById(R.id.orders_empty);
         countView = (TextView) root.findViewById(R.id.orders_count);
         filterRow = root.findViewById(R.id.orders_filter);
