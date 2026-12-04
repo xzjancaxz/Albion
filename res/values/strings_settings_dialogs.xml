@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos nuevos de la fase B de la maqueta (confirmaciones, clave API,
+     fecha de inicio y aviso de precio). Los textos aprobados no se tocan. -->
+<resources>
+    <string name="confirm_undo_check">Entiendo que esta acción no se puede deshacer.</string>
+
+    <string name="settings_cache_no_data">No afecta a tus datos.</string>
+    <string name="settings_cache_free">Espacio a liberar</string>
+    <string name="settings_cache_free_fmt">%1$s MB</string>
+    <string name="settings_cache_action">Borrar caché</string>
+
+    <string name="dt_settings_clear_trades_no_touch">El Almacén y las órdenes no se tocan.</string>
+    <string name="dt_settings_clear_activity_no_touch">Los trades y los precios no se tocan.</string>
+    <string name="dt_settings_trades_count">Trades actuales</string>
+    <string name="dt_settings_orders_affected">Órdenes afectadas</string>
+
+    <string name="dt_settings_api_key_label">Clave</string>
+    <string name="dt_settings_api_key_help">Se guarda solo en este móvil. Nunca sale de aquí.</string>
+    <string name="dt_settings_api_key_short">La clave debe tener al menos 8 caracteres.</string>
+    <string name="dt_settings_api_key_last_fmt">Clave API: •••• %1$s</string>
+    <string name="dt_settings_api_key_hint_last_fmt">•••• %1$s</string>
+
+    <string name="date_picker_accept">Aceptar</string>
+
+    <string name="alert_empty_hint">Crea uno y te avisamos cuando el precio cruce tu objetivo.</string>
+    <string name="alert_create_support">Te avisamos cuando el precio de venta cruce el objetivo.</string>
+    <string name="alert_create_action">Crear aviso</string>
+    <string name="alert_condition_label">Condición</string>
+    <string name="alert_condition_below">Por debajo</string>
+    <string name="alert_condition_above">Por encima</string>
+    <string name="alert_chip_minus10" formatted="false">−10 %</string>
+    <string name="alert_chip_minus5" formatted="false">−5 %</string>
+    <string name="alert_chip_market">Mercado</string>
+    <string name="alert_target_unit">s / ud</string>
+    <string name="alert_item_meta_fmt">%1$s · %2$s</string>
+    <string name="alert_ref_now_fmt">ahora %1$s s</string>
+    <string name="alert_row_meta_fmt">%1$s · %2$s %3$s s</string>
+</resources>

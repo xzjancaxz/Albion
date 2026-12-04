@@ -1,23 +1,21 @@
 package com.dsh.albiontracker.ui;
 
-import android.app.Activity;
-import androidx.appcompat.app.AlertDialog;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import android.content.DialogInterface;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.Button;
-import android.widget.DatePicker;
-import android.widget.TextView;
+import androidx.fragment.app.FragmentActivity;
 
 import com.dsh.albiontracker.R;
+import com.google.android.material.datepicker.MaterialDatePicker;
+import com.google.android.material.datepicker.MaterialPickerOnPositiveButtonClickListener;
 
 import java.util.Calendar;
+import java.util.TimeZone;
 
 /**
- * Diálogo de fecha con el aspecto de la app (tarjeta oscura y botones propios)
- * en lugar del {@code DatePickerDialog} del sistema, que rompía el estilo.
+ * Selector de fecha de inicio con el calendario Material 3.
+ *
+ * <p>Sustituye al antiguo {@code DatePicker} dentro de un diálogo propio. El
+ * picker devuelve el día elegido como milisegundos UTC a medianoche; aquí se
+ * convierte a la medianoche LOCAL de ese mismo día para que el contador de
+ * jornadas no se desplace un día en zonas negativas (América) ni positivas.</p>
  */
 public final class DateDialog {
 
@@ -26,74 +24,86 @@ public final class DateDialog {
         void onDatePicked(long millis);
     }
 
+    /** Etiqueta del fragmento del calendario en el FragmentManager. */
+    private static final String TAG = "start-date-picker";
+
     private DateDialog() {
     }
 
     /**
-     * Muestra el calendario sobre {@code activity} con la fecha {@code initial}.
+     * Muestra el calendario Material sobre {@code activity} con la fecha
+     * {@code initial} (milisegundos locales) ya seleccionada.
      *
-     * @return el diálogo mostrado, para que la pantalla lo cierre al destruir su
-     *         vista; {@code null} si no se pudo abrir
+     * @return el picker mostrado, para cerrarlo al destruir la vista;
+     *         {@code null} si no se pudo abrir
      */
-    public static AlertDialog show(final Activity activity, int titleRes, long initial,
-                                   final OnDatePicked callback) {
-        if (activity == null || activity.isFinishing()) {
+    public static MaterialDatePicker<Long> show(final FragmentActivity activity,
+                                                int titleRes, long initial,
+                                                final OnDatePicked callback) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
             return null;
         }
-        final View content = LayoutInflater.from(activity).inflate(R.layout.dialog_date, null);
-        final TextView title = (TextView) content.findViewById(R.id.date_title);
-        final DatePicker picker = (DatePicker) content.findViewById(R.id.date_picker);
-        final Button cancel = (Button) content.findViewById(R.id.date_cancel);
-        final Button ok = (Button) content.findViewById(R.id.date_ok);
+        if (activity.getSupportFragmentManager().isStateSaved()) {
+            // La Activity ya guardó su estado: mostrar el DialogFragment ahora
+            // lanzaría IllegalStateException.
+            return null;
+        }
+        MaterialDatePicker.Builder<Long> builder = MaterialDatePicker.Builder.datePicker();
+        if (titleRes != 0) {
+            String title = activity.getString(titleRes).trim();
+            if (title.length() > 0) {
+                builder.setTitleText(title);
+            }
+        }
+        // El picker trabaja en UTC: se le pasa el mismo día a medianoche UTC.
+        builder.setSelection(toUtcDate(initial));
+        builder.setPositiveButtonText(R.string.date_picker_accept);
+        builder.setNegativeButtonText(R.string.cancel);
+        builder.setInputMode(MaterialDatePicker.INPUT_MODE_CALENDAR);
 
-        if (title != null && titleRes != 0) {
-            title.setText(titleRes);
-        }
-        Calendar calendar = Calendar.getInstance();
-        if (initial > 0L) {
-            calendar.setTimeInMillis(initial);
-        }
-        if (picker != null) {
-            picker.init(calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH),
-                    calendar.get(Calendar.DAY_OF_MONTH), null);
-        }
+        final MaterialDatePicker<Long> picker = builder.build();
+        picker.addOnPositiveButtonClickListener(
+                new MaterialPickerOnPositiveButtonClickListener<Long>() {
+                    @Override
+                    public void onPositiveButtonClick(Long selection) {
+                        if (selection == null || callback == null) {
+                            return;
+                        }
+                        callback.onDatePicked(toLocalDate(selection.longValue()));
+                    }
+                });
+        picker.show(activity.getSupportFragmentManager(), TAG);
+        return picker;
+    }
 
-        final AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
-                .setView(content)
-                .create();
-        if (cancel != null) {
-            cancel.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    dialog.dismiss();
-                }
-            });
+    /**
+     * Día local (se leen año, mes y día; la hora no importa) a medianoche UTC
+     * del MISMO día. Si no hay fecha guardada ({@code <= 0}) se usa hoy.
+     */
+    public static long toUtcDate(long localMillis) {
+        Calendar local = Calendar.getInstance();
+        if (localMillis > 0L) {
+            local.setTimeInMillis(localMillis);
         }
-        if (ok != null) {
-            ok.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    Calendar picked = Calendar.getInstance();
-                    if (picker != null) {
-                        picked.set(picker.getYear(), picker.getMonth(), picker.getDayOfMonth(),
-                                0, 0, 0);
-                        picked.set(Calendar.MILLISECOND, 0);
-                    }
-                    dialog.dismiss();
-                    if (callback != null) {
-                        callback.onDatePicked(picked.getTimeInMillis());
-                    }
-                }
-            });
-        }
-        dialog.show();
-        // Ancho ajustado al calendario: sin franjas vacías a los lados.
-        if (dialog.getWindow() != null) {
-            int screen = activity.getResources().getDisplayMetrics().widthPixels;
-            int max = (int) (340f * activity.getResources().getDisplayMetrics().density);
-            int width = Math.min((int) (screen * 0.92f), max);
-            dialog.getWindow().setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
-        }
-        return dialog;
+        Calendar utc = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+        utc.clear();
+        utc.set(local.get(Calendar.YEAR), local.get(Calendar.MONTH),
+                local.get(Calendar.DAY_OF_MONTH), 0, 0, 0);
+        return utc.getTimeInMillis();
+    }
+
+    /**
+     * Medianoche UTC del picker a medianoche LOCAL del mismo día. Se leen los
+     * campos UTC (el picker no devuelve otra cosa) y se construye la fecha con
+     * la zona del móvil; así no aparece el día anterior en América.
+     */
+    public static long toLocalDate(long utcMillis) {
+        Calendar utc = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+        utc.setTimeInMillis(utcMillis);
+        Calendar local = Calendar.getInstance();
+        local.clear();
+        local.set(utc.get(Calendar.YEAR), utc.get(Calendar.MONTH),
+                utc.get(Calendar.DAY_OF_MONTH), 0, 0, 0);
+        return local.getTimeInMillis();
     }
 }

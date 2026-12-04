@@ -35,11 +35,13 @@ import com.dsh.albiontracker.data.ImportSummary;
 import com.dsh.albiontracker.data.Repository;
 import com.dsh.albiontracker.data.Settings;
 import com.dsh.albiontracker.ui.ClientUi;
+import com.dsh.albiontracker.ui.ConfirmDialog;
 import com.dsh.albiontracker.ui.Dropdown;
 import com.dsh.albiontracker.ui.LocaleHelper;
 import com.dsh.albiontracker.ui.Icons;
 import com.dsh.albiontracker.ui.Ui;
 import com.dsh.albiontracker.ui.DateDialog;
+import com.google.android.material.datepicker.MaterialDatePicker;
 
 import org.json.JSONException;
 
@@ -116,6 +118,9 @@ public class SettingsPage extends BasePage {
      * ventana quedaría sobre una Activity ya destruida.
      */
     private AlertDialog visibleDialog;
+
+    /** Calendario de la fecha de inicio abierto; se cierra al salir la vista. */
+    private MaterialDatePicker<Long> datePicker;
 
     /** Selectores del sistema con la API moderna de resultados (SAF). */
     private ActivityResultLauncher<String> exportLauncher;
@@ -286,20 +291,34 @@ public class SettingsPage extends BasePage {
             cacheField.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
-                    new MaterialAlertDialogBuilder(getActivity())
-                            .setTitle(R.string.settings_cache_title)
-                            .setMessage(R.string.settings_cache_confirm)
-                            .setPositiveButton(R.string.settings_cache_yes,
-                                    new DialogInterface.OnClickListener() {
-                                        @Override
-                                        public void onClick(DialogInterface dialog, int which) {
-                                            // El borrado y el refresco de la
-                                            // etiqueta van juntos al hilo de datos.
-                                            clearIconCache(cacheField);
-                                        }
-                                    })
-                            .setNegativeButton(android.R.string.cancel, null)
-                            .show();
+                    final Activity activity = getActivity();
+                    if (activity == null) {
+                        return;
+                    }
+                    // La caché no son datos del usuario: mismo patrón visual,
+                    // pero sin casilla y con la acción en color normal.
+                    final String message = getString(R.string.settings_cache_confirm)
+                            + "\n" + getString(R.string.settings_cache_no_data);
+                    final AlertDialog dialog = ConfirmDialog.show(activity,
+                            getString(R.string.settings_cache_title), message, false,
+                            getString(R.string.settings_cache_action), false,
+                            new ConfirmDialog.OnConfirmed() {
+                                @Override
+                                public void onConfirmed() {
+                                    // El borrado y el refresco de la etiqueta
+                                    // van juntos al hilo de datos.
+                                    clearIconCache(cacheField);
+                                }
+                            });
+                    if (dialog == null) {
+                        return;
+                    }
+                    visibleDialog = dialog;
+                    // El tamaño se obtiene fuera del hilo principal; mientras
+                    // tanto el resumen enseña «…».
+                    ConfirmDialog.setSummary(dialog, 1,
+                            getString(R.string.settings_cache_free), "…");
+                    loadCacheSummary(dialog, activity);
                 }
             });
         }
@@ -518,7 +537,7 @@ public class SettingsPage extends BasePage {
             reset.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
-                    askResetStepOne();
+                    askResetAllData();
                 }
             });
         }
@@ -563,6 +582,33 @@ public class SettingsPage extends BasePage {
                             cacheField.setText(getString(
                                     R.string.settings_cache_fmt, size));
                         }
+                    }
+                });
+            }
+        });
+    }
+
+    /**
+     * Rellena el «Espacio a liberar» del diálogo de caché. El listado del
+     * directorio se hace en el hilo de datos y solo se publica si el diálogo
+     * sigue abierto y la página sigue viva.
+     */
+    private void loadCacheSummary(final AlertDialog dialog, final Activity host) {
+        if (dialog == null || host == null) {
+            return;
+        }
+        com.dsh.albiontracker.ui.DataThread.run(new Runnable() {
+            @Override
+            public void run() {
+                final String size = cacheSize(host);
+                host.runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (!alive() || dialog == null || !dialog.isShowing()) {
+                            return;
+                        }
+                        ConfirmDialog.setSummaryValue(dialog, 1,
+                                getString(R.string.settings_cache_free_fmt, size));
                     }
                 });
             }
@@ -616,13 +662,13 @@ public class SettingsPage extends BasePage {
         final com.dsh.albiontracker.data.Repository repo =
                 new com.dsh.albiontracker.data.Repository(host);
         alertsRepo = repo;
-        final android.widget.LinearLayout box = new android.widget.LinearLayout(host);
-        box.setOrientation(android.widget.LinearLayout.VERTICAL);
-        final android.widget.ScrollView scroll = new android.widget.ScrollView(host);
-        scroll.addView(box);
+        final View content = LayoutInflater.from(host)
+                .inflate(R.layout.dialog_alert_list, null);
+        final android.widget.LinearLayout box =
+                (android.widget.LinearLayout) content.findViewById(R.id.alert_list_rows);
         final AlertDialog dialog = new MaterialAlertDialogBuilder(host)
                 .setTitle(R.string.alert_list_title)
-                .setView(scroll)
+                .setView(content)
                 .setPositiveButton(R.string.settings_changelog_close, null)
                 .create();
         // El repositorio de este diálogo se cierra al cerrarlo (antes quedaba
@@ -678,7 +724,7 @@ public class SettingsPage extends BasePage {
                 host.runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
-                        if (token != alertsToken || !alive()) {
+                        if (token != alertsToken || !alive() || !dialog.isShowing()) {
                             return;
                         }
                         paintAlerts(host, repo, box, dialog, all);
@@ -694,40 +740,32 @@ public class SettingsPage extends BasePage {
                              final AlertDialog dialog,
                              java.util.List<com.dsh.albiontracker.data.Repository.Alert> all) {
         box.removeAllViews();
-        int pad = (int) (getResources().getDisplayMetrics().density * 12);
+        final View empty = dialog.findViewById(R.id.alert_list_empty);
+        if (empty != null) {
+            empty.setVisibility(all.isEmpty() ? View.VISIBLE : View.GONE);
+        }
+        box.setVisibility(all.isEmpty() ? View.GONE : View.VISIBLE);
         if (all.isEmpty()) {
-            TextView empty = new TextView(host);
-            empty.setText(R.string.alert_empty);
-            empty.setTextColor(getResources().getColor(R.color.text_muted, null));
-            empty.setPadding(pad, pad, pad, pad);
-            box.addView(empty);
             return;
         }
         for (int i = 0; i < all.size(); i++) {
             final com.dsh.albiontracker.data.Repository.Alert alert = all.get(i);
-            android.widget.LinearLayout row = new android.widget.LinearLayout(host);
-            row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-            row.setPadding(pad, pad / 2, pad, pad / 2);
-            TextView text = new TextView(host);
+            final View row = LayoutInflater.from(host)
+                    .inflate(R.layout.item_alert_row, box, false);
+            TextView nameView = (TextView) row.findViewById(R.id.alert_row_name);
+            TextView metaView = (TextView) row.findViewById(R.id.alert_row_meta);
+            TextView remove = (TextView) row.findViewById(R.id.alert_row_remove);
             // El nombre resuelto por idioma: antes se prefería nameEs siempre y
             // con la app en inglés la campana y esta lista salían en español.
-            String name = alert.localizedName();
-            text.setText(name + "\n" + alert.city + " · " + alert.target);
-            text.setTextColor(getResources().getColor(R.color.text_primary, null));
-            text.setTextSize(13f);
-            row.addView(text, new android.widget.LinearLayout.LayoutParams(0,
-                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-            TextView remove = new TextView(host);
-            remove.setText("×");
-            remove.setTextSize(20f);
-            remove.setTextColor(getResources().getColor(R.color.danger, null));
-            remove.setPadding(pad, 0, pad, 0);
-            // La × no es texto legible: nombre para el lector de pantalla y
-            // 48dp de zona pulsable (el glifo no cambia de tamaño).
+            nameView.setText(alert.localizedName());
+            String city = alert.city == null ? "" : alert.city;
+            String direction = "above".equals(alert.direction)
+                    ? getString(R.string.alert_condition_above)
+                    : getString(R.string.alert_condition_below);
+            metaView.setText(getString(R.string.alert_row_meta_fmt, city,
+                    direction, Ui.number(alert.target)));
+            // La × no es texto legible: nombre para el lector de pantalla.
             remove.setContentDescription(host.getString(R.string.alert_remove));
-            remove.setGravity(android.view.Gravity.CENTER);
-            remove.setMinWidth(ClientUi.dp(host, 48));
-            remove.setMinHeight(ClientUi.dp(host, 48));
             remove.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
@@ -760,7 +798,6 @@ public class SettingsPage extends BasePage {
                     });
                 }
             });
-            row.addView(remove);
             box.addView(row);
         }
     }
@@ -847,6 +884,18 @@ public class SettingsPage extends BasePage {
             } catch (RuntimeException error) {
                 AppLog.failure("SettingsPage", "SettingsPage#onDestroyView", error);
                 // La ventana ya no existe: no hay nada más que cerrar.
+            }
+        }
+        // El calendario Material también es una ventana (DialogFragment): se
+        // retira con la vista para que no quede sobre la Activity destruida.
+        final MaterialDatePicker<Long> picker = datePicker;
+        datePicker = null;
+        if (picker != null) {
+            try {
+                picker.dismiss();
+            } catch (RuntimeException error) {
+                AppLog.failure("SettingsPage", "SettingsPage#onDestroyView", error);
+                // El picker ya no está en el FragmentManager.
             }
         }
         // El diálogo de avisos pudo quedar abierto al salir: se invalida lo que
@@ -1040,7 +1089,7 @@ public class SettingsPage extends BasePage {
     // ---------------------------------------------------------------- fecha
 
     private void openDatePicker() {
-        final Activity activity = getActivity();
+        final androidx.fragment.app.FragmentActivity activity = getActivity();
         if (activity == null) {
             return;
         }
@@ -1052,7 +1101,12 @@ public class SettingsPage extends BasePage {
         if (initial <= 0L && store != null) {
             initial = store.startDate();
         }
-        DateDialog.show(activity, R.string.settings_change_start, initial,
+        // Un solo calendario abierto: el anterior se cierra antes de abrir otro.
+        if (datePicker != null) {
+            datePicker.dismiss();
+            datePicker = null;
+        }
+        datePicker = DateDialog.show(activity, R.string.settings_change_start, initial,
                 new DateDialog.OnDatePicked() {
                     @Override
                     public void onDatePicked(long millis) {
@@ -1513,42 +1567,31 @@ public class SettingsPage extends BasePage {
 
     // --------------------------------------------------------------- borrado
 
-    private void askResetStepOne() {
+    /**
+     * Borrado total: una sola confirmación con la consecuencia concreta, la
+     * casilla obligatoria y el botón rojo deshabilitado hasta marcarla. Antes
+     * eran dos «Continuar» seguidos, sin decir qué se conserva.
+     */
+    private void askResetAllData() {
         final Activity activity = getActivity();
         if (activity == null) {
             return;
         }
-        final AlertDialog.Builder builder = new MaterialAlertDialogBuilder(activity);
-        builder.setTitle(R.string.settings_reset_step1_title);
-        builder.setMessage(R.string.settings_reset_step1_message);
-        builder.setNegativeButton(R.string.cancel, null);
-        builder.setPositiveButton(R.string.settings_reset_step1_positive,
-                new DialogInterface.OnClickListener() {
+        final AlertDialog dialog = ConfirmDialog.show(activity,
+                getString(R.string.settings_reset_step1_title),
+                getString(R.string.settings_reset_step1_message),
+                true,
+                getString(R.string.settings_reset_step2_positive),
+                true,
+                new ConfirmDialog.OnConfirmed() {
                     @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        askResetStepTwo();
-                    }
-                });
-        visibleDialog = builder.show();
-    }
-
-    private void askResetStepTwo() {
-        final Activity activity = getActivity();
-        if (activity == null) {
-            return;
-        }
-        final AlertDialog.Builder builder = new MaterialAlertDialogBuilder(activity);
-        builder.setTitle(R.string.settings_reset_step2_title);
-        builder.setMessage(R.string.settings_reset_step2_message);
-        builder.setNegativeButton(R.string.cancel, null);
-        builder.setPositiveButton(R.string.settings_reset_step2_positive,
-                new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
+                    public void onConfirmed() {
                         resetAllData();
                     }
                 });
-        visibleDialog = builder.show();
+        if (dialog != null) {
+            visibleDialog = dialog;
+        }
     }
 
     private void resetAllData() {

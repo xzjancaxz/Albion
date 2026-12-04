@@ -2,13 +2,14 @@ package com.dsh.albiontracker.ui;
 
 import androidx.appcompat.app.AlertDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -22,6 +23,9 @@ import com.dsh.albiontracker.data.Settings;
 
 /** Página Ajustes del cliente dentro del pager de Datos. */
 public final class DataSettingsPage extends Fragment {
+
+    /** Longitud mínima de la clave API de PCAPdroid. */
+    private static final int MIN_API_KEY_LENGTH = 8;
 
     private Settings settings;
     private LinearLayout content;
@@ -99,89 +103,57 @@ public final class DataSettingsPage extends Fragment {
         clearActivity.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                confirm(getString(R.string.dt_settings_clear_activity_confirm),
-                        getString(R.string.dt_settings_clear_activity_confirm_desc),
-                        new Runnable() {
+                final android.app.Activity activity = getActivity();
+                if (activity == null) {
+                    return;
+                }
+                // Dice qué se borra y qué NO; la acción va en rojo.
+                String message = getString(R.string.dt_settings_clear_activity_confirm_desc)
+                        + "\n" + getString(R.string.dt_settings_clear_activity_no_touch);
+                AlertDialog dialog = ConfirmDialog.show(activity,
+                        getString(R.string.dt_settings_clear_activity_confirm),
+                        message, true,
+                        getString(R.string.dt_clear), false,
+                        new ConfirmDialog.OnConfirmed() {
                             @Override
-                            public void run() {
-                                final android.app.Activity activity = getActivity();
-                                if (activity == null || !isAdded()) {
-                                    return;
-                                }
-                                // La pantalla Actividad manda sobre la sesión
-                                // VIVA (en memoria): limpiar solo preferencias
-                                // la dejaba grabando y al terminar volvía a
-                                // guardar la sesión "borrada".
-                                try {
-                                    com.dsh.albiontracker.data.activity.ActivitySession live =
-                                            com.dsh.albiontracker.data.CaptureReceiver.stream()
-                                                    .activity();
-                                    if (live != null) {
-                                        live.endSession();
-                                        live.clearCounters();
-                                    }
-                                } catch (RuntimeException error) {
-                                    AppLog.failure("DataSettingsPage",
-                                            "DataSettingsPage#clearActivity", error);
-                                    // Sin flujo de captura no hay sesión viva.
-                                }
-                                activity.getSharedPreferences("activity", 0).edit()
-                                        .remove("sessions")
-                                        .putLong("session_start", 0L)
-                                        .apply();
-                                Ui.toast(activity,
-                                        getString(R.string.dt_settings_activity_cleared));
+                            public void onConfirmed() {
+                                clearActivityHistory();
                             }
                         });
+                if (dialog != null) {
+                    visibleDialog = dialog;
+                }
             }
         });
         clearTrades.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                confirm(getString(R.string.dt_settings_clear_trades_confirm),
-                        getString(R.string.dt_settings_clear_trades_confirm_desc),
-                        new Runnable() {
+                final android.app.Activity activity = getActivity();
+                if (activity == null) {
+                    return;
+                }
+                // Cuántos trades se pierden y qué no se toca, antes de borrar.
+                String message = getString(R.string.dt_settings_clear_trades_confirm_desc)
+                        + "\n" + getString(R.string.dt_settings_clear_trades_no_touch);
+                AlertDialog dialog = ConfirmDialog.show(activity,
+                        getString(R.string.dt_settings_clear_trades_confirm),
+                        message, true,
+                        getString(R.string.dt_clear), false,
+                        new ConfirmDialog.OnConfirmed() {
                             @Override
-                            public void run() {
-                                final android.app.Activity activity = getActivity();
-                                if (activity == null || !isAdded()) {
-                                    return;
-                                }
-                                final android.content.Context context =
-                                        activity.getApplicationContext();
-                                if (context == null) {
-                                    return;
-                                }
-                                // Borrar trades escribe en SQLite: fuera del
-                                // hilo principal y sin tocar la vista si la
-                                // página ya no está.
-                                DataThread.run(new Runnable() {
-                                    @Override
-                                    public void run() {
-                                        Repository repo = new Repository(context);
-                                        try {
-                                            repo.clearTrades();
-                                        } catch (RuntimeException error) {
-                                            AppLog.failure("DataSettingsPage",
-                                                    "DataSettingsPage#clearTrades", error);
-                                            return;
-                                        } finally {
-                                            repo.close();
-                                        }
-                                        DataThread.post(new Runnable() {
-                                            @Override
-                                            public void run() {
-                                                if (getActivity() == null || !isAdded()) {
-                                                    return;
-                                                }
-                                                Ui.toast(getActivity(), getString(
-                                                        R.string.dt_settings_trades_cleared));
-                                            }
-                                        });
-                                    }
-                                });
+                            public void onConfirmed() {
+                                clearTradesData();
                             }
                         });
+                if (dialog == null) {
+                    return;
+                }
+                visibleDialog = dialog;
+                ConfirmDialog.setSummary(dialog, 1,
+                        getString(R.string.dt_settings_trades_count), "…");
+                ConfirmDialog.setSummary(dialog, 2,
+                        getString(R.string.dt_settings_orders_affected), "0");
+                loadTradesCount(dialog, activity);
             }
         });
 
@@ -225,37 +197,18 @@ public final class DataSettingsPage extends Fragment {
         LinearLayout pcap = ClientUi.card(getActivity(), content);
         ClientUi.body(getActivity(), pcap, getString(R.string.dt_settings_pcap_note));
         TextView key = new TextView(getActivity());
-        String savedKey = settings.pcapdroidApiKey();
+        final String savedKey = settings.pcapdroidApiKey();
+        final String last4 = lastFour(savedKey);
         key.setText(savedKey.length() == 0
                 ? getString(R.string.dt_settings_api_key_empty)
-                : getString(R.string.dt_settings_api_key_fmt,
-                        savedKey.substring(0, Math.min(4, savedKey.length()))));
+                : getString(R.string.dt_settings_api_key_last_fmt, last4));
         key.setTextSize(14f);
         key.setTextColor(getResources().getColor(R.color.purple_soft, null));
         key.setPadding(0, ClientUi.dp(getActivity(), 10), 0, 0);
         key.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                final android.widget.EditText input = new android.widget.EditText(getActivity());
-                input.setHint(getString(R.string.dt_settings_api_key));
-                // La clave se escribe enmascarada (antes se veía en claro).
-                input.setInputType(android.text.InputType.TYPE_CLASS_TEXT
-                        | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-                input.setText(settings.pcapdroidApiKey());
-                visibleDialog = new MaterialAlertDialogBuilder(getActivity())
-                        .setTitle(getString(R.string.dt_settings_api_key))
-                        .setView(input)
-                        .setPositiveButton(android.R.string.ok,
-                                new DialogInterface.OnClickListener() {
-                                    @Override
-                                    public void onClick(DialogInterface dialog, int which) {
-                                        settings.setPcapdroidApiKey(
-                                                input.getText().toString().trim());
-                                        render();
-                                    }
-                                })
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .show();
+                showApiKeyDialog();
             }
         });
         pcap.addView(key);
@@ -341,19 +294,187 @@ public final class DataSettingsPage extends Fragment {
         row.addView(button, lp);
     }
 
-    private void confirm(String title, String message, final Runnable action) {
-        visibleDialog = new MaterialAlertDialogBuilder(getActivity())
-                .setTitle(title)
-                .setMessage(message)
-                .setPositiveButton(getString(R.string.dt_clear),
-                        new DialogInterface.OnClickListener() {
-                            @Override
-                            public void onClick(DialogInterface dialog, int which) {
-                                action.run();
-                            }
-                        })
-                .setNegativeButton(getString(R.string.cancel), null)
-                .show();
+    /** Los últimos cuatro caracteres de la clave; nunca la clave completa. */
+    private static String lastFour(String key) {
+        if (key == null || key.length() == 0) {
+            return "";
+        }
+        return key.length() <= 4 ? key : key.substring(key.length() - 4);
+    }
+
+    /**
+     * Clave API de PCAPdroid: campo enmascarado, ayuda debajo y validación sin
+     * cerrar el diálogo. Si ya hay una clave solo se enseñan sus últimos cuatro
+     * caracteres y el campo queda vacío (no se rellena con el valor completo).
+     */
+    private void showApiKeyDialog() {
+        final android.app.Activity host = getActivity();
+        if (host == null) {
+            return;
+        }
+        final View dialogView = LayoutInflater.from(host)
+                .inflate(R.layout.dialog_api_key, null);
+        final EditText input = (EditText) dialogView.findViewById(R.id.apikey_input);
+        final TextView error = (TextView) dialogView.findViewById(R.id.apikey_error);
+        final String current = settings.pcapdroidApiKey();
+        if (current.length() > 0) {
+            input.setHint(getString(R.string.dt_settings_api_key_hint_last_fmt,
+                    lastFour(current)));
+        }
+        final AlertDialog dialog = new MaterialAlertDialogBuilder(host)
+                .setView(dialogView)
+                .create();
+        TextView cancel = (TextView) dialogView.findViewById(R.id.apikey_cancel);
+        cancel.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                dialog.dismiss();
+            }
+        });
+        final Button save = (Button) dialogView.findViewById(R.id.apikey_save);
+        save.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                String raw = input.getText().toString().trim();
+                if (raw.length() == 0 && current.length() > 0) {
+                    // Campo vacío = conservar la clave actual. Nunca se borra
+                    // una clave por pulsar Guardar sin escribir nada.
+                    dialog.dismiss();
+                    return;
+                }
+                if (raw.length() < MIN_API_KEY_LENGTH) {
+                    // Error en rojo y el diálogo sigue abierto para corregir.
+                    error.setVisibility(View.VISIBLE);
+                    input.setBackgroundResource(R.drawable.bg_input_error);
+                    input.requestFocus();
+                    return;
+                }
+                settings.setPcapdroidApiKey(raw);
+                dialog.dismiss();
+                render();
+            }
+        });
+        input.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence text, int start, int count, int after) {
+                // Nada: el aviso se limpia al escribir.
+            }
+
+            @Override
+            public void onTextChanged(CharSequence text, int start, int before, int count) {
+                if (error.getVisibility() != View.GONE) {
+                    error.setVisibility(View.GONE);
+                    input.setBackgroundResource(R.drawable.bg_input);
+                }
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable text) {
+                // Nada.
+            }
+        });
+        visibleDialog = dialog;
+        dialog.show();
+        input.requestFocus();
+    }
+
+    /** Borra el historial de actividad (preferencias) y la sesión viva. */
+    private void clearActivityHistory() {
+        final android.app.Activity activity = getActivity();
+        if (activity == null || !isAdded()) {
+            return;
+        }
+        // La pantalla Actividad manda sobre la sesión VIVA (en memoria):
+        // limpiar solo preferencias la dejaba grabando y al terminar volvía a
+        // guardar la sesión "borrada".
+        try {
+            com.dsh.albiontracker.data.activity.ActivitySession live =
+                    com.dsh.albiontracker.data.CaptureReceiver.stream().activity();
+            if (live != null) {
+                live.endSession();
+                live.clearCounters();
+            }
+        } catch (RuntimeException error) {
+            AppLog.failure("DataSettingsPage",
+                    "DataSettingsPage#clearActivity", error);
+            // Sin flujo de captura no hay sesión viva.
+        }
+        activity.getSharedPreferences("activity", 0).edit()
+                .remove("sessions")
+                .putLong("session_start", 0L)
+                .apply();
+        Ui.toast(activity, getString(R.string.dt_settings_activity_cleared));
+    }
+
+    /** Borra los trades en SQLite, fuera del hilo principal. */
+    private void clearTradesData() {
+        final android.app.Activity activity = getActivity();
+        if (activity == null || !isAdded()) {
+            return;
+        }
+        final android.content.Context context = activity.getApplicationContext();
+        if (context == null) {
+            return;
+        }
+        DataThread.run(new Runnable() {
+            @Override
+            public void run() {
+                Repository repo = new Repository(context);
+                try {
+                    repo.clearTrades();
+                } catch (RuntimeException error) {
+                    AppLog.failure("DataSettingsPage",
+                            "DataSettingsPage#clearTrades", error);
+                    return;
+                } finally {
+                    repo.close();
+                }
+                DataThread.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (getActivity() == null || !isAdded()) {
+                            return;
+                        }
+                        Ui.toast(getActivity(), getString(
+                                R.string.dt_settings_trades_cleared));
+                    }
+                });
+            }
+        });
+    }
+
+    /** Cuenta los trades que se perderán y actualiza el resumen del diálogo. */
+    private void loadTradesCount(final AlertDialog dialog, final android.app.Activity activity) {
+        final android.content.Context context = activity.getApplicationContext();
+        if (context == null) {
+            return;
+        }
+        DataThread.run(new Runnable() {
+            @Override
+            public void run() {
+                Repository repo = new Repository(context);
+                final long count;
+                try {
+                    long[] summary = repo.tradesSummary(null);
+                    count = summary == null || summary.length == 0 ? 0L : summary[0];
+                } catch (RuntimeException error) {
+                    AppLog.failure("DataSettingsPage",
+                            "DataSettingsPage#loadTradesCount", error);
+                    return;
+                } finally {
+                    repo.close();
+                }
+                DataThread.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (!isAdded() || dialog == null || !dialog.isShowing()) {
+                            return;
+                        }
+                        ConfirmDialog.setSummaryValue(dialog, 1, Ui.number(count));
+                    }
+                });
+            }
+        });
     }
 
     @Override

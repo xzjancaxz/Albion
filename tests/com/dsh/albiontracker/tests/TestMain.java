@@ -50,6 +50,7 @@ public final class TestMain {
             ChangelogTest.run();
             ManifestTest.run();
             ModernizationTest.run();
+            SettingsMockupTest.run();
             AdaptiveLayoutTest.run();
             UpdateCheckerTest.run();
             ArchitectureTest.run();

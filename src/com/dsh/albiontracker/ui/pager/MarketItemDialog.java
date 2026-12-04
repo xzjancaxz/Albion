@@ -15,8 +15,6 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
 import android.widget.TextView;
 
 import com.dsh.albiontracker.R;
@@ -29,6 +27,7 @@ import com.dsh.albiontracker.ui.DataThread;
 import com.dsh.albiontracker.ui.GoldChart;
 import com.dsh.albiontracker.ui.Icons;
 import com.dsh.albiontracker.ui.Ui;
+import com.google.android.material.button.MaterialButtonToggleGroup;
 
 import java.text.SimpleDateFormat;
 import java.util.Collections;
@@ -937,91 +936,196 @@ final class MarketItemDialog {
         });
     }
 
-    /** Diálogo para crear un aviso de precio en el mercado actual. */
+    /**
+     * Diálogo para crear un aviso de precio en el mercado actual: objeto con
+     * su ciudad, precio objetivo, condición segmentada y atajos de porcentaje
+     * cuando la base tiene un precio de referencia.
+     */
     private void showAlertDialog(final Item item) {
         if (item == null) {
             return;
         }
         final int alertQuality = host.qualityOf(item);
-        LinearLayout box = new LinearLayout(activity);
-        box.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (activity.getResources().getDisplayMetrics().density * 16);
-        box.setPadding(pad, pad, pad, pad);
-        final EditText target = new EditText(activity);
-        target.setHint(R.string.alert_target_hint);
-        target.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        box.addView(target);
-        final RadioGroup group = new RadioGroup(activity);
-        RadioButton below = new RadioButton(activity);
-        below.setText(R.string.alert_below);
-        below.setId(R.id.alert_radio_below);
-        RadioButton above = new RadioButton(activity);
-        above.setText(R.string.alert_above);
-        above.setId(R.id.alert_radio_above);
-        group.addView(below);
-        group.addView(above);
-        group.check(R.id.alert_radio_below);
-        box.addView(group);
-        alertDialog = new MaterialAlertDialogBuilder(activity)
-                .setTitle(R.string.alert_title)
-                .setView(box)
-                .setPositiveButton(android.R.string.ok, new android.content.DialogInterface.OnClickListener() {
+        final String alertMarket = dialogMarket(item);
+        final View content = LayoutInflater.from(activity)
+                .inflate(R.layout.dialog_price_alert, null);
+        final ImageView image = (ImageView) content.findViewById(R.id.alert_item_image);
+        final TextView name = (TextView) content.findViewById(R.id.alert_item_name);
+        final TextView meta = (TextView) content.findViewById(R.id.alert_item_meta);
+        final EditText target = (EditText) content.findViewById(R.id.alert_target_input);
+        final MaterialButtonToggleGroup group =
+                (MaterialButtonToggleGroup) content.findViewById(R.id.alert_condition_group);
+        final LinearLayout quick =
+                (LinearLayout) content.findViewById(R.id.alert_quick_row);
+        final TextView cancel = (TextView) content.findViewById(R.id.alert_cancel);
+        final Button confirm = (Button) content.findViewById(R.id.alert_confirm);
+
+        Icons.load(image, item.id(), 128, alertQuality);
+        // El nombre del objeto también describe su icono para TalkBack.
+        image.setContentDescription(MarketPage.displayName(item));
+        name.setText(MarketPage.displayName(item));
+        final String baseMeta = activity.getString(R.string.alert_item_meta_fmt,
+                qualityLabel(alertQuality), alertMarket);
+        meta.setText(baseMeta);
+        group.check(R.id.alert_condition_below);
+
+        final AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
+                .setView(content)
+                .create();
+        alertDialog = dialog;
+        dialog.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
+            @Override
+            public void onDismiss(android.content.DialogInterface d) {
+                if (alertDialog == dialog) {
+                    alertDialog = null;
+                }
+            }
+        });
+        cancel.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                dialog.dismiss();
+            }
+        });
+        confirm.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                submitAlert(item, target, group, dialog, alertMarket, alertQuality);
+            }
+        });
+        dialog.show();
+        loadAlertReference(dialog, quick, target, meta, baseMeta,
+                alertMarket, item, alertQuality);
+    }
+
+    /** Precio de referencia de la ciudad y calidad elegidas, si existe. */
+    private void loadAlertReference(final AlertDialog dialog, final LinearLayout quick,
+                                    final EditText target, final TextView meta,
+                                    final String baseMeta, final String market,
+                                    final Item item, final int quality) {
+        final Repository repo = repository;
+        if (repo == null) {
+            return;
+        }
+        DataThread.run(new Runnable() {
+            @Override
+            public void run() {
+                final long reference;
+                try {
+                    reference = repo.price(market, item.id(), quality);
+                } catch (RuntimeException error) {
+                    // Sin referencia no se enseñan los atajos.
+                    return;
+                }
+                if (reference <= 0L) {
+                    return;
+                }
+                DataThread.post(new Runnable() {
                     @Override
-                    public void onClick(android.content.DialogInterface dialog, int which) {
-                        long value;
-                        try {
-                            value = Long.parseLong(target.getText().toString().trim());
-                        } catch (NumberFormatException error) {
-                            Ui.toast(activity, R.string.alert_bad_price);
+                    public void run() {
+                        if (!alive() || alertDialog != dialog || !dialog.isShowing()) {
                             return;
                         }
-                        if (value <= 0L) {
-                            Ui.toast(activity, R.string.alert_bad_price);
-                            return;
+                        meta.setText(baseMeta + " · " + activity.getString(
+                                R.string.alert_ref_now_fmt, Ui.number(reference)));
+                        quick.setVisibility(View.VISIBLE);
+                        TextView minus10 = (TextView) dialog
+                                .findViewById(R.id.alert_chip_minus10);
+                        TextView minus5 = (TextView) dialog
+                                .findViewById(R.id.alert_chip_minus5);
+                        TextView atMarket = (TextView) dialog
+                                .findViewById(R.id.alert_chip_market);
+                        if (minus10 != null) {
+                            minus10.setOnClickListener(new View.OnClickListener() {
+                                @Override
+                                public void onClick(View view) {
+                                    setTarget(target, Math.max(1L,
+                                            Math.round(reference * 0.90d)));
+                                }
+                            });
                         }
-                        String direction = group.getCheckedRadioButtonId() == R.id.alert_radio_below
-                                ? "below" : "above";
-                        // La escritura del aviso también va al hilo de datos.
-                        final Repository repoAlert = repository;
-                        final String alertMarket = dialogMarket(item);
-                        final String alertDirection = direction;
-                        final long alertValue = value;
-                        DataThread.run(new Runnable() {
-                            @Override
-                            public void run() {
-                                if (repoAlert == null) {
-                                    return;
+                        if (minus5 != null) {
+                            minus5.setOnClickListener(new View.OnClickListener() {
+                                @Override
+                                public void onClick(View view) {
+                                    setTarget(target, Math.max(1L,
+                                            Math.round(reference * 0.95d)));
                                 }
-                                // SA3-01: si la escritura falla, se registra y
-                                // NO se avisa de un aviso que no existe.
-                                boolean created;
-                                try {
-                                    repoAlert.addAlert(item.id(), alertMarket, alertQuality,
-                                            alertDirection, alertValue);
-                                    created = true;
-                                } catch (RuntimeException error) {
-                                    AppLog.failure("MarketItemDialog",
-                                            "MarketItemDialog#addAlert", error);
-                                    created = false;
+                            });
+                        }
+                        if (atMarket != null) {
+                            atMarket.setOnClickListener(new View.OnClickListener() {
+                                @Override
+                                public void onClick(View view) {
+                                    setTarget(target, reference);
                                 }
-                                final boolean saved = created;
-                                DataThread.post(new Runnable() {
-                                    @Override
-                                    public void run() {
-                                        if (!alive()) {
-                                            return;
-                                        }
-                                        Ui.toast(activity, saved
-                                                ? R.string.alert_created
-                                                : R.string.err_storage);
-                                    }
-                                });
-                            }
-                        });
+                            });
+                        }
                     }
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                });
+            }
+        });
+    }
+
+    /** Valida y guarda el aviso; si el precio no vale, el diálogo sigue abierto. */
+    private void submitAlert(final Item item, final EditText target,
+                             final MaterialButtonToggleGroup group,
+                             final AlertDialog dialog, final String market,
+                             final int quality) {
+        final long value = parsePrice(target.getText());
+        if (value <= 0L) {
+            Ui.toast(activity, R.string.alert_bad_price);
+            target.requestFocus();
+            return;
+        }
+        final String direction = group.getCheckedButtonId() == R.id.alert_condition_above
+                ? "above" : "below";
+        // La escritura del aviso también va al hilo de datos.
+        final Repository repoAlert = repository;
+        dialog.dismiss();
+        if (alertDialog == dialog) {
+            alertDialog = null;
+        }
+        DataThread.run(new Runnable() {
+            @Override
+            public void run() {
+                if (repoAlert == null) {
+                    return;
+                }
+                // SA3-01: si la escritura falla, se registra y NO se avisa de
+                // un aviso que no existe.
+                boolean created;
+                try {
+                    repoAlert.addAlert(item.id(), market, quality, direction, value);
+                    created = true;
+                } catch (RuntimeException error) {
+                    AppLog.failure("MarketItemDialog",
+                            "MarketItemDialog#addAlert", error);
+                    created = false;
+                }
+                final boolean saved = created;
+                DataThread.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (!alive()) {
+                            return;
+                        }
+                        Ui.toast(activity, saved
+                                ? R.string.alert_created
+                                : R.string.err_storage);
+                    }
+                });
+            }
+        });
+    }
+
+    /** Escribe el precio elegido en el campo y deja el cursor al final. */
+    private static void setTarget(EditText input, long value) {
+        if (input == null) {
+            return;
+        }
+        input.setText(String.valueOf(value));
+        input.setSelection(input.length());
     }
 
     /** Carga el histórico del objeto en el mercado y calidad de la pantalla. */

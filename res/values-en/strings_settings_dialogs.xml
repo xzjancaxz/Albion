@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- New phase B mockup texts (confirmations, API key, start date and price
+     alert). Approved texts are not changed. -->
+<resources>
+    <string name="confirm_undo_check">I understand this action cannot be undone.</string>
+
+    <string name="settings_cache_no_data">It does not affect your data.</string>
+    <string name="settings_cache_free">Space to free</string>
+    <string name="settings_cache_free_fmt">%1$s MB</string>
+    <string name="settings_cache_action">Clear cache</string>
+
+    <string name="dt_settings_clear_trades_no_touch">The Warehouse and orders are not touched.</string>
+    <string name="dt_settings_clear_activity_no_touch">Trades and prices are not touched.</string>
+    <string name="dt_settings_trades_count">Current trades</string>
+    <string name="dt_settings_orders_affected">Orders affected</string>
+
+    <string name="dt_settings_api_key_label">Key</string>
+    <string name="dt_settings_api_key_help">Stored only on this phone. It never leaves it.</string>
+    <string name="dt_settings_api_key_short">The key must be at least 8 characters.</string>
+    <string name="dt_settings_api_key_last_fmt">API key: •••• %1$s</string>
+    <string name="dt_settings_api_key_hint_last_fmt">•••• %1$s</string>
+
+    <string name="date_picker_accept">Accept</string>
+
+    <string name="alert_empty_hint">Create one and we will tell you when the price crosses your target.</string>
+    <string name="alert_create_support">We will tell you when the sale price crosses the target.</string>
+    <string name="alert_create_action">Create alert</string>
+    <string name="alert_condition_label">Condition</string>
+    <string name="alert_condition_below">Below</string>
+    <string name="alert_condition_above">Above</string>
+    <string name="alert_chip_minus10" formatted="false">−10 %</string>
+    <string name="alert_chip_minus5" formatted="false">−5 %</string>
+    <string name="alert_chip_market">Market</string>
+    <string name="alert_target_unit">s / ea</string>
+    <string name="alert_item_meta_fmt">%1$s · %2$s</string>
+    <string name="alert_ref_now_fmt">now %1$s s</string>
+    <string name="alert_row_meta_fmt">%1$s · %2$s %3$s s</string>
+</resources>
