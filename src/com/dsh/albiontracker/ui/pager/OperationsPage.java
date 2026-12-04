@@ -1,10 +1,12 @@
 package com.dsh.albiontracker.ui.pager;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.DialogInterface;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.HorizontalScrollView;
@@ -350,7 +352,7 @@ public final class OperationsPage extends BasePage {
 
     /** Chips de filtro con scroll horizontal (Todo, Compras, Ventas…). */
     private void addFilters(Activity activity) {
-        HorizontalScrollView scroll = new HorizontalScrollView(activity);
+        HorizontalScrollView scroll = new ChipsScroll(activity);
         scroll.setHorizontalScrollBarEnabled(false);
         LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -755,5 +757,29 @@ public final class OperationsPage extends BasePage {
             return value;
         }
         return (int) (activity.getResources().getDisplayMetrics().density * value);
+    }
+
+    /**
+     * Fila de filtros desplazable sin que el paginador de secciones se quede el
+     * gesto horizontal: al empezar el toque se le pide al padre que no
+     * intercepte, de modo que deslizar mueve los chips y no cambia de página.
+     */
+    private static final class ChipsScroll extends HorizontalScrollView {
+
+        ChipsScroll(Context context) {
+            super(context);
+        }
+
+        @Override
+        public boolean onInterceptTouchEvent(MotionEvent event) {
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                getParent().requestDisallowInterceptTouchEvent(true);
+            } else if (action == MotionEvent.ACTION_UP
+                    || action == MotionEvent.ACTION_CANCEL) {
+                getParent().requestDisallowInterceptTouchEvent(false);
+            }
+            return super.onInterceptTouchEvent(event);
+        }
     }
 }
