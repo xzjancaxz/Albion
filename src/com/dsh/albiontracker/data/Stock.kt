@@ -88,6 +88,18 @@ class Stock {
     fun withOrderSale(value: Boolean): Stock =
         Stock(id, market, itemId, itemName, quality, quantity, basePrice, priceWithTax, value)
 
+    /**
+     * Copia movida a otra ciudad/mercado (9.4.0, «Mover a ciudad»).
+     *
+     * Conserva id, objeto, calidad, cantidad y coste: solo cambia el mercado
+     * donde está guardado el lote.
+     */
+    fun withMarket(newMarket: String): Stock {
+        require(newMarket.isNotEmpty()) { "market vacío" }
+        return Stock(id, newMarket, itemId, itemName, quality, quantity, basePrice,
+            priceWithTax, orderSale)
+    }
+
     override fun toString(): String =
         "Stock{$id, $market, $itemId($itemName)/q$quality, q=$quantity" +
             ", pwt=$priceWithTax, orderSale=$orderSale}"

@@ -421,7 +421,7 @@ public final class OperationsPage extends BasePage {
                         ? R.color.danger : R.color.text_muted, null));
         money.addView(amountLabel);
 
-        if (operation.isManual()) {
+        if (operation.canUndo()) {
             TextView undo = new TextView(activity);
             undo.setText("↺");
             undo.setTextSize(18f);

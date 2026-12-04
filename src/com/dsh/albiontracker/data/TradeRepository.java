@@ -352,6 +352,7 @@ final class TradeRepository {
         try {
             SQLiteDatabase db = db();
             readTradeOperations(db, out);
+            readSaleOperations(db, out);
             readOrderOperations(db, out);
             readSellOrderOperations(db, out);
         } catch (RuntimeException error) {
@@ -386,6 +387,38 @@ final class TradeRepository {
             }
         } catch (RuntimeException error) {
             AppLog.failure("Repository", "Repository#readTradeOperations", error);
+        } finally {
+            Repository.closeQuietly(c);
+        }
+    }
+
+    /**
+     * Ventas directas: la 9.4.0 las guarda en {@code sales} con ciudad,
+     * calidad, impuesto y origen. Las filas anteriores al esquema 22 llegan
+     * con {@code kind} vacío y se tratan igual.
+     */
+    private static void readSaleOperations(SQLiteDatabase db, List<Operation> out) {
+        Cursor c = null;
+        try {
+            c = db.rawQuery("SELECT _id, item_id, item_name, market, quality, sale_price,"
+                    + " quantity, tax_bp, source, at FROM sales"
+                    + " WHERE kind IS NULL OR kind = '' OR kind = 'direct'"
+                    + " ORDER BY at DESC, _id DESC LIMIT " + OPERATIONS_LIMIT, null);
+            while (c.moveToNext()) {
+                out.add(Operation.fromSale(
+                        c.getLong(0),      // _id
+                        c.getString(1),    // item_id
+                        c.getString(2),    // item_name
+                        c.getString(3),    // market
+                        c.getInt(4),       // quality
+                        c.getLong(5),      // sale_price
+                        c.getInt(6),       // quantity
+                        c.getInt(7),       // tax_bp
+                        c.getString(8),    // source
+                        c.getLong(9)));    // at
+            }
+        } catch (RuntimeException error) {
+            AppLog.failure("Repository", "Repository#readSaleOperations", error);
         } finally {
             Repository.closeQuietly(c);
         }
@@ -502,6 +535,9 @@ final class TradeRepository {
     private static String tableOf(String refType) {
         if (Operation.TABLE_TRADE.equals(refType)) {
             return "trades";
+        }
+        if (Operation.TABLE_SALE.equals(refType)) {
+            return "sales";
         }
         if (Operation.TABLE_ORDER.equals(refType)) {
             return "orders";
@@ -780,8 +816,13 @@ final class TradeRepository {
 
     /**
      * Vende parte (o todo) de una existencia: descuenta stock (borrando la fila
-     * si llega a 0), registra la venta, actualiza el precio de la ciudad y deja
-     * constancia en el histórico de precios. Todo en una transacción.
+     * si llega a 0), registra la venta en {@code sales} y en {@code trades}
+     * (modalidad directa, origen manual y calidad del lote), actualiza el
+     * precio de la ciudad y deja constancia en el histórico de precios. Todo en
+     * una transacción.
+     *
+     * <p>La fila de {@code trades} es la que pinta Operaciones como «Venta
+     * directa»; la de {@code sales} mantiene los resúmenes de Inicio.</p>
      *
      * @return utilidad neta total de la venta (puede ser negativa)
      */
@@ -837,6 +878,13 @@ final class TradeRepository {
                         sale.put("sale_price", salePrice);
                         sale.put("net_profit", netProfit);
                         sale.put("at", now);
+                        // 9.4.0: la venta directa es una fila de `sales` con su
+                        // ciudad, modalidad, impuesto y origen. Operaciones lee
+                        // de aquí; `trades` no se duplica.
+                        sale.put("market", city);
+                        sale.put("kind", "direct");
+                        sale.put("tax_bp", saleTaxBp);
+                        sale.put("source", Operation.SOURCE_MANUAL);
                         database.insertOrThrow(Db.T_SALES, null, sale);
 
                         Repository.writePrice(database, city, s.itemId(), s.itemName(),
@@ -850,6 +898,92 @@ final class TradeRepository {
                 }
             });
             return profit.longValue();
+        } finally {
+            repository.releaseReader();
+        }
+    }
+
+    /**
+     * Publica una orden de venta desde el Almacén (9.4.0, «Poner en venta»).
+     *
+     * <p>Todo pasa en <b>una sola transacción</b>: se lee el lote, se inserta
+     * la fila de {@code sell_orders}, se anota la tasa de publicación en el
+     * libro de cargos ({@code fees}) y se descuentan las unidades del stock con
+     * {@link #updateStock(Stock)} (que borra la fila si la cantidad llega a 0).
+     * Si algo falla, no queda ni la orden ni el cargo ni el descuento.</p>
+     *
+     * <p>La tasa (2,5 %) y los dos campos de coste unitario los calcula
+     * {@link SellListing}, el mismo objeto que usa la vista para enseñar la
+     * tasa antes de confirmar.</p>
+     *
+     * @param stockId   lote del almacén que se publica
+     * @param units     unidades a poner en venta (1..cantidad del lote)
+     * @param unitPrice precio de venta por unidad (mayor que 0)
+     * @param premium   cuenta con premium (impuesto de venta 4 %; sin él, 8 %)
+     * @return id de la orden de venta creada
+     * @throws IllegalArgumentException si el lote no existe, las unidades no
+     *         están dentro del lote o el precio no es válido
+     */
+    public long publishSellOrder(final long stockId, final int units, final long unitPrice,
+                                 final boolean premium) {
+        repository.acquireReader();
+        try {
+            Long orderId = write(new Write<Long>() {
+                @Override
+                public Long run(SQLiteDatabase database) {
+                    database.beginTransaction();
+                    try {
+                        Stock stock = findStock(database, stockId);
+                        if (stock == null) {
+                            throw new IllegalArgumentException("existencia inexistente: "
+                                    + stockId);
+                        }
+                        SellListing listing = SellListing.of(stock, units, unitPrice,
+                                premium, System.currentTimeMillis());
+
+                        ContentValues order = new ContentValues();
+                        order.put("market", listing.market());
+                        order.put("item_id", listing.itemId());
+                        order.put("item_name", listing.itemName());
+                        order.put("quality", listing.quality());
+                        order.put("listed", listing.listed());
+                        order.put("sold", 0);
+                        order.put("base_price", listing.basePrice());
+                        order.put("tax_bp", listing.taxBp());
+                        order.put("fee_paid", listing.feePaid());
+                        order.put("fee_lost", 0L);
+                        // Coste unitario heredado del lote (los dos campos que
+                        // guarda la app instalada en sell_orders).
+                        order.put("cost_base_price", listing.costBasePrice());
+                        order.put("cost_price_with_tax", listing.costPriceWithTax());
+                        order.put("status", listing.status());
+                        order.put("game_id", listing.gameId());
+                        order.put("source", listing.source());
+                        order.put("created_at", listing.createdAt());
+                        order.put("closed_at", listing.closedAt());
+                        long id = database.insertOrThrow("sell_orders", null, order);
+
+                        ContentValues fee = new ContentValues();
+                        fee.put("ref_type", SellListing.REF_TYPE);
+                        fee.put("ref_id", id);
+                        fee.put("kind", SellListing.KIND_PUBLICATION);
+                        fee.put("amount", listing.feePaid());
+                        fee.put("order_value", listing.orderValue());
+                        fee.put("at", listing.createdAt());
+                        database.insertOrThrow("fees", null, fee);
+
+                        // El lote se descuenta con la MISMA rutina del resto
+                        // del almacén: con 0 la fila desaparece.
+                        updateStock(stock.withQuantity(listing.remainingUnits()));
+
+                        database.setTransactionSuccessful();
+                        return Long.valueOf(id);
+                    } finally {
+                        database.endTransaction();
+                    }
+                }
+            });
+            return orderId.longValue();
         } finally {
             repository.releaseReader();
         }

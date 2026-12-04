@@ -18,6 +18,8 @@ public final class Operation {
 
     /** Tabla lógica de origen: una fila de {@code trades}. */
     public static final String TABLE_TRADE = "trade";
+    /** Tabla lógica de origen: una fila de {@code sales} (venta directa). */
+    public static final String TABLE_SALE = "sale";
     /** Tabla lógica de origen: una fila de {@code orders}. */
     public static final String TABLE_ORDER = "order";
     /** Tabla lógica de origen: una fila de {@code sell_orders}. */
@@ -148,6 +150,27 @@ public final class Operation {
     }
 
     /**
+     * Traduce una fila de {@code sales} (venta directa).
+     *
+     * <p>Es la fuente canónica de la venta directa en la 9.4.0: guarda la
+     * ciudad, la calidad, el impuesto aplicado y su origen. Si la fila es
+     * anterior al esquema 22, {@code tax_bp} vale -1 y se desglosa con el 8 %
+     * de referencia.</p>
+     */
+    public static Operation fromSale(long id, String itemId, String itemName, String market,
+                                     int quality, long unitPrice, int quantity, int taxBp,
+                                     String source, long at) {
+        int units = Math.max(0, quantity);
+        long unit = Math.max(0L, unitPrice);
+        long total = product(unit, units);
+        int bp = taxBp > 0 && taxBp <= 10_000 ? taxBp : DIRECT_SALE_TAX_BP;
+        long tax = (total * bp + 5_000L) / 10_000L;
+        return new Operation(TABLE_SALE, id, KIND_SALE, itemId, itemName, market, quality,
+                units, unit, total, units, units, tax, 0L, source, at, "", total,
+                MONEY_EARNED);
+    }
+
+    /**
      * Traduce una fila de {@code orders} (orden de compra).
      *
      * @param taxPaid suma de cargos de la orden ({@code fees.ref_type='order'})
@@ -196,6 +219,17 @@ public final class Operation {
     /** True si la fila se puede deshacer desde Operaciones. */
     public boolean isManual() {
         return SOURCE_MANUAL.equals(source);
+    }
+
+    /**
+     * True si la fila se puede deshacer desde Operaciones.
+     *
+     * <p>Solo las compras directas manuales: la app instalada no ofrece
+     * deshacer en ventas (el stock ya salió), ni en órdenes o ventas por
+     * orden, que tienen su propio ciclo de vida (cancelar, completar).</p>
+     */
+    public boolean canUndo() {
+        return isManual() && KIND_PURCHASE.equals(kind);
     }
 
     /** True si la fila suma unidades vendidas (orden de venta). */

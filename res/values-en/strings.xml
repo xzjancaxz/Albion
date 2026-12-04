@@ -188,6 +188,7 @@
     <string name="wh_no_bm">NO BM</string>
     <string name="wh_no_bm_desc">Not sold on the Black Market</string>
     <string name="wh_row_meta">%1$s · %2$s</string>
+    <string name="wh_quality_short">q%1$d</string>
     <string name="wh_row_sub"> %1$s · Stock: %2$s u. · Invested: %3$s</string>
     <string name="wh_no_price">—</string>
     <string name="wh_quantity_label">Units to sell</string>
@@ -531,4 +532,25 @@
     <string name="ops_undo_done">Operation undone</string>
     <string name="ops_settings_switch">Record market operations</string>
     <string name="ops_settings_switch_desc">Creates orders and direct buys/sells from capture. They are reviewed in Operations.</string>
+
+    <!-- Warehouse 9.4.0: no sales history, listing and moving. -->
+    <string name="ops_wh_all_cities">All cities</string>
+    <string name="ops_wh_change_city">Change city</string>
+    <string name="ops_wh_city">City</string>
+    <string name="ops_wh_link">Sales history → Operations</string>
+    <string name="ops_wh_list_err_price">Invalid price</string>
+    <string name="ops_wh_list_err_qty">Invalid quantity</string>
+    <string name="ops_wh_list_fee">Listing fee: %1$s</string>
+    <string name="ops_wh_list_ok">Offer published</string>
+    <string name="ops_wh_list_price">Sale price</string>
+    <string name="ops_wh_list_qty">Units to list</string>
+    <string name="ops_wh_list_title">List for sale</string>
+    <string name="ops_wh_listing">List for sale</string>
+    <string name="ops_wh_move">Move to city</string>
+    <string name="ops_wh_move_title">Move to another city</string>
+    <string name="ops_wh_moved">Lot moved</string>
+    <string name="ops_wh_note">Tap a row to sell; “List for sale” publishes a sell order.</string>
+    <string name="ops_wh_row_sub">%1$s · %2$d units · %3$s each · %4$s</string>
+    <string name="ops_wh_sell">Sell</string>
+    <string name="ops_wh_summary">%1$d items · cost %2$s</string>
 </resources>

@@ -143,7 +143,15 @@ final class Db extends SQLiteOpenHelper {
                     + "quantity INTEGER NOT NULL, "
                     + "sale_price INTEGER NOT NULL, "
                     + "net_profit INTEGER NOT NULL, "
-                    + "at INTEGER NOT NULL)";
+                    + "at INTEGER NOT NULL, "
+                    // 9.4.0: la venta directa guarda la ciudad, la modalidad,
+                    // el impuesto aplicado y su origen. Operaciones lee de aquí
+                    // las ventas directas; `trades` queda para las compras y
+                    // para lo que llega por la captura.
+                    + "market TEXT NOT NULL DEFAULT '', "
+                    + "kind TEXT NOT NULL DEFAULT '', "
+                    + "tax_bp INTEGER NOT NULL DEFAULT -1, "
+                    + "source TEXT NOT NULL DEFAULT 'manual')";
 
     private static final String SQL_PRICES =
             "CREATE TABLE IF NOT EXISTS prices("
@@ -474,6 +482,20 @@ final class Db extends SQLiteOpenHelper {
     private void ensureOperationsColumns(SQLiteDatabase db) {
         if (tableExists(db, "trades") && !columnExists(db, "trades", "quality")) {
             db.execSQL("ALTER TABLE trades ADD COLUMN quality INTEGER NOT NULL DEFAULT 0");
+        }
+        if (tableExists(db, "sales")) {
+            if (!columnExists(db, "sales", "market")) {
+                db.execSQL("ALTER TABLE sales ADD COLUMN market TEXT NOT NULL DEFAULT ''");
+            }
+            if (!columnExists(db, "sales", "kind")) {
+                db.execSQL("ALTER TABLE sales ADD COLUMN kind TEXT NOT NULL DEFAULT ''");
+            }
+            if (!columnExists(db, "sales", "tax_bp")) {
+                db.execSQL("ALTER TABLE sales ADD COLUMN tax_bp INTEGER NOT NULL DEFAULT -1");
+            }
+            if (!columnExists(db, "sales", "source")) {
+                db.execSQL("ALTER TABLE sales ADD COLUMN source TEXT NOT NULL DEFAULT 'manual'");
+            }
         }
         if (tableExists(db, "orders")) {
             if (!columnExists(db, "orders", "source")) {

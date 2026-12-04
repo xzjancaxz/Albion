@@ -68,7 +68,7 @@ public final class Repository {
 
     static final String[] SALES_COLS = {
             "_id", "item_id", "item_name", "quality", "quantity", "sale_price",
-            "net_profit", "at"};
+            "net_profit", "at", "market", "kind", "tax_bp", "source"};
 
     /** Ciudad de referencia para la ganancia estimada. */
     private static final String ESTIMATE_CITY = "Caerleon";
@@ -1160,6 +1160,17 @@ public final class Repository {
     }
 
     /**
+     * Publica una orden de venta desde el Almacén (9.4.0): inserta la fila de
+     * {@code sell_orders}, anota la tasa de publicación en {@code fees} y
+     * descuenta el lote, todo en una transacción ({@link TradeRepository}).
+     *
+     * @return id de la orden de venta creada
+     */
+    public long publishSellOrder(long stockId, int units, long unitPrice, boolean premium) {
+        return trades.publishSellOrder(stockId, units, unitPrice, premium);
+    }
+
+    /**
      * Lista ventas de la más reciente a la más antigua.
      *
      * @param sinceMillis marca temporal mínima; 0 o negativo = todas
@@ -2217,6 +2228,11 @@ public final class Repository {
                 o.put("salePrice", c.getLong(5));
                 o.put("netProfit", c.getLong(6));
                 o.put("at", c.getLong(7));
+                // Esquema 22: ciudad, modalidad, impuesto y origen de la venta.
+                o.put("market", c.getString(8));
+                o.put("kind", c.getString(9));
+                o.put("taxBp", c.getInt(10));
+                o.put("source", c.getString(11));
                 out.put(o);
             }
         } finally {
@@ -2944,6 +2960,15 @@ public final class Repository {
             v.put("sale_price", salePrice);
             v.put("net_profit", netProfit);
             v.put("at", at);
+            // Campos del esquema 22: un respaldo anterior no los trae y la
+            // venta se restaura como directa manual sin ciudad conocida.
+            String market = requiredText(o, "market");
+            v.put("market", market == null ? "" : market);
+            String kind = requiredText(o, "kind");
+            v.put("kind", kind == null ? "direct" : kind);
+            v.put("tax_bp", (int) number(o, "taxBp", -1L));
+            String source = requiredText(o, "source");
+            v.put("source", source == null ? "manual" : source);
             if (db.insert(Db.T_SALES, null, v) >= 0L) {
                 inserted++;
             }

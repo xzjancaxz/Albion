@@ -1,109 +1,98 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Diálogo de venta de un lote del Almacén. El formulario va dentro de un
-    ScrollView: en horizontal (o con el teclado abierto) los botones Vender y
-    Eliminar quedaban por debajo del borde y no se podían pulsar. En vertical el
-    ScrollView mide lo que mide su contenido, así que el aspecto no cambia.
+    Diálogo «Vender» del Almacén (9.4.0): venta directa.
+
+    El selector de tipo de venta salió: la 9.4.0 vende siempre de forma directa
+    desde aquí y «Poner en venta» es el camino de la orden. El formulario va
+    dentro de un ScrollView para que en horizontal (o con el teclado abierto)
+    los botones sigan siendo alcanzables; Cancelar lo pone el diálogo.
 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
- android:layout_width="match_parent"
- android:layout_height="wrap_content"
- android:scrollbars="vertical"><LinearLayout
- android:layout_width="match_parent"
- android:layout_height="wrap_content"
- android:orientation="vertical"
- android:padding="18dp"><TextView
- style="@style/Label"
- android:layout_width="wrap_content"
- android:layout_height="wrap_content"
- android:text="@string/wh_quantity_label" /><EditText
- android:id="@+id/dialog_quantity"
- android:layout_width="match_parent"
- android:layout_height="wrap_content"
- android:minHeight="44dp"
- android:layout_marginTop="4dp"
- android:background="@drawable/bg_input"
- android:imeOptions="actionNext"
- android:inputType="number"
- android:maxLines="1"
- android:paddingLeft="12dp"
- android:paddingRight="12dp"
- android:textColor="@color/m3_on_surface"
- android:textColorHint="@color/m3_on_surface_variant"
- android:textSize="14sp" /><TextView
- style="@style/Label"
- android:layout_width="wrap_content"
- android:layout_height="wrap_content"
- android:layout_marginTop="10dp"
- android:text="@string/wh_sale_type_label" /><LinearLayout
- android:id="@+id/dialog_sale_type"
- android:layout_width="match_parent"
- android:layout_height="wrap_content"
- android:minHeight="44dp"
- android:layout_marginTop="4dp"
- android:background="@drawable/bg_input"
- android:clickable="true"
- android:focusable="true"
- android:gravity="center_vertical"
- android:orientation="horizontal"
- android:paddingLeft="12dp"
- android:paddingRight="12dp"><TextView
- android:id="@+id/dialog_sale_type_value"
- android:layout_width="0dp"
- android:layout_height="wrap_content"
- android:layout_weight="1"
- android:ellipsize="end"
- android:maxLines="1"
- android:textColor="@color/m3_on_surface"
- android:textSize="14sp" /><TextView
- android:layout_width="wrap_content"
- android:layout_height="wrap_content"
- android:layout_marginLeft="8dp"
- android:text="@string/chevron_down"
- android:textColor="@color/m3_on_surface_variant"
- android:textSize="14sp" /></LinearLayout><TextView
- style="@style/Label"
- android:layout_width="wrap_content"
- android:layout_height="wrap_content"
- android:layout_marginTop="10dp"
- android:text="@string/wh_price_label" /><EditText
- android:id="@+id/dialog_price"
- android:layout_width="match_parent"
- android:layout_height="wrap_content"
- android:minHeight="44dp"
- android:layout_marginTop="4dp"
- android:background="@drawable/bg_input"
- android:imeOptions="actionDone"
- android:inputType="number"
- android:maxLines="1"
- android:paddingLeft="12dp"
- android:paddingRight="12dp"
- android:textColor="@color/m3_on_surface"
- android:textColorHint="@color/m3_on_surface_variant"
- android:textSize="14sp" /><TextView
- android:id="@+id/dialog_preview"
- android:layout_width="match_parent"
- android:layout_height="wrap_content"
- android:layout_marginTop="14dp"
- android:textColor="@color/gain"
- android:textSize="14sp"
- android:textStyle="bold" /><Button
- android:id="@+id/dialog_sell"
- style="@style/Widget.Material3.Button"
- android:layout_width="match_parent"
- android:layout_height="wrap_content"
- android:minHeight="44dp"
- android:layout_marginTop="16dp"
- android:text="@string/wh_confirm_sale" /><Button
- android:id="@+id/dialog_delete"
- android:layout_width="match_parent"
- android:layout_height="wrap_content"
- android:minHeight="44dp"
- android:layout_marginTop="8dp"
- android:backgroundTint="@color/m3_error_container"
- android:text="@string/delete"
- android:textAllCaps="false"
- android:textColor="@color/m3_on_error_container"
- android:textSize="13sp"
- android:textStyle="bold" />
-</LinearLayout></ScrollView>
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:scrollbars="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="18dp">
+
+        <TextView
+            style="@style/Label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/wh_quantity_label" />
+
+        <EditText
+            android:id="@+id/dialog_quantity"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:background="@drawable/bg_input"
+            android:imeOptions="actionNext"
+            android:inputType="number"
+            android:maxLines="1"
+            android:minHeight="44dp"
+            android:paddingLeft="12dp"
+            android:paddingRight="12dp"
+            android:textColor="@color/m3_on_surface"
+            android:textColorHint="@color/m3_on_surface_variant"
+            android:textSize="14sp" />
+
+        <TextView
+            style="@style/Label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="@string/wh_price_label" />
+
+        <EditText
+            android:id="@+id/dialog_price"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:background="@drawable/bg_input"
+            android:imeOptions="actionDone"
+            android:inputType="number"
+            android:maxLines="1"
+            android:minHeight="44dp"
+            android:paddingLeft="12dp"
+            android:paddingRight="12dp"
+            android:textColor="@color/m3_on_surface"
+            android:textColorHint="@color/m3_on_surface_variant"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/dialog_preview"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:textColor="@color/gain"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/dialog_sell"
+            style="@style/Widget.Material3.Button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:minHeight="44dp"
+            android:text="@string/wh_confirm_sale" />
+
+        <Button
+            android:id="@+id/dialog_delete"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:backgroundTint="@color/m3_error_container"
+            android:minHeight="44dp"
+            android:text="@string/delete"
+            android:textAllCaps="false"
+            android:textColor="@color/m3_on_error_container"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+    </LinearLayout>
+</ScrollView>

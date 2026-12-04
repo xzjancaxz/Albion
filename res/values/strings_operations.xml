@@ -58,4 +58,25 @@
     <!-- Interruptor de Ajustes del cliente (lo usará la captura en F5). -->
     <string name="ops_settings_switch">Registrar operaciones del mercado</string>
     <string name="ops_settings_switch_desc">Crea las órdenes y las compras/ventas directas desde la captura. Se revisan en Operaciones.</string>
+
+    <!-- Almacén 9.4.0: sin historial de ventas, con orden de venta y mover. -->
+    <string name="ops_wh_all_cities">Todas las ciudades</string>
+    <string name="ops_wh_change_city">Cambiar ciudad</string>
+    <string name="ops_wh_city">Ciudad</string>
+    <string name="ops_wh_link">Historial de ventas → Operaciones</string>
+    <string name="ops_wh_list_err_price">Precio no válido</string>
+    <string name="ops_wh_list_err_qty">Cantidad no válida</string>
+    <string name="ops_wh_list_fee">Tasa de publicación: %1$s</string>
+    <string name="ops_wh_list_ok">Oferta publicada</string>
+    <string name="ops_wh_list_price">Precio de venta</string>
+    <string name="ops_wh_list_qty">Unidades a poner en venta</string>
+    <string name="ops_wh_list_title">Poner en venta</string>
+    <string name="ops_wh_listing">Poner en venta</string>
+    <string name="ops_wh_move">Mover a ciudad</string>
+    <string name="ops_wh_move_title">Mover a otra ciudad</string>
+    <string name="ops_wh_moved">Lote movido</string>
+    <string name="ops_wh_note">Toca una fila para vender; «Poner en venta» publica una orden de venta.</string>
+    <string name="ops_wh_row_sub">%1$s · %2$d uds · %3$s c/u · %4$s</string>
+    <string name="ops_wh_sell">Vender</string>
+    <string name="ops_wh_summary">%1$d objetos · coste %2$s</string>
 </resources>

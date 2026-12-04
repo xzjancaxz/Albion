@@ -36,6 +36,7 @@ public final class TestMain {
             TaxTest.run();
             SettingsDayTest.run();
             OperationsTest.run();
+            WarehouseTest.run();
             UploadsLogTest.run();
             AlertRepositoryTest.run();
             ReaderGateTest.run();
