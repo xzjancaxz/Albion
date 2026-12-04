@@ -1,26 +1,56 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Aviso de almacén vacío. Antes era una vista que se ocultaba con
-    setVisibility; ahora es una fila del ListView que el adaptador incluye solo
-    cuando no hay existencias que pintar.
+    Estado vacío del Almacén (maqueta de diálogos): icono, título,
+    explicación y acción. Es una fila del RecyclerView que el adaptador
+    incluye solo cuando no hay existencias; el botón abre el alta de orden
+    (NewOrderActivity) para registrar una compra.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:gravity="center"
     android:orientation="vertical"
-    android:paddingBottom="8dp">
+    android:paddingLeft="20dp"
+    android:paddingTop="24dp"
+    android:paddingRight="20dp"
+    android:paddingBottom="24dp">
+
+    <ImageView
+        android:id="@+id/wh_empty_icon"
+        android:layout_width="42dp"
+        android:layout_height="42dp"
+        android:contentDescription="@null"
+        android:src="@drawable/ic_tab_warehouse"
+        android:tint="@color/text_muted" />
 
     <TextView
-        android:id="@+id/stock_empty"
-        android:layout_width="match_parent"
+        android:id="@+id/wh_empty_title"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:drawablePadding="10dp"
-        android:drawableTint="@color/text_muted"
-        android:drawableTop="@android:drawable/ic_menu_search"
+        android:layout_marginTop="12dp"
         android:gravity="center"
-        android:padding="20dp"
-        android:text="@string/wh_empty"
+        android:text="@string/wh_empty_title"
         android:textColor="@color/text_primary"
+        android:textSize="15sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/wh_empty"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:gravity="center"
+        android:text="@string/wh_empty"
+        android:textColor="@color/text_muted"
         android:textSize="13sp" />
+
+    <Button
+        android:id="@+id/wh_empty_action"
+        style="@style/PrimaryButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:minWidth="140dp"
+        android:text="@string/wh_empty_action" />
 
 </LinearLayout>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cuadrado redondeado del icono que abre cada diálogo. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/m3_surface_container_high" />
+    <corners android:radius="13dp" />
+</shape>

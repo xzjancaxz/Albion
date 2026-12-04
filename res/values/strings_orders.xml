@@ -106,4 +106,37 @@
     <string name="minus">−</string>
     <string name="plus">+</string>
 
+    <!-- Atajos y piezas compartidas de los diálogos de Órdenes y Almacén
+         (maqueta de diálogos: campos con − / +, chips rápidos y resumen). -->
+    <string name="unit_silver">s</string>
+    <string name="qty_units">%1$d uds</string>
+    <string name="qty_chip_one">1</string>
+    <string name="qty_chip_three">3</string>
+    <string name="qty_chip_all">%1$d · todo</string>
+    <string name="price_chip_low" formatted="false">−5 %</string>
+    <string name="price_chip_current">Actual</string>
+    <string name="price_chip_market">Mercado</string>
+    <string name="price_chip_high" formatted="false">+5 %</string>
+
+    <!-- Modificar orden: línea de apoyo y resumen en vivo. -->
+    <string name="ord_modify_support">%1$s · q%2$d · %3$s</string>
+    <string name="ord_total_label">Total estimado</string>
+    <string name="ord_modify_fee_label">Tasa al modificar (2,5 % del nuevo valor)</string>
+    <string name="ord_save">Guardar</string>
+
+    <!-- Recibir unidades: apoyo, resumen y botón con la cantidad. -->
+    <string name="ord_receive_support">Máximo %1$d unidades pendientes · %2$s</string>
+    <string name="ord_receive_enter_label">Entran al Almacén</string>
+    <string name="ord_receive_cost_label">Coste unitario</string>
+
+    <!-- Confirmación destructiva: acciones y resumen. -->
+    <string name="ord_cancel_volver">Volver</string>
+    <string name="ord_cancel_order_action">Cancelar orden</string>
+    <string name="ord_cancel_units_kept">Recibidas (siguen en el Almacén)</string>
+    <string name="ord_cancel_units_back">Vuelven al Almacén</string>
+    <string name="ord_cancel_fee_lost">Tasa perdida</string>
+
+    <!-- Estado vacío de Órdenes. -->
+    <string name="ord_empty_action">Nueva</string>
+
 </resources>

@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Diálogo «Modificar orden» (9.4.0).
+    Diálogo «Modificar orden» (9.4.0 · maqueta de diálogos).
 
-    Solo los dos campos que enseña la app instalada: precio unitario y
-    cantidad. Recibir vive en su propio diálogo (dialog_order_receive.xml), para
-    que no se puedan confundir los dos flujos. Los botones Cancelar / Modificar
-    los pone el diálogo.
+    Icono, título y línea de apoyo con el objeto, la calidad y el mercado.
+    Precio y cantidad se editan con los botones − / + a los lados del campo y
+    con atajos de precio (−5 %, actual, +5 %). El resumen (total y tasa de
+    modificación) se recalcula en vivo desde OrdersPage, que es quien conoce
+    OrderCycle. Los botones Cancelar / Guardar viven en el propio contenido
+    para poder darle al principal el relleno lila de la maqueta.
 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -19,48 +21,300 @@
         android:padding="18dp">
 
         <TextView
-            style="@style/Label"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/new_order_price" />
+            android:id="@+id/dlg_icon"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:background="@drawable/bg_icon_badge"
+            android:gravity="center"
+            android:text="✎"
+            android:textColor="@color/m3_primary"
+            android:textSize="20sp" />
 
-        <EditText
-            android:id="@+id/dlg_price"
+        <TextView
+            android:id="@+id/dlg_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/ord_modify_title"
+            android:textColor="@color/m3_on_surface"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/dlg_support"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:background="@drawable/bg_input"
-            android:imeOptions="actionNext"
-            android:inputType="number"
-            android:maxLines="1"
-            android:minHeight="44dp"
-            android:paddingLeft="12dp"
-            android:paddingRight="12dp"
-            android:textColor="@color/m3_on_surface"
-            android:textColorHint="@color/m3_on_surface_variant"
-            android:textSize="14sp" />
+            android:textColor="@color/m3_on_surface_variant"
+            android:textSize="12sp" />
 
         <TextView
             style="@style/Label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="@string/ord_qty" />
+            android:layout_marginTop="12dp"
+            android:text="@string/new_order_price" />
 
-        <EditText
-            android:id="@+id/dlg_qty"
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_input"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingLeft="5dp"
+            android:paddingRight="5dp">
+
+            <TextView
+                android:id="@+id/dlg_price_minus"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_stepper"
+                android:clickable="true"
+                android:contentDescription="@string/minus"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/minus"
+                android:textColor="@color/m3_primary"
+                android:textSize="20sp" />
+
+            <EditText
+                android:id="@+id/dlg_price"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@null"
+                android:gravity="center"
+                android:imeOptions="actionNext"
+                android:inputType="number"
+                android:maxLines="1"
+                android:paddingLeft="4dp"
+                android:paddingRight="4dp"
+                android:textColor="@color/m3_on_surface"
+                android:textColorHint="@color/m3_on_surface_variant"
+                android:textSize="20sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingRight="8dp"
+                android:text="@string/unit_silver"
+                android:textColor="@color/text_muted"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/dlg_price_plus"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_stepper"
+                android:clickable="true"
+                android:contentDescription="@string/plus"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/plus"
+                android:textColor="@color/m3_primary"
+                android:textSize="20sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/dlg_price_chips"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/dlg_price_low"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:paddingLeft="13dp"
+                android:paddingTop="7dp"
+                android:paddingRight="13dp"
+                android:paddingBottom="7dp"
+                android:text="@string/price_chip_low"
+                android:textColor="@color/m3_on_surface_variant"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/dlg_price_current"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="7dp"
+                android:background="@drawable/bg_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:paddingLeft="13dp"
+                android:paddingTop="7dp"
+                android:paddingRight="13dp"
+                android:paddingBottom="7dp"
+                android:text="@string/price_chip_current"
+                android:textColor="@color/m3_on_surface_variant"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/dlg_price_high"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="7dp"
+                android:background="@drawable/bg_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:paddingLeft="13dp"
+                android:paddingTop="7dp"
+                android:paddingRight="13dp"
+                android:paddingBottom="7dp"
+                android:text="@string/price_chip_high"
+                android:textColor="@color/m3_on_surface_variant"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/Label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/ord_qty" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginTop="6dp"
             android:background="@drawable/bg_input"
-            android:imeOptions="actionDone"
-            android:inputType="number"
-            android:maxLines="1"
-            android:minHeight="44dp"
-            android:paddingLeft="12dp"
-            android:paddingRight="12dp"
-            android:textColor="@color/m3_on_surface"
-            android:textColorHint="@color/m3_on_surface_variant"
-            android:textSize="14sp" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingLeft="5dp"
+            android:paddingRight="5dp">
+
+            <TextView
+                android:id="@+id/dlg_qty_minus"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_stepper"
+                android:clickable="true"
+                android:contentDescription="@string/minus"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/minus"
+                android:textColor="@color/m3_primary"
+                android:textSize="20sp" />
+
+            <EditText
+                android:id="@+id/dlg_qty"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@null"
+                android:gravity="center"
+                android:imeOptions="actionDone"
+                android:inputType="number"
+                android:maxLines="1"
+                android:textColor="@color/m3_on_surface"
+                android:textColorHint="@color/m3_on_surface_variant"
+                android:textSize="20sp" />
+
+            <TextView
+                android:id="@+id/dlg_qty_plus"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_stepper"
+                android:clickable="true"
+                android:contentDescription="@string/plus"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/plus"
+                android:textColor="@color/m3_primary"
+                android:textSize="20sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_summary"
+            android:orientation="vertical"
+            android:padding="12dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/ord_total_label"
+                    android:textColor="@color/m3_on_surface_variant"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/dlg_total_value"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="8dp"
+                    android:textColor="@color/m3_on_surface"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/ord_modify_fee_label"
+                    android:textColor="@color/m3_on_surface_variant"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/dlg_fee_value"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="8dp"
+                    android:textColor="@color/gold"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:gravity="end"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/dlg_cancel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:minHeight="44dp"
+                android:paddingLeft="14dp"
+                android:paddingRight="14dp"
+                android:text="@string/cancel"
+                android:textColor="@color/m3_primary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/dlg_save"
+                style="@style/PrimaryButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="4dp"
+                android:minWidth="104dp"
+                android:text="@string/ord_save" />
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>

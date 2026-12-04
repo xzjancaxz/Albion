@@ -71,6 +71,34 @@ public final class Operations {
     }
 
     /**
+     * Cuántas filas quedarían con un filtro: es el número de los chips
+     * («Todo 12», «Compras 2») y se calcula sobre la lista ya cargada, sin
+     * volver a consultar la base de datos.
+     *
+     * <p>A diferencia de {@link #filter}, las filas nulas no se cuentan.</p>
+     */
+    public static int count(List<Operation> operations, int filter) {
+        if (operations == null) {
+            return 0;
+        }
+        String wanted = filter == FILTER_ALL ? null : kindOfFilter(filter);
+        if (filter != FILTER_ALL && wanted == null) {
+            return 0;
+        }
+        int out = 0;
+        for (int i = 0; i < operations.size(); i++) {
+            Operation operation = operations.get(i);
+            if (operation == null) {
+                continue;
+            }
+            if (wanted == null || wanted.equals(operation.kind)) {
+                out++;
+            }
+        }
+        return out;
+    }
+
+    /**
      * Métricas de un día: gastado, ingresos, impuestos y pérdidas.
      *
      * <p>El día se delimita por marcas temporales {@code [start, end)} para no

@@ -3,12 +3,14 @@ package com.dsh.albiontracker.ui.pager;
 import android.app.Activity;
 import android.content.Context;
 import android.content.DialogInterface;
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -23,6 +25,7 @@ import com.dsh.albiontracker.data.Operation;
 import com.dsh.albiontracker.data.Operations;
 import com.dsh.albiontracker.data.Repository;
 import com.dsh.albiontracker.ui.Icons;
+import com.dsh.albiontracker.ui.NewOrderActivity;
 import com.dsh.albiontracker.ui.Ui;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -369,7 +372,9 @@ public final class OperationsPage extends BasePage {
             final int value = Operations.FILTERS[i];
             boolean active = value == filter;
             TextView chip = new TextView(activity);
-            chip.setText(filterLabel(value));
+            // Contador calculado sobre la lista ya cargada: «Todo 12», «Compras 2»…
+            chip.setText(getString(R.string.ops_filter_count, filterLabel(value),
+                    Integer.valueOf(Operations.count(loaded, value))));
             chip.setTextSize(13f);
             chip.setGravity(Gravity.CENTER);
             chip.setTypeface(active
@@ -563,6 +568,31 @@ public final class OperationsPage extends BasePage {
                 LinearLayout.LayoutParams.WRAP_CONTENT);
         hintParams.topMargin = dp(6);
         box.addView(hint, hintParams);
+
+        // Acción del estado vacío: abre el alta de orden en vez de dejar la
+        // pantalla sin salida.
+        Button action = new Button(activity);
+        action.setText(R.string.ops_empty_action);
+        action.setTextSize(13f);
+        action.setAllCaps(false);
+        action.setBackgroundResource(R.drawable.btn_primary);
+        action.setTextColor(getResources().getColor(R.color.m3_on_primary, null));
+        action.setPadding(dp(18), dp(8), dp(18), dp(8));
+        action.setMinHeight(dp(44));
+        action.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                final Activity host = getActivity();
+                if (host != null) {
+                    host.startActivity(new Intent(host, NewOrderActivity.class));
+                }
+            }
+        });
+        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        actionParams.topMargin = dp(14);
+        box.addView(action, actionParams);
     }
 
     // ------------------------------------------------------------------

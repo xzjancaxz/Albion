@@ -66,6 +66,17 @@ public final class OrderCycle {
     }
 
     /**
+     * Precio de los atajos −5 % / +5 % del diálogo de modificación, calculado
+     * sobre el precio actual y redondeado al sol.
+     *
+     * <p>Delega en {@link SellListing#pricePercent(long, int)}: la orden de
+     * compra y la de venta no pueden redondear distinto.</p>
+     */
+    public static long percentPrice(long unitPrice, int percent) {
+        return SellListing.pricePercent(unitPrice, percent);
+    }
+
+    /**
      * Acumula un cargo nuevo a {@code fee_paid} sin desbordar.
      *
      * <p>Un valor imposible se queda en {@link Long#MAX_VALUE} en vez de

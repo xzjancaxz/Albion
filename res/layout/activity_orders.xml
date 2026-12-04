@@ -206,6 +206,15 @@
                 android:text="@string/ord_empty_buy"
                 android:textColor="@color/m3_on_surface"
                 android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/orders_empty_action"
+                style="@style/PrimaryButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:minWidth="120dp"
+                android:text="@string/ord_empty_action" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

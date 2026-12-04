@@ -42,6 +42,7 @@ final class OrdersTest {
 
         Check.group("Órdenes 9.4.0 (pantalla y textos)");
         screen();
+        liveSummary();
         texts();
     }
 
@@ -416,11 +417,107 @@ final class OrdersTest {
         Check.ok(receive.contains("@+id/dlg_receive_qty")
                         && receive.contains("@string/ord_qty"),
                 "el diálogo Recibir solo pide la cantidad");
-        Check.ok(page.contains("R.string.ord_modify_title")
-                        && page.contains("R.string.ord_receive_title")
+        Check.ok(modify.contains("@string/ord_modify_title")
+                        && modify.contains("@+id/dlg_total_value")
+                        && modify.contains("@+id/dlg_fee_value")
+                        && modify.contains("@+id/dlg_save")
+                        && modify.contains("@string/ord_save"),
+                "el diálogo Modificar tiene icono, resumen en vivo y Guardar");
+        Check.ok(modify.contains("@+id/dlg_price_low")
+                        && modify.contains("@+id/dlg_price_current")
+                        && modify.contains("@+id/dlg_price_high")
+                        && modify.contains("@string/price_chip_low"),
+                "el diálogo Modificar ofrece los atajos de precio −5 %, actual y +5 %");
+        Check.ok(modify.contains("@+id/dlg_price_minus")
+                        && modify.contains("@+id/dlg_price_plus")
+                        && modify.contains("@+id/dlg_qty_minus")
+                        && modify.contains("@+id/dlg_qty_plus"),
+                "precio y cantidad se editan con − / + a los lados");
+        Check.ok(receive.contains("@string/ord_receive_title")
+                        && receive.contains("@+id/dlg_receive_units")
+                        && receive.contains("@+id/dlg_receive_cost")
+                        && receive.contains("@string/ord_receive_btn_plain")
+                        && receive.contains("@+id/dlg_receive_all"),
+                "el diálogo Recibir tiene resumen, atajo «todo» y botón real");
+        Check.ok(page.contains("R.string.ord_receive_hint")
                         && page.contains("R.string.ord_receive_btn_plain")
-                        && page.contains("R.string.ord_receive_hint"),
-                "cada diálogo usa el título, el botón y el máximo reales");
+                        && page.contains("R.string.ord_receive_btn,"),
+                "el máximo y el «Recibir N» se calculan en la página");
+
+        // Diálogo de confirmación destructiva.
+        String cancelDialog;
+        try {
+            cancelDialog = Fs.read("res/layout/dialog_cancel_confirm.xml");
+        } catch (IOException missing) {
+            Check.ok(false, "no se pudo leer la confirmación: " + missing.getMessage());
+            return;
+        }
+        Check.ok(cancelDialog.contains("@+id/dlg_cancel_icon")
+                        && cancelDialog.contains("@+id/dlg_cancel_action")
+                        && cancelDialog.contains("@+id/dlg_cancel_back")
+                        && cancelDialog.contains("@string/ord_cancel_fee_lost"),
+                "la confirmación tiene icono de aviso, Volver y la acción destructiva");
+        Check.ok(page.contains("R.string.ord_cancel_message")
+                        && page.contains("R.string.ord_cancel_sell_message")
+                        && page.contains("R.string.ord_cancel_order_action")
+                        && page.contains("OrderCycle.unsoldUnits(order.target, order.filled)"),
+                "cancelar conserva el texto legal y resume unidades y tasa perdida");
+        Check.ok(cancelDialog.contains("@string/ord_cancel_volver"),
+                "el «Volver» va como texto y la acción destructiva aparte");
+
+        // Estado vacío con acción «Nueva».
+        Check.ok(layout.contains("@+id/orders_empty_action")
+                        && layout.contains("@string/ord_empty_action")
+                        && page.contains("R.id.orders_empty_action")
+                        && page.contains("NewOrderActivity.class"),
+                "Órdenes vacía ofrece la acción «Nueva»");
+
+        // Resumen y campos en vivo.
+        Check.ok(page.contains("FormKit.watch(") && page.contains("FormKit.stepper("),
+                "los campos numéricos usan el vigilante y los botones − / +");
+        Check.ok(page.contains("refreshModifySummary(")
+                        && page.contains("OrderCycle.total(")
+                        && page.contains("OrderCycle.fee("),
+                "el resumen de modificar se recalcula con total y tasa");
+        Check.ok(page.contains("OrderCycle.percentPrice(order.unitPrice, 95)")
+                        && page.contains("OrderCycle.percentPrice(order.unitPrice, 105)"),
+                "los atajos de precio se calculan sobre el precio actual");
+        Check.ok(page.contains("refreshReceiveSummary(")
+                        && page.contains("R.string.qty_units"),
+                "el resumen de recibir se recalcula en vivo");
+    }
+
+    /**
+     * Aritmética de los resúmenes en vivo: lo que pintan los diálogos con
+     * {@link OrderCycle} (total, tasa, atajos de precio, devolución y pérdida).
+     */
+    private static void liveSummary() {
+        Check.eqNum("el total en vivo de 6 × 718 = 4.308", 4_308L,
+                OrderCycle.total(6, 718L));
+        Check.eqNum("la tasa en vivo de 4.308 al 2,5 % = 108", 108L,
+                OrderCycle.fee(6, 718L));
+
+        // Atajos −5 % / actual / +5 % sobre 700, con redondeo al sol.
+        Check.eqNum("−5 % de 700 = 665", 665L, OrderCycle.percentPrice(700L, 95));
+        Check.eqNum("+5 % de 700 = 735", 735L, OrderCycle.percentPrice(700L, 105));
+        Check.eqNum("−5 % de 1 se queda en 1", 1L, OrderCycle.percentPrice(1L, 95));
+        Check.eqNum("sin precio no hay atajo", 0L, OrderCycle.percentPrice(0L, 95));
+
+        // Recibir: máximo pendiente y coste unitario que enseña el resumen.
+        Order order = new Order(7L, "Thetford", "T1_MAIN_SWORD", "Espada", 5,
+                700L, 250, 718L, 6, 4, NOW);
+        Check.eqNum("el coste unitario que enseña Recibir es el de la orden", 700L,
+                order.basePrice());
+        Check.eqNum("quedan 2 unidades pendientes de 6 con 4 recibidas", 2,
+                order.requested() - order.received());
+        Check.eqNum("recibir 2 completa la orden", 0,
+                (order.requested() - order.received()) - 2);
+
+        // Cancelar: unidades que vuelven al Almacén y tasa perdida.
+        Check.eqNum("cancelar una oferta de 2 con 1 vendida devuelve 1 unidad", 1,
+                OrderCycle.unsoldUnits(2, 1));
+        Check.eqNum("cancelar pierde la tasa pagada", 105L,
+                OrderCycle.lossOnCancel(105L));
     }
 
     private static void texts() throws IOException {
@@ -449,7 +546,15 @@ final class OrdersTest {
                 "ord_progress_filled", "ord_progress_sold", "ord_qty",
                 "ord_receive_btn", "ord_receive_btn_plain", "ord_receive_hint",
                 "ord_receive_title", "ord_status_cancelled", "ord_status_filled",
-                "ord_status_open", "ord_summary_buy", "ord_summary_sell"
+                "ord_status_open", "ord_summary_buy", "ord_summary_sell",
+                "unit_silver", "qty_units", "qty_chip_one", "qty_chip_three",
+                "qty_chip_all", "price_chip_low", "price_chip_current",
+                "price_chip_market", "price_chip_high", "ord_modify_support",
+                "ord_total_label", "ord_modify_fee_label", "ord_save",
+                "ord_receive_support", "ord_receive_enter_label",
+                "ord_receive_cost_label", "ord_cancel_volver",
+                "ord_cancel_order_action", "ord_cancel_units_kept",
+                "ord_cancel_units_back", "ord_cancel_fee_lost", "ord_empty_action"
         };
         for (int i = 0; i < keys.length; i++) {
             Check.ok(es.contains("name=\"" + keys[i] + "\""),

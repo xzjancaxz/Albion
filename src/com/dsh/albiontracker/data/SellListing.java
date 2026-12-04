@@ -208,6 +208,86 @@ public final class SellListing {
         return (scaled + BP_SCALE / 2L) / BP_SCALE;
     }
 
+    /**
+     * Precio con un porcentaje aplicado, redondeado al sol más cercano.
+     *
+     * <p>Es el atajo de precio de los formularios: 700 con −5 % da 665 y con
+     * +5 % da 735. El redondeo es mitad hacia arriba, igual que el de las
+     * tasas, para que la ficha del diálogo y la orden no discrepen.</p>
+     *
+     * @param unitPrice precio de partida (0 o negativo devuelve 0)
+     * @param percent   porcentaje a aplicar (95, 105…)
+     */
+    public static long pricePercent(long unitPrice, int percent) {
+        if (unitPrice <= 0L || percent <= 0) {
+            return 0L;
+        }
+        long scaled = multiplyCapped(unitPrice, percent);
+        if (scaled == Long.MAX_VALUE) {
+            return Long.MAX_VALUE;
+        }
+        return (scaled + 50L) / 100L;
+    }
+
+    /**
+     * Neto de vender {@code units} unidades tras el impuesto de venta.
+     *
+     * <p>Se calcula con el mismo redondeo por unidad que
+     * {@link Tax#cleanReturn(long, int)} para que la vista previa del diálogo
+     * enseñe exactamente lo que registran las ventas.</p>
+     *
+     * @param units    unidades vendidas (0 o menos devuelve 0)
+     * @param unitPrice precio bruto de cada unidad
+     * @param taxBp    impuesto de venta en puntos base (400/800)
+     */
+    public static long netTotal(int units, long unitPrice, int taxBp) {
+        if (units <= 0 || unitPrice <= 0L) {
+            return 0L;
+        }
+        int clampedBp = Math.max(0, Math.min(10_000, taxBp));
+        long factor = 10_000L - clampedBp;
+        if (factor <= 0L) {
+            return 0L;
+        }
+        if (unitPrice > (Long.MAX_VALUE - 5_000L) / factor) {
+            return Long.MAX_VALUE;
+        }
+        long perUnit = (unitPrice * factor + 5_000L) / 10_000L;
+        return multiplyCapped(perUnit, units);
+    }
+
+    /** Impuesto de venta total del lote: bruto menos neto. */
+    public static long saleTax(int units, long unitPrice, int taxBp) {
+        long gross = orderValue(units, unitPrice);
+        long net = netTotal(units, unitPrice, taxBp);
+        return gross > net ? gross - net : 0L;
+    }
+
+    /**
+     * Ganancia neta de vender todo el lote: neto de la venta menos el coste
+     * con impuesto. Negativa = pérdida (la vista la pinta en rojo).
+     */
+    public static long netProfit(int units, long salePrice, int taxBp,
+                                 long unitCostWithTax) {
+        if (units <= 0 || salePrice <= 0L) {
+            return 0L;
+        }
+        long net = netTotal(units, salePrice, taxBp);
+        long cost = multiplyCapped(Math.max(0L, unitCostWithTax), units);
+        return net - cost;
+    }
+
+    /**
+     * Lo que recibe el jugador si la orden de venta se vende entera: valor
+     * bruto menos la tasa de publicación ya pagada.
+     */
+    public static long listingProceeds(int units, long unitPrice) {
+        long gross = orderValue(units, unitPrice);
+        long fee = publicationFee(units, unitPrice);
+        long left = gross - fee;
+        return left < 0L ? 0L : left;
+    }
+
     /** Valor bruto de la orden ({@code units × price}), con tope. */
     public static long orderValue(int units, long unitPrice) {
         if (units <= 0 || unitPrice <= 0L) {

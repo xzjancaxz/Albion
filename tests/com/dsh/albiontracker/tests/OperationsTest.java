@@ -177,6 +177,25 @@ final class OperationsTest {
                 Operations.filter(operations, Operations.FILTER_SELL_ORDERS).size());
         Check.eqNum("una lista nula se filtra a vacío", 0L,
                 Operations.filter(null, Operations.FILTER_SALES).size());
+
+        // Contadores de los chips sobre la misma lista cargada.
+        Check.eqNum("el chip Todo cuenta 7", 7,
+                Operations.count(operations, Operations.FILTER_ALL));
+        Check.eqNum("el chip Compras cuenta 3", 3,
+                Operations.count(operations, Operations.FILTER_PURCHASES));
+        Check.eqNum("el chip Ventas cuenta 1", 1,
+                Operations.count(operations, Operations.FILTER_SALES));
+        Check.eqNum("el chip Órdenes de compra cuenta 1", 1,
+                Operations.count(operations, Operations.FILTER_BUY_ORDERS));
+        Check.eqNum("el chip Órdenes de venta cuenta 2", 2,
+                Operations.count(operations, Operations.FILTER_SELL_ORDERS));
+        Check.eqNum("una lista nula no se cuenta", 0,
+                Operations.count(null, Operations.FILTER_ALL));
+        List<Operation> withNull = new ArrayList<Operation>();
+        withNull.add(operations.get(0));
+        withNull.add(null);
+        Check.eqNum("las filas nulas no inflan el contador", 1,
+                Operations.count(withNull, Operations.FILTER_ALL));
     }
 
     private static void sort() {
@@ -230,5 +249,17 @@ final class OperationsTest {
                 "el estado vacío existe en ES y EN");
         Check.ok(es.contains("tab_operations") && en.contains("tab_operations"),
                 "la pestaña Operaciones existe en ES y EN");
+
+        // Chips con contador y acción en el estado vacío.
+        String page = Fs.read(SRC + "/ui/pager/OperationsPage.java");
+        Check.ok(page.contains("R.string.ops_filter_count")
+                        && page.contains("Operations.count(loaded, value)"),
+                "cada chip se pinta con su contador desde la lista cargada");
+        Check.ok(page.contains("R.string.ops_empty_action")
+                        && page.contains("NewOrderActivity.class"),
+                "la página vacía ofrece la acción que abre el alta de orden");
+        Check.ok(es.contains("ops_filter_count") && en.contains("ops_filter_count")
+                        && es.contains("ops_empty_action") && en.contains("ops_empty_action"),
+                "los textos nuevos de los chips y del vacío existen en ES y EN");
     }
 }

@@ -592,4 +592,64 @@
     <string name="ops_capture_tag">Capture</string>
     <string name="ops_money_received">received</string>
     <string name="ops_purchase_ok">Direct purchase recorded</string>
+
+    <!-- Dialog mockups: shared steppers, quick chips and live summaries. -->
+    <string name="unit_silver">s</string>
+    <string name="qty_units">%1$d units</string>
+    <string name="qty_chip_one">1</string>
+    <string name="qty_chip_three">3</string>
+    <string name="qty_chip_all">%1$d · all</string>
+    <string name="price_chip_low" formatted="false">−5 %</string>
+    <string name="price_chip_current">Current</string>
+    <string name="price_chip_market">Market</string>
+    <string name="price_chip_high" formatted="false">+5 %</string>
+
+    <!-- Modify order: support line and live summary. -->
+    <string name="ord_modify_support">%1$s · q%2$d · %3$s</string>
+    <string name="ord_total_label">Estimated total</string>
+    <string name="ord_modify_fee_label">Modification fee (2.5 % of the new value)</string>
+    <string name="ord_save">Save</string>
+
+    <!-- Receive units: support, summary and quantity-aware button. -->
+    <string name="ord_receive_support">Max %1$d pending units · %2$s</string>
+    <string name="ord_receive_enter_label">Going into the Warehouse</string>
+    <string name="ord_receive_cost_label">Unit cost</string>
+
+    <!-- Destructive confirmation: actions and summary. -->
+    <string name="ord_cancel_volver">Back</string>
+    <string name="ord_cancel_order_action">Cancel order</string>
+    <string name="ord_cancel_units_kept">Received (they stay in the Warehouse)</string>
+    <string name="ord_cancel_units_back">Back to the Warehouse</string>
+    <string name="ord_cancel_fee_lost">Lost fee</string>
+
+    <!-- Orders empty state. -->
+    <string name="ord_empty_action">New</string>
+
+    <!-- Warehouse empty state: icon, title, explanation and action. -->
+    <string name="wh_empty_title">No stock</string>
+    <string name="wh_empty_action">Register purchase</string>
+
+    <!-- Sell sheet: support, item card, breakdown and secondary delete. -->
+    <string name="wh_sale_support">Direct sale: it leaves the Warehouse immediately.</string>
+    <string name="wh_sale_item_meta">q%1$d · %2$s · cost %3$s</string>
+    <string name="wh_sale_gross">Gross income</string>
+    <string name="wh_sale_tax">Sale tax</string>
+    <string name="wh_sale_profit">Net profit</string>
+    <string name="wh_sale_delete">Delete from the Warehouse</string>
+
+    <!-- List for sale sheet: support and item card. -->
+    <string name="wh_list_support">A sell order is published; the fee is paid now.</string>
+    <string name="wh_list_item_meta">q%1$d · %2$s · %3$s each</string>
+
+    <!-- Operations chips counters and empty action. -->
+    <string name="ops_filter_count">%1$s %2$d</string>
+    <string name="ops_empty_action">New order</string>
+
+    <!-- Warehouse mockup sheets: publish and move. -->
+    <string name="ops_wh_publish">Publish</string>
+    <string name="ops_wh_list_receive">You receive if sold: %1$s</string>
+    <string name="ops_wh_move_support">%1$d units of %2$s (q%3$d).</string>
+    <string name="ops_wh_move_search">Search city…</string>
+    <string name="ops_wh_move_after">After the move</string>
+    <string name="ops_wh_move_after_value">%1$s · %2$d units</string>
 </resources>

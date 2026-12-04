@@ -84,4 +84,16 @@
     <string name="ops_capture_tag">Captura</string>
     <string name="ops_money_received">recibido</string>
     <string name="ops_purchase_ok">Compra directa registrada</string>
+
+    <!-- Contadores de los chips y estado vacío con acción. -->
+    <string name="ops_filter_count">%1$s %2$d</string>
+    <string name="ops_empty_action">Nueva orden</string>
+
+    <!-- Hojas de Almacén de la maqueta: publicar y mover. -->
+    <string name="ops_wh_publish">Publicar</string>
+    <string name="ops_wh_list_receive">Recibes si se vende: %1$s</string>
+    <string name="ops_wh_move_support">%1$d unidades de %2$s (q%3$d).</string>
+    <string name="ops_wh_move_search">Buscar ciudad…</string>
+    <string name="ops_wh_move_after">Después del movimiento</string>
+    <string name="ops_wh_move_after_value">%1$s · %2$d uds</string>
 </resources>

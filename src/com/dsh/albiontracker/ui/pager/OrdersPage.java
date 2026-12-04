@@ -192,6 +192,21 @@ public class OrdersPage extends BasePage {
             });
         }
 
+        // Acción del estado vacío: la maqueta pide un botón «Nueva» que abra
+        // el alta de orden, sin depender del chip de la cabecera.
+        final View emptyAction = root.findViewById(R.id.orders_empty_action);
+        if (emptyAction != null) {
+            emptyAction.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    final Activity host = getActivity();
+                    if (host != null) {
+                        host.startActivity(new Intent(host, NewOrderActivity.class));
+                    }
+                }
+            });
+        }
+
         adapter = new OrderAdapter();
         listView.setAdapter(adapter);
         // RecyclerView no tiene setEmptyView: se alternan a mano.
@@ -385,17 +400,33 @@ public class OrdersPage extends BasePage {
 
         final EditText priceInput = (EditText) content.findViewById(R.id.dlg_price);
         final EditText requestedInput = (EditText) content.findViewById(R.id.dlg_qty);
+        final TextView totalValue = (TextView) content.findViewById(R.id.dlg_total_value);
+        final TextView feeValue = (TextView) content.findViewById(R.id.dlg_fee_value);
+        final TextView support = (TextView) content.findViewById(R.id.dlg_support);
+        final TextView cancelButton = (TextView) content.findViewById(R.id.dlg_cancel);
+        final Button saveButton = (Button) content.findViewById(R.id.dlg_save);
 
-        priceInput.setText(Ui.number(order.unitPrice));
-        priceInput.setSelection(priceInput.getText().length());
-        requestedInput.setText(Ui.number(order.target));
-        requestedInput.setSelection(requestedInput.getText().length());
+        support.setText(getString(R.string.ord_modify_support,
+                order.itemName, order.quality,
+                ListRowSupport.safe(marketLabel(order.market))));
+
+        // Atajos calculados sobre el precio actual de la orden (redondeo al sol).
+        final long[] chipPrices = {
+                OrderCycle.percentPrice(order.unitPrice, 95),
+                order.unitPrice,
+                OrderCycle.percentPrice(order.unitPrice, 105)
+        };
+        final TextView[] priceChips = {
+                (TextView) content.findViewById(R.id.dlg_price_low),
+                (TextView) content.findViewById(R.id.dlg_price_current),
+                (TextView) content.findViewById(R.id.dlg_price_high)
+        };
+
+        FormKit.setValue(priceInput, order.unitPrice);
+        FormKit.setValue(requestedInput, order.target);
 
         final AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
-                .setTitle(R.string.ord_modify_title)
                 .setView(content)
-                .setNegativeButton(R.string.ord_cancel, null)
-                .setPositiveButton(R.string.ord_modify, null)
                 .create();
         orderDialog = dialog;
         dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
@@ -406,16 +437,81 @@ public class OrdersPage extends BasePage {
                 }
             }
         });
+
+        FormKit.OnAmount refresh = new FormKit.OnAmount() {
+            @Override
+            public void changed(long value) {
+                refreshModifySummary(priceInput, requestedInput, totalValue, feeValue,
+                        priceChips, chipPrices);
+            }
+        };
+        FormKit.watch(priceInput, refresh);
+        FormKit.watch(requestedInput, refresh);
+        FormKit.stepper(priceInput, content.findViewById(R.id.dlg_price_minus),
+                content.findViewById(R.id.dlg_price_plus), 1L, 1L, FormKit.MAX_AMOUNT);
+        FormKit.stepper(requestedInput, content.findViewById(R.id.dlg_qty_minus),
+                content.findViewById(R.id.dlg_qty_plus), 1L, 1L, Integer.MAX_VALUE);
+
+        priceChips[0].setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                FormKit.setValue(priceInput, chipPrices[0]);
+            }
+        });
+        priceChips[1].setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                FormKit.setValue(priceInput, chipPrices[1]);
+            }
+        });
+        priceChips[2].setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                FormKit.setValue(priceInput, chipPrices[2]);
+            }
+        });
+        cancelButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                dialog.dismiss();
+            }
+        });
+        saveButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                modifyOrder(dialog, order, priceInput, requestedInput,
+                        saveButton, cancelButton);
+            }
+        });
+
+        refreshModifySummary(priceInput, requestedInput, totalValue, feeValue,
+                priceChips, chipPrices);
         dialog.show();
-        final Button modifyButton = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
-        if (modifyButton != null) {
-            modifyButton.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    modifyOrder(dialog, order, priceInput, requestedInput);
-                }
-            });
+    }
+
+    /**
+     * Pinta el resumen en vivo: total = precio × cantidad y tasa de
+     * modificación = 2,5 % de ese total. Se llama en cada cambio del teclado,
+     * de los botones − / + y de los chips, sin cerrar el diálogo.
+     */
+    private void refreshModifySummary(EditText priceInput, EditText requestedInput,
+                                      TextView totalValue, TextView feeValue,
+                                      TextView[] chips, long[] chipPrices) {
+        long price = FormKit.value(priceInput);
+        long quantity = FormKit.value(requestedInput);
+        long safePrice = price < 0L ? 0L : price;
+        long safeQuantity = quantity < 0L ? 0L : quantity;
+        if (safeQuantity > Integer.MAX_VALUE) {
+            safeQuantity = Integer.MAX_VALUE;
         }
+        int units = (int) safeQuantity;
+        if (totalValue != null) {
+            totalValue.setText(Ui.money(OrderCycle.total(units, safePrice)));
+        }
+        if (feeValue != null) {
+            feeValue.setText(Ui.money(OrderCycle.fee(units, safePrice)));
+        }
+        FormKit.markChips(chips, chipPrices, safePrice);
     }
 
     /**
@@ -423,7 +519,8 @@ public class OrdersPage extends BasePage {
      * tasa completa del valor nuevo (2,5 %) y la acumula en {@code fee_paid}.
      */
     private void modifyOrder(final AlertDialog dialog, final Operation order,
-                             EditText priceInput, EditText requestedInput) {
+                             EditText priceInput, EditText requestedInput,
+                             final Button saveButton, final View cancelButton) {
         final Activity activity = getActivity();
         if (activity == null) {
             return;
@@ -453,9 +550,7 @@ public class OrdersPage extends BasePage {
             Ui.toast(activity, R.string.err_storage);
             return;
         }
-        final Button modifyButton = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
-        final Button cancelButton = dialog.getButton(DialogInterface.BUTTON_NEGATIVE);
-        setBusy(modifyButton, cancelButton, true);
+        setBusy(saveButton, cancelButton, true);
         com.dsh.albiontracker.ui.DataThread.run(new Runnable() {
             @Override
             public void run() {
@@ -477,7 +572,7 @@ public class OrdersPage extends BasePage {
                             Ui.toast(activity, R.string.orders_saved);
                             reload();
                         } else {
-                            setBusy(modifyButton, cancelButton, false);
+                            setBusy(saveButton, cancelButton, false);
                             Ui.toast(activity, R.string.err_storage);
                         }
                     }
@@ -505,16 +600,32 @@ public class OrdersPage extends BasePage {
 
         final EditText quantityInput =
                 (EditText) content.findViewById(R.id.dlg_receive_qty);
+        final TextView support = (TextView) content.findViewById(R.id.dlg_receive_support);
+        final TextView unitsValue = (TextView) content.findViewById(R.id.dlg_receive_units);
+        final TextView costValue = (TextView) content.findViewById(R.id.dlg_receive_cost);
+        final TextView cancelButton =
+                (TextView) content.findViewById(R.id.dlg_receive_cancel);
+        final Button receiveButton = (Button) content.findViewById(R.id.dlg_receive_ok);
+        final TextView oneChip = (TextView) content.findViewById(R.id.dlg_receive_one);
+        final TextView threeChip = (TextView) content.findViewById(R.id.dlg_receive_three);
+        final TextView allChip = (TextView) content.findViewById(R.id.dlg_receive_all);
+
+        support.setText(getString(R.string.ord_receive_support, remaining,
+                ListRowSupport.safe(marketLabel(order.market))));
+        allChip.setText(getString(R.string.qty_chip_all, remaining));
+        // Los atajos que no aportan (1 con un pendiente, 3 con dos) se ocultan.
+        oneChip.setVisibility(remaining > 1 ? View.VISIBLE : View.GONE);
+        threeChip.setVisibility(remaining >= 3 ? View.VISIBLE : View.GONE);
+
+        final long[] chipValues = {1L, 3L, remaining};
+        final TextView[] quantityChips = {oneChip, threeChip, allChip};
+
         // Precargado con lo pendiente y con ese mismo tope, como la 9.4.0.
-        quantityInput.setText(Ui.number(remaining));
-        quantityInput.setSelection(quantityInput.getText().length());
+        FormKit.setValue(quantityInput, remaining);
         quantityInput.setHint(getString(R.string.ord_receive_hint, remaining));
 
         final AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
-                .setTitle(R.string.ord_receive_title)
                 .setView(content)
-                .setNegativeButton(R.string.ord_cancel, null)
-                .setPositiveButton(R.string.ord_receive_btn_plain, null)
                 .create();
         orderDialog = dialog;
         dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
@@ -525,20 +636,86 @@ public class OrdersPage extends BasePage {
                 }
             }
         });
+
+        FormKit.OnAmount refresh = new FormKit.OnAmount() {
+            @Override
+            public void changed(long value) {
+                refreshReceiveSummary(quantityInput, remaining, order, receiveButton,
+                        unitsValue, costValue, quantityChips, chipValues);
+            }
+        };
+        FormKit.watch(quantityInput, refresh);
+        FormKit.stepper(quantityInput, content.findViewById(R.id.dlg_receive_minus),
+                content.findViewById(R.id.dlg_receive_plus), 1L, 1L, remaining);
+
+        oneChip.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                FormKit.setValue(quantityInput, 1L);
+            }
+        });
+        threeChip.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                FormKit.setValue(quantityInput, 3L);
+            }
+        });
+        allChip.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                FormKit.setValue(quantityInput, remaining);
+            }
+        });
+        cancelButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                dialog.dismiss();
+            }
+        });
+        receiveButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                receiveOrder(dialog, order, quantityInput, remaining,
+                        receiveButton, cancelButton);
+            }
+        });
+
+        refreshReceiveSummary(quantityInput, remaining, order, receiveButton,
+                unitsValue, costValue, quantityChips, chipValues);
         dialog.show();
-        final Button receiveButton = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
-        if (receiveButton != null) {
-            receiveButton.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    receiveOrder(dialog, order, quantityInput, remaining);
-                }
-            });
+    }
+
+    /**
+     * Resumen y botón en vivo de «Recibir»: cuántas entran al Almacén, a qué
+     * coste unitario y el texto «Recibir N» con la cantidad elegida.
+     */
+    private void refreshReceiveSummary(EditText quantityInput, int remaining,
+                                       Operation order, Button receiveButton,
+                                       TextView unitsValue, TextView costValue,
+                                       TextView[] chips, long[] chipValues) {
+        long quantity = FormKit.value(quantityInput);
+        long safe = quantity < 0L ? 0L : quantity;
+        if (safe > remaining) {
+            safe = remaining;
         }
+        if (unitsValue != null) {
+            unitsValue.setText(getString(R.string.qty_units, safe));
+        }
+        if (costValue != null) {
+            costValue.setText(Ui.money(order.unitPrice));
+        }
+        if (receiveButton != null) {
+            boolean valid = quantity >= 1L && quantity <= remaining;
+            receiveButton.setText(valid
+                    ? getString(R.string.ord_receive_btn, safe)
+                    : getString(R.string.ord_receive_btn_plain));
+        }
+        FormKit.markChips(chips, chipValues, quantity);
     }
 
     private void receiveOrder(final AlertDialog dialog, final Operation order,
-                              EditText quantityInput, int remaining) {
+                              EditText quantityInput, int remaining,
+                              final Button receiveButton, final View cancelButton) {
         final Activity activity = getActivity();
         if (activity == null) {
             return;
@@ -554,8 +731,6 @@ public class OrdersPage extends BasePage {
             return;
         }
         final int units = (int) quantity;
-        final Button receiveButton = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
-        final Button cancelButton = dialog.getButton(DialogInterface.BUTTON_NEGATIVE);
         setBusy(receiveButton, cancelButton, true);
         com.dsh.albiontracker.ui.DataThread.run(new Runnable() {
             @Override
@@ -595,24 +770,85 @@ public class OrdersPage extends BasePage {
     /**
      * Pide confirmación antes de cancelar. La orden no se borra: queda
      * {@code cancelled} con {@code fee_lost = fee_paid} para Operaciones.
+     *
+     * <p>La maqueta pide una confirmación destructiva: icono de aviso, los
+     * textos legales de siempre como apoyo, lo que vuelve al Almacén, la tasa
+     * que se pierde y el botón de cancelar separado del «Volver».</p>
      */
     private void confirmCancelBuyOrder(final Operation order) {
+        showCancelDialog(order, false);
+    }
+
+    /**
+     * Orden de venta abierta: cancelar la oferta y devolver las unidades no
+     * vendidas al Almacén con su coste original.
+     */
+    private void confirmCancelSellOrder(final Operation order) {
+        showCancelDialog(order, true);
+    }
+
+    private void showCancelDialog(final Operation order, final boolean sell) {
         final Activity activity = getActivity();
         if (activity == null) {
             return;
         }
-        confirmDialog = new MaterialAlertDialogBuilder(activity)
-                .setTitle(R.string.ord_cancel_title)
-                .setMessage(R.string.ord_cancel_message)
-                .setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.ord_cancel,
-                        new DialogInterface.OnClickListener() {
-                            @Override
-                            public void onClick(DialogInterface confirm, int which) {
-                                cancelBuyOrder(order);
-                            }
-                        })
-                .show();
+        final View content = LayoutInflater.from(activity)
+                .inflate(R.layout.dialog_cancel_confirm, null);
+        final TextView title = (TextView) content.findViewById(R.id.dlg_cancel_title);
+        final TextView support = (TextView) content.findViewById(R.id.dlg_cancel_support);
+        final TextView unitsLabel =
+                (TextView) content.findViewById(R.id.dlg_cancel_units_label);
+        final TextView unitsValue =
+                (TextView) content.findViewById(R.id.dlg_cancel_units_value);
+        final TextView feeValue = (TextView) content.findViewById(R.id.dlg_cancel_fee_value);
+        final TextView backButton = (TextView) content.findViewById(R.id.dlg_cancel_back);
+        final TextView actionButton =
+                (TextView) content.findViewById(R.id.dlg_cancel_action);
+
+        title.setText(sell
+                ? R.string.ord_cancel_sell_title : R.string.ord_cancel_title);
+        // Se mantienen los textos legales aprobados de la 9.4.0.
+        support.setText(sell
+                ? R.string.ord_cancel_sell_message : R.string.ord_cancel_message);
+        unitsLabel.setText(sell
+                ? R.string.ord_cancel_units_back : R.string.ord_cancel_units_kept);
+        int units = sell
+                ? OrderCycle.unsoldUnits(order.target, order.filled) : order.filled;
+        unitsValue.setText(getString(R.string.qty_units, units));
+        feeValue.setText(Ui.money(OrderCycle.lossOnCancel(order.tax)));
+        actionButton.setText(sell
+                ? R.string.ord_cancel_offer : R.string.ord_cancel_order_action);
+
+        final AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
+                .setView(content)
+                .create();
+        confirmDialog = dialog;
+        dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
+            @Override
+            public void onDismiss(DialogInterface d) {
+                if (confirmDialog == dialog) {
+                    confirmDialog = null;
+                }
+            }
+        });
+        backButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                dialog.dismiss();
+            }
+        });
+        actionButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                dialog.dismiss();
+                if (sell) {
+                    cancelSellOrder(order);
+                } else {
+                    cancelBuyOrder(order);
+                }
+            }
+        });
+        dialog.show();
     }
 
     private void cancelBuyOrder(final Operation order) {
@@ -652,29 +888,6 @@ public class OrdersPage extends BasePage {
                 });
             }
         });
-    }
-
-    /**
-     * Orden de venta abierta: cancelar la oferta y devolver las unidades no
-     * vendidas al Almacén con su coste original.
-     */
-    private void confirmCancelSellOrder(final Operation order) {
-        final Activity activity = getActivity();
-        if (activity == null) {
-            return;
-        }
-        confirmDialog = new MaterialAlertDialogBuilder(activity)
-                .setTitle(R.string.ord_cancel_sell_title)
-                .setMessage(R.string.ord_cancel_sell_message)
-                .setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.ord_cancel_offer,
-                        new DialogInterface.OnClickListener() {
-                            @Override
-                            public void onClick(DialogInterface confirm, int which) {
-                                cancelSellOrder(order);
-                            }
-                        })
-                .show();
     }
 
     private void cancelSellOrder(final Operation order) {
@@ -717,7 +930,7 @@ public class OrdersPage extends BasePage {
     }
 
     /** Deshabilita los dos botones mientras hay una operación de E/S en curso. */
-    private static void setBusy(Button first, Button second, boolean busy) {
+    private static void setBusy(View first, View second, boolean busy) {
         if (first != null) {
             first.setEnabled(!busy);
         }

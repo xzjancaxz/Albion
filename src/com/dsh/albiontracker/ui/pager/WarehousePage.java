@@ -3,9 +3,12 @@ package com.dsh.albiontracker.ui.pager;
 import com.dsh.albiontracker.AppLog;
 
 import android.app.Activity;
+import android.app.Dialog;
 import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import android.content.DialogInterface;
+import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -32,6 +35,7 @@ import com.dsh.albiontracker.data.Tax;
 import com.dsh.albiontracker.ui.AppShell;
 import com.dsh.albiontracker.ui.Dropdown;
 import com.dsh.albiontracker.ui.Icons;
+import com.dsh.albiontracker.ui.NewOrderActivity;
 import com.dsh.albiontracker.ui.Ui;
 
 import java.util.ArrayList;
@@ -110,15 +114,17 @@ public final class WarehousePage extends BasePage {
     private int loadToken;
 
     /** Diálogos abiertos (se cierran con la vista). */
-    private AlertDialog saleDialog;
-    private AlertDialog listingDialog;
-    private AlertDialog moveDialog;
+    private Dialog saleDialog;
+    private Dialog listingDialog;
+    private Dialog moveDialog;
     private AlertDialog confirmDialog;
 
     /** Evita confirmar dos operaciones a la vez desde el mismo diálogo. */
     private boolean saleInProgress;
     private boolean listingInProgress;
     private boolean moveInProgress;
+    /** Hay una lectura de stock en vuelo para la hoja de mover (evita dos hojas). */
+    private boolean moveLoading;
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
@@ -213,6 +219,7 @@ public final class WarehousePage extends BasePage {
         saleInProgress = false;
         listingInProgress = false;
         moveInProgress = false;
+        moveLoading = false;
         // Vista nueva: el fundido de entrada vuelve a hacerse una vez.
         listAnimated = false;
         super.onDestroyView();
@@ -552,33 +559,69 @@ public final class WarehousePage extends BasePage {
     }
 
     // ------------------------------------------------------------------
-    // Diálogo «Vender» (venta directa)
+    // Hoja «Vender» (venta directa)
     // ------------------------------------------------------------------
 
+    /**
+     * Hoja inferior de venta directa. Ficha del objeto, unidades con − / + y
+     * «todo», precio con atajos y desglose bruto / impuesto / ganancia en
+     * vivo. «Eliminar» queda al pie, separado de la venta y con confirmación.
+     */
     private void showSaleDialog(final StockRow row) {
         final Activity activity = getActivity();
         if (activity == null) {
             return;
         }
         saleInProgress = false;
-        View content = LayoutInflater.from(activity).inflate(R.layout.dialog_stock, null);
+        final View content = LayoutInflater.from(activity)
+                .inflate(R.layout.dialog_stock, null);
+
         final EditText quantityInput = (EditText) content.findViewById(R.id.dialog_quantity);
         final EditText priceInput = (EditText) content.findViewById(R.id.dialog_price);
-        final TextView preview = (TextView) content.findViewById(R.id.dialog_preview);
+        final TextView grossView = (TextView) content.findViewById(R.id.dlg_sale_gross);
+        final TextView taxView = (TextView) content.findViewById(R.id.dlg_sale_tax);
+        final TextView profitView = (TextView) content.findViewById(R.id.dlg_sale_profit);
         final Button sellButton = (Button) content.findViewById(R.id.dialog_sell);
-        final Button deleteButton = (Button) content.findViewById(R.id.dialog_delete);
+        final Button cancelButton = (Button) content.findViewById(R.id.dlg_sale_cancel);
+        final TextView deleteButton = (TextView) content.findViewById(R.id.dialog_delete);
+        final ImageView icon = (ImageView) content.findViewById(R.id.dlg_item_icon);
+        final TextView nameView = (TextView) content.findViewById(R.id.dlg_item_name);
+        final TextView metaView = (TextView) content.findViewById(R.id.dlg_item_meta);
+        final TextView quantityBadge = (TextView) content.findViewById(R.id.dlg_item_qty);
+        final TextView allChip = (TextView) content.findViewById(R.id.dlg_sale_qty_all);
+        final TextView oneChip = (TextView) content.findViewById(R.id.dlg_sale_qty_one);
+        final View priceChipsRow = content.findViewById(R.id.dlg_sale_price_chips);
+        final TextView[] priceChips = {
+                (TextView) content.findViewById(R.id.dlg_sale_price_low),
+                (TextView) content.findViewById(R.id.dlg_sale_price_market),
+                (TextView) content.findViewById(R.id.dlg_sale_price_high)
+        };
 
-        quantityInput.setText(Ui.number(row.stock.quantity()));
-        quantityInput.setSelection(quantityInput.getText().length());
-        quantityInput.setHint(getString(R.string.wh_quantity_hint, row.stock.quantity()));
-        priceInput.setText(Ui.number(row.referencePrice));
-        priceInput.setSelection(priceInput.getText().length());
+        final int stockQuantity = row.stock.quantity();
+        Icons.load(icon, row.stock.itemId(), ICON_PX, row.stock.quality());
+        nameView.setText(row.stock.itemName());
+        metaView.setText(getString(R.string.wh_sale_item_meta, row.stock.quality(),
+                marketLabel(row.stock.market()), Ui.money(row.stock.priceWithTax())));
+        quantityBadge.setText(getString(R.string.qty_units, stockQuantity));
 
-        final AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
-                .setTitle(row.stock.itemName())
-                .setView(content)
-                .setNegativeButton(R.string.cancel, null)
-                .create();
+        final long[] quantityChipValues = {stockQuantity, 1L};
+        final TextView[] quantityChips = {allChip, oneChip};
+        allChip.setText(getString(R.string.qty_chip_all, stockQuantity));
+        oneChip.setVisibility(stockQuantity > 1 ? View.VISIBLE : View.GONE);
+
+        final long[] priceChipValues = {
+                SellListing.pricePercent(row.referencePrice, 95),
+                row.referencePrice,
+                SellListing.pricePercent(row.referencePrice, 105)
+        };
+        // Sin precio de la ciudad de referencia no hay atajos que ofrecer.
+        priceChipsRow.setVisibility(row.hasPrice ? View.VISIBLE : View.GONE);
+
+        quantityInput.setHint(getString(R.string.wh_quantity_hint, stockQuantity));
+        FormKit.setValue(quantityInput, stockQuantity);
+        FormKit.setValue(priceInput, row.referencePrice);
+
+        final Dialog dialog = new BottomSheetDialog(activity);
         saleDialog = dialog;
         dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
             @Override
@@ -590,29 +633,61 @@ public final class WarehousePage extends BasePage {
             }
         });
 
-        TextWatcher watcher = new TextWatcher() {
+        FormKit.OnAmount refresh = new FormKit.OnAmount() {
             @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-                // sin accion
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                // sin accion
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-                refreshPreview(preview, quantityInput, priceInput, row);
+            public void changed(long value) {
+                refreshSaleSummary(quantityInput, priceInput, grossView, taxView, profitView,
+                        quantityChips, quantityChipValues, priceChips, priceChipValues, row);
             }
         };
-        quantityInput.addTextChangedListener(watcher);
-        priceInput.addTextChangedListener(watcher);
+        FormKit.watch(quantityInput, refresh);
+        FormKit.watch(priceInput, refresh);
+        FormKit.stepper(quantityInput, content.findViewById(R.id.dlg_sale_qty_minus),
+                content.findViewById(R.id.dlg_sale_qty_plus), 1L, 1L, stockQuantity);
+        FormKit.stepper(priceInput, content.findViewById(R.id.dlg_sale_price_minus),
+                content.findViewById(R.id.dlg_sale_price_plus), 1L, 0L, FormKit.MAX_AMOUNT);
 
+        allChip.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                FormKit.setValue(quantityInput, stockQuantity);
+            }
+        });
+        oneChip.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                FormKit.setValue(quantityInput, 1L);
+            }
+        });
+        priceChips[0].setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                FormKit.setValue(priceInput, priceChipValues[0]);
+            }
+        });
+        priceChips[1].setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                FormKit.setValue(priceInput, priceChipValues[1]);
+            }
+        });
+        priceChips[2].setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                FormKit.setValue(priceInput, priceChipValues[2]);
+            }
+        });
+        cancelButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                dialog.dismiss();
+            }
+        });
         sellButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                submitSale(dialog, row, quantityInput, priceInput, sellButton, deleteButton);
+                submitSale(dialog, row, quantityInput, priceInput, sellButton,
+                        deleteButton, cancelButton);
             }
         });
         deleteButton.setOnClickListener(new View.OnClickListener() {
@@ -622,36 +697,52 @@ public final class WarehousePage extends BasePage {
             }
         });
 
+        dialog.setContentView(content);
+        refreshSaleSummary(quantityInput, priceInput, grossView, taxView, profitView,
+                quantityChips, quantityChipValues, priceChips, priceChipValues, row);
         dialog.show();
-        refreshPreview(preview, quantityInput, priceInput, row);
     }
 
-    private void refreshPreview(TextView preview, EditText quantityInput, EditText priceInput,
-                                StockRow row) {
-        if (preview == null) {
-            return;
+    /**
+     * Desglose en vivo de la venta: bruto, impuesto y ganancia neta (en rojo
+     * cuando la operación pierde dinero).
+     */
+    private void refreshSaleSummary(EditText quantityInput, EditText priceInput,
+                                    TextView grossView, TextView taxView, TextView profitView,
+                                    TextView[] quantityChips, long[] quantityChipValues,
+                                    TextView[] priceChips, long[] priceChipValues,
+                                    StockRow row) {
+        long quantity = FormKit.value(quantityInput);
+        long price = FormKit.value(priceInput);
+        long safeQuantity = quantity < 0L ? 0L : quantity;
+        if (safeQuantity > Integer.MAX_VALUE) {
+            safeQuantity = Integer.MAX_VALUE;
         }
-        long quantity = ListRowSupport.parseAmount(quantityInput);
-        if (quantity < 0L) {
-            quantity = 0L;
-        }
-        if (quantity > row.stock.quantity()) {
-            quantity = row.stock.quantity();
-        }
-        long price = ListRowSupport.parseAmount(priceInput);
-        if (price < 0L) {
-            price = 0L;
-        }
-        long unit = Tax.unitProfit(price, SellListing.saleTaxBp(premium),
+        long safePrice = price < 0L ? 0L : price;
+        int units = (int) safeQuantity;
+        int taxBp = SellListing.saleTaxBp(premium);
+        long gross = SellListing.orderValue(units, safePrice);
+        long tax = SellListing.saleTax(units, safePrice, taxBp);
+        long profit = SellListing.netProfit(units, safePrice, taxBp,
                 row.stock.priceWithTax());
-        long net = unit * quantity;
-        preview.setText(getString(R.string.wh_preview, Ui.signed(net)));
-        preview.setTextColor(color(net < 0L ? R.color.danger : R.color.gain));
+        if (grossView != null) {
+            grossView.setText(Ui.money(gross));
+        }
+        if (taxView != null) {
+            taxView.setText(Ui.money(tax));
+        }
+        if (profitView != null) {
+            profitView.setText(Ui.signed(profit));
+            profitView.setTextColor(color(profit < 0L ? R.color.danger : R.color.gain));
+        }
+        FormKit.markChips(quantityChips, quantityChipValues, quantity);
+        FormKit.markChips(priceChips, priceChipValues, safePrice);
     }
 
-    private void submitSale(final AlertDialog dialog, final StockRow row,
+    private void submitSale(final Dialog dialog, final StockRow row,
                             EditText quantityInput, EditText priceInput,
-                            final Button sellButton, final Button deleteButton) {
+                            final Button sellButton, final TextView deleteButton,
+                            final Button cancelButton) {
         final Activity activity = getActivity();
         if (activity == null || saleInProgress) {
             return;
@@ -682,6 +773,7 @@ public final class WarehousePage extends BasePage {
 
         saleInProgress = true;
         sellButton.setEnabled(false);
+        cancelButton.setEnabled(false);
         deleteButton.setEnabled(false);
         com.dsh.albiontracker.ui.DataThread.run(new Runnable() {
             @Override
@@ -708,6 +800,7 @@ public final class WarehousePage extends BasePage {
                         } else {
                             saleInProgress = false;
                             sellButton.setEnabled(true);
+                            cancelButton.setEnabled(true);
                             deleteButton.setEnabled(true);
                             Ui.toast(activity, R.string.err_storage);
                         }
@@ -717,8 +810,9 @@ public final class WarehousePage extends BasePage {
         });
     }
 
-    private void confirmDelete(final AlertDialog saleDialog, final StockRow row,
-                               final Button sellButton, final Button deleteButton) {
+    /** Confirmación propia del borrado: ya no comparte espacio con la venta. */
+    private void confirmDelete(final Dialog saleDialog, final StockRow row,
+                               final Button sellButton, final TextView deleteButton) {
         final Activity activity = getActivity();
         if (activity == null) {
             return;
@@ -729,15 +823,15 @@ public final class WarehousePage extends BasePage {
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.delete, new DialogInterface.OnClickListener() {
                     @Override
-                    public void onClick(DialogInterface confirmDialog, int which) {
+                    public void onClick(DialogInterface confirm, int which) {
                         deleteStock(saleDialog, row, sellButton, deleteButton);
                     }
                 })
                 .show();
     }
 
-    private void deleteStock(final AlertDialog saleDialog, final StockRow row,
-                             final Button sellButton, final Button deleteButton) {
+    private void deleteStock(final Dialog saleDialog, final StockRow row,
+                             final Button sellButton, final TextView deleteButton) {
         final Activity activity = getActivity();
         final Repository repo = repository;
         if (activity == null) {
@@ -782,34 +876,67 @@ public final class WarehousePage extends BasePage {
     }
 
     // ------------------------------------------------------------------
-    // Diálogo «Poner en venta» (orden de venta con tasa)
+    // Hoja «Poner en venta» (orden de venta con tasa)
     // ------------------------------------------------------------------
 
+    /**
+     * Hoja inferior de publicación: ficha del objeto, unidades, precio con
+     * atajos y el resumen en vivo de la tasa de publicación y de lo que se
+     * recibe si la orden se vende entera.
+     */
     private void showListingDialog(final StockRow row) {
         final Activity activity = getActivity();
         if (activity == null) {
             return;
         }
         listingInProgress = false;
-        View content = LayoutInflater.from(activity)
+        final View content = LayoutInflater.from(activity)
                 .inflate(R.layout.dialog_warehouse_listing, null);
+
         final EditText quantityInput =
                 (EditText) content.findViewById(R.id.listing_quantity);
         final EditText priceInput = (EditText) content.findViewById(R.id.listing_price);
         final TextView feeView = (TextView) content.findViewById(R.id.listing_fee);
+        final TextView receiveView = (TextView) content.findViewById(R.id.listing_receive);
+        final Button okButton = (Button) content.findViewById(R.id.listing_ok);
+        final Button cancelButton = (Button) content.findViewById(R.id.listing_cancel);
+        final ImageView icon = (ImageView) content.findViewById(R.id.listing_item_icon);
+        final TextView nameView = (TextView) content.findViewById(R.id.listing_item_name);
+        final TextView metaView = (TextView) content.findViewById(R.id.listing_item_meta);
+        final TextView quantityBadge = (TextView) content.findViewById(R.id.listing_item_qty);
+        final TextView allChip = (TextView) content.findViewById(R.id.listing_qty_all);
+        final TextView oneChip = (TextView) content.findViewById(R.id.listing_qty_one);
+        final View priceChipsRow = content.findViewById(R.id.listing_price_chips);
+        final TextView[] priceChips = {
+                (TextView) content.findViewById(R.id.listing_price_low),
+                (TextView) content.findViewById(R.id.listing_price_market),
+                (TextView) content.findViewById(R.id.listing_price_high)
+        };
 
-        quantityInput.setText(Ui.number(row.stock.quantity() > 0 ? 1L : 0L));
-        quantityInput.setSelection(quantityInput.getText().length());
-        quantityInput.setHint(getString(R.string.wh_quantity_hint, row.stock.quantity()));
-        priceInput.setText(Ui.number(row.referencePrice));
-        priceInput.setSelection(priceInput.getText().length());
+        final int stockQuantity = row.stock.quantity();
+        Icons.load(icon, row.stock.itemId(), ICON_PX, row.stock.quality());
+        nameView.setText(row.stock.itemName());
+        metaView.setText(getString(R.string.wh_list_item_meta, row.stock.quality(),
+                marketLabel(row.stock.market()), Ui.money(row.stock.priceWithTax())));
+        quantityBadge.setText(getString(R.string.qty_units, stockQuantity));
 
-        final AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
-                .setTitle(R.string.ops_wh_list_title)
-                .setView(content)
-                .setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.ops_wh_listing, null)
-                .create();
+        final long[] quantityChipValues = {stockQuantity, 1L};
+        final TextView[] quantityChips = {allChip, oneChip};
+        allChip.setText(getString(R.string.qty_chip_all, stockQuantity));
+        oneChip.setVisibility(stockQuantity > 1 ? View.VISIBLE : View.GONE);
+
+        final long[] priceChipValues = {
+                SellListing.pricePercent(row.referencePrice, 95),
+                row.referencePrice,
+                SellListing.pricePercent(row.referencePrice, 105)
+        };
+        priceChipsRow.setVisibility(row.hasPrice ? View.VISIBLE : View.GONE);
+
+        quantityInput.setHint(getString(R.string.wh_quantity_hint, stockQuantity));
+        FormKit.setValue(quantityInput, stockQuantity > 0 ? 1L : 0L);
+        FormKit.setValue(priceInput, row.referencePrice);
+
+        final Dialog dialog = new BottomSheetDialog(activity);
         listingDialog = dialog;
         dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
             @Override
@@ -821,56 +948,102 @@ public final class WarehousePage extends BasePage {
             }
         });
 
-        TextWatcher watcher = new TextWatcher() {
+        FormKit.OnAmount refresh = new FormKit.OnAmount() {
             @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-                // sin accion
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                // sin accion
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-                refreshListingFee(feeView, quantityInput, priceInput);
+            public void changed(long value) {
+                refreshListingSummary(quantityInput, priceInput, feeView, receiveView,
+                        quantityChips, quantityChipValues, priceChips, priceChipValues);
             }
         };
-        quantityInput.addTextChangedListener(watcher);
-        priceInput.addTextChangedListener(watcher);
+        FormKit.watch(quantityInput, refresh);
+        FormKit.watch(priceInput, refresh);
+        FormKit.stepper(quantityInput, content.findViewById(R.id.listing_qty_minus),
+                content.findViewById(R.id.listing_qty_plus), 1L, 1L, stockQuantity);
+        FormKit.stepper(priceInput, content.findViewById(R.id.listing_price_minus),
+                content.findViewById(R.id.listing_price_plus), 1L, 0L, FormKit.MAX_AMOUNT);
 
+        allChip.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                FormKit.setValue(quantityInput, stockQuantity);
+            }
+        });
+        oneChip.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                FormKit.setValue(quantityInput, 1L);
+            }
+        });
+        priceChips[0].setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                FormKit.setValue(priceInput, priceChipValues[0]);
+            }
+        });
+        priceChips[1].setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                FormKit.setValue(priceInput, priceChipValues[1]);
+            }
+        });
+        priceChips[2].setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                FormKit.setValue(priceInput, priceChipValues[2]);
+            }
+        });
+        cancelButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                dialog.dismiss();
+            }
+        });
+        okButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                submitListing(dialog, row, quantityInput, priceInput, okButton, cancelButton);
+            }
+        });
+
+        dialog.setContentView(content);
+        refreshListingSummary(quantityInput, priceInput, feeView, receiveView,
+                quantityChips, quantityChipValues, priceChips, priceChipValues);
         dialog.show();
-        final Button okButton = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
-        if (okButton != null) {
-            okButton.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    submitListing(dialog, row, quantityInput, priceInput, okButton);
-                }
-            });
-        }
-        refreshListingFee(feeView, quantityInput, priceInput);
     }
 
-    /** Pinta la tasa de publicación calculada: 2,5 % de unidades × precio. */
-    private void refreshListingFee(TextView feeView, EditText quantityInput,
-                                   EditText priceInput) {
-        if (feeView == null) {
-            return;
+    /**
+     * Resumen en vivo de «Poner en venta»: la tasa de publicación (2,5 %) y
+     * lo que recibe el jugador si la orden se vende entera.
+     */
+    private void refreshListingSummary(EditText quantityInput, EditText priceInput,
+                                       TextView feeView, TextView receiveView,
+                                       TextView[] quantityChips, long[] quantityChipValues,
+                                       TextView[] priceChips, long[] priceChipValues) {
+        long units = FormKit.value(quantityInput);
+        long price = FormKit.value(priceInput);
+        long safeUnits = units < 0L ? 0L : units;
+        if (safeUnits > Integer.MAX_VALUE) {
+            safeUnits = Integer.MAX_VALUE;
         }
-        long units = ListRowSupport.parseAmount(quantityInput);
-        long price = ListRowSupport.parseAmount(priceInput);
-        long fee = 0L;
-        if (units > 0L && units <= Integer.MAX_VALUE && price > 0L) {
-            fee = SellListing.publicationFee((int) units, price);
+        long safePrice = price < 0L ? 0L : price;
+        int quantity = (int) safeUnits;
+        long fee = quantity > 0 && safePrice > 0L
+                ? SellListing.publicationFee(quantity, safePrice) : 0L;
+        long proceeds = SellListing.listingProceeds(quantity, safePrice);
+        if (feeView != null) {
+            feeView.setText(getString(R.string.ops_wh_list_fee, Ui.money(fee)));
         }
-        feeView.setText(getString(R.string.ops_wh_list_fee, Ui.money(fee)));
+        if (receiveView != null) {
+            receiveView.setText(getString(R.string.ops_wh_list_receive,
+                    Ui.money(proceeds)));
+        }
+        FormKit.markChips(quantityChips, quantityChipValues, units);
+        FormKit.markChips(priceChips, priceChipValues, safePrice);
     }
 
-    private void submitListing(final AlertDialog dialog, final StockRow row,
+    private void submitListing(final Dialog dialog, final StockRow row,
                                EditText quantityInput, EditText priceInput,
-                               final Button okButton) {
+                               final Button okButton, final Button cancelButton) {
         final Activity activity = getActivity();
         if (activity == null || listingInProgress) {
             return;
@@ -899,6 +1072,7 @@ public final class WarehousePage extends BasePage {
 
         listingInProgress = true;
         okButton.setEnabled(false);
+        cancelButton.setEnabled(false);
         com.dsh.albiontracker.ui.DataThread.run(new Runnable() {
             @Override
             public void run() {
@@ -924,6 +1098,7 @@ public final class WarehousePage extends BasePage {
                         } else {
                             listingInProgress = false;
                             okButton.setEnabled(true);
+                            cancelButton.setEnabled(true);
                             Ui.toast(activity, R.string.err_storage);
                         }
                     }
@@ -933,58 +1108,187 @@ public final class WarehousePage extends BasePage {
     }
 
     // ------------------------------------------------------------------
-    // Diálogo «Mover a ciudad»
+    // Hoja «Mover a otra ciudad»: buscador, lista con stock y resumen
     // ------------------------------------------------------------------
 
+    /**
+     * Abre la hoja de mover. Antes lee en segundo plano el stock de ese
+     * objeto y calidad en todas las ciudades (una sola consulta, sin N+1) y
+     * solo entonces construye la lista.
+     */
     private void showMoveDialog(final StockRow row) {
+        final Activity activity = getActivity();
+        final Repository repo = repository;
+        if (activity == null || repo == null) {
+            return;
+        }
+        if (marketKeys == null || marketKeys.length == 0) {
+            Ui.toast(activity, R.string.ui_no_options);
+            return;
+        }
+        if (moveLoading) {
+            // Un toque doble no debe abrir dos hojas ni leer el stock dos veces.
+            return;
+        }
+        moveLoading = true;
+        final String itemId = row.stock.itemId();
+        final int quality = row.stock.quality();
+        moveInProgress = false;
+        com.dsh.albiontracker.ui.DataThread.run(new Runnable() {
+            @Override
+            public void run() {
+                final java.util.HashMap<String, Integer> counts =
+                        new java.util.HashMap<String, Integer>();
+                boolean ok = true;
+                try {
+                    List<Stock> all = repo.listStock(null);
+                    if (all != null) {
+                        for (int i = 0; i < all.size(); i++) {
+                            Stock stock = all.get(i);
+                            if (stock == null || !itemId.equals(stock.itemId())
+                                    || stock.quality() != quality) {
+                                continue;
+                            }
+                            Integer current = counts.get(stock.market());
+                            int sum = (current == null ? 0 : current.intValue())
+                                    + stock.quantity();
+                            counts.put(stock.market(), Integer.valueOf(sum));
+                        }
+                    }
+                } catch (RuntimeException error) {
+                    ok = false;
+                }
+                final boolean loaded = ok;
+                activity.runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        moveLoading = false;
+                        if (!ListRowSupport.alive(WarehousePage.this)) {
+                            return;
+                        }
+                        if (!loaded) {
+                            ListRowSupport.toastStorage(WarehousePage.this);
+                            return;
+                        }
+                        openMoveSheet(row, counts);
+                    }
+                });
+            }
+        });
+    }
+
+    /** Construye la hoja con la lista de ciudades y su stock actual. */
+    private void openMoveSheet(final StockRow row,
+                               java.util.Map<String, Integer> counts) {
         final Activity activity = getActivity();
         if (activity == null) {
             return;
         }
-        final String[] cities = cityOptions();
-        if (cities.length == 0) {
+        final String[] keys = marketKeys == null
+                ? new String[0] : marketKeys.clone();
+        if (keys.length == 0) {
             Ui.toast(activity, R.string.ui_no_options);
             return;
         }
-        moveInProgress = false;
-        View content = LayoutInflater.from(activity)
-                .inflate(R.layout.dialog_warehouse_move, null);
-        final TextView cityValue = (TextView) content.findViewById(R.id.move_city_value);
-        final View cityRow = content.findViewById(R.id.move_city);
-        int initial = cityIndex(row.stock.market());
-        if (initial < 0 || initial >= cities.length) {
-            initial = 0;
+        final String[] labels = new String[keys.length];
+        for (int i = 0; i < keys.length; i++) {
+            labels[i] = marketLabel(keys[i]);
         }
-        final int[] chosen = {initial};
-        cityValue.setText(cities[initial]);
 
-        Dropdown.attach(cityRow, new Dropdown.Items() {
-            @Override
-            public String[] get() {
-                return cities;
-            }
-        }, new Dropdown.CurrentIndex() {
-            @Override
-            public int get() {
-                return chosen[0];
-            }
-        }, new Dropdown.OnPick() {
-            @Override
-            public void pick(int index) {
-                if (index < 0 || index >= cities.length) {
-                    return;
+        final View content = LayoutInflater.from(activity)
+                .inflate(R.layout.dialog_warehouse_move, null);
+        final TextView support = (TextView) content.findViewById(R.id.move_support);
+        final EditText search = (EditText) content.findViewById(R.id.move_search);
+        final LinearLayout list = (LinearLayout) content.findViewById(R.id.move_list);
+        final TextView afterView = (TextView) content.findViewById(R.id.move_after);
+        final Button okButton = (Button) content.findViewById(R.id.move_ok);
+        final Button cancelButton = (Button) content.findViewById(R.id.move_cancel);
+
+        final int quantity = row.stock.quantity();
+        support.setText(getString(R.string.ops_wh_move_support, quantity,
+                row.stock.itemName(), row.stock.quality()));
+        search.setHint(R.string.ops_wh_move_search);
+
+        final int[] selected = {cityIndex(row.stock.market())};
+        if (selected[0] < 0 || selected[0] >= keys.length) {
+            selected[0] = 0;
+        }
+        final View[] optionViews = new View[keys.length];
+        final View[] dots = new View[keys.length];
+
+        for (int i = 0; i < keys.length; i++) {
+            final int index = i;
+            LinearLayout option = new LinearLayout(activity);
+            option.setOrientation(LinearLayout.HORIZONTAL);
+            option.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            option.setMinimumHeight(dp(44));
+            option.setPadding(dp(12), dp(8), dp(12), dp(8));
+            option.setBackgroundResource(R.drawable.bg_option);
+            option.setClickable(true);
+            option.setFocusable(true);
+
+            View dot = new View(activity);
+            LinearLayout.LayoutParams dotParams =
+                    new LinearLayout.LayoutParams(dp(18), dp(18));
+            dotParams.rightMargin = dp(11);
+            option.addView(dot, dotParams);
+
+            TextView name = new TextView(activity);
+            name.setText(labels[i]);
+            name.setTextSize(13f);
+            name.setTextColor(color(R.color.text_primary));
+            option.addView(name, new LinearLayout.LayoutParams(0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+            Integer existing = counts == null ? null : counts.get(keys[i]);
+            int stockThere = existing == null ? 0 : existing.intValue();
+            TextView badge = new TextView(activity);
+            badge.setText(getString(R.string.qty_units, stockThere));
+            badge.setTextSize(10f);
+            badge.setBackgroundResource(R.drawable.bg_badge);
+            badge.setPadding(dp(9), dp(4), dp(9), dp(4));
+            badge.setTextColor(color(R.color.m3_on_surface_variant));
+            option.addView(badge);
+
+            option.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    selected[0] = index;
+                    updateMoveSelection(selected, optionViews, dots, afterView,
+                            keys, labels, counts, quantity, row.stock.market());
                 }
-                chosen[0] = index;
-                cityValue.setText(cities[index]);
+            });
+            list.addView(option, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT));
+            optionViews[i] = option;
+            dots[i] = dot;
+        }
+
+        search.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence text, int start, int count, int after) {
+                // sin acción
+            }
+
+            @Override
+            public void onTextChanged(CharSequence text, int start, int before, int count) {
+                // sin acción
+            }
+
+            @Override
+            public void afterTextChanged(Editable text) {
+                String query = text == null ? ""
+                        : text.toString().trim().toLowerCase(java.util.Locale.getDefault());
+                for (int i = 0; i < optionViews.length; i++) {
+                    String label = labels[i].toLowerCase(java.util.Locale.getDefault());
+                    optionViews[i].setVisibility(label.indexOf(query) < 0
+                            ? View.GONE : View.VISIBLE);
+                }
             }
         });
 
-        final AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
-                .setTitle(R.string.ops_wh_move_title)
-                .setView(content)
-                .setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.ops_wh_move, null)
-                .create();
+        final Dialog dialog = new BottomSheetDialog(activity);
         moveDialog = dialog;
         dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
             @Override
@@ -995,31 +1299,66 @@ public final class WarehousePage extends BasePage {
                 }
             }
         });
+        cancelButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                dialog.dismiss();
+            }
+        });
+        okButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                submitMove(dialog, row, keys[selected[0]], okButton, cancelButton);
+            }
+        });
 
+        dialog.setContentView(content);
+        updateMoveSelection(selected, optionViews, dots, afterView, keys, labels,
+                counts, quantity, row.stock.market());
         dialog.show();
-        final Button okButton = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
-        if (okButton != null) {
-            okButton.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    submitMove(dialog, row, cities, chosen, okButton);
-                }
-            });
-        }
     }
 
-    private void submitMove(final AlertDialog dialog, final StockRow row,
-                            final String[] cities, int[] chosen, final Button okButton) {
+    /** Marca la ciudad elegida y refresca el resumen «Después: …». */
+    private void updateMoveSelection(int[] selected, View[] optionViews, View[] dots,
+                                     TextView afterView, String[] keys, String[] labels,
+                                     java.util.Map<String, Integer> counts, int quantity,
+                                     String currentMarket) {
+        for (int i = 0; i < optionViews.length; i++) {
+            boolean active = i == selected[0];
+            if (optionViews[i] != null) {
+                optionViews[i].setBackgroundResource(active
+                        ? R.drawable.bg_option_selected : R.drawable.bg_option);
+            }
+            if (dots[i] != null) {
+                dots[i].setBackgroundResource(active
+                        ? R.drawable.bg_city_dot_on : R.drawable.bg_city_dot);
+            }
+        }
+        if (afterView == null || selected[0] < 0 || selected[0] >= labels.length) {
+            return;
+        }
+        Integer existing = counts == null ? null : counts.get(keys[selected[0]]);
+        int stockThere = existing == null ? 0 : existing.intValue();
+        // Mover a la misma ciudad no suma existencias: el resumen muestra el
+        // stock que ya hay allí, no el doble.
+        boolean sameCity = currentMarket != null
+                && currentMarket.equals(keys[selected[0]]);
+        int after = sameCity ? stockThere : stockThere + quantity;
+        afterView.setText(getString(R.string.ops_wh_move_after_value,
+                labels[selected[0]], after));
+    }
+
+    private void submitMove(final Dialog dialog, final StockRow row,
+                            final String city, final Button okButton,
+                            final Button cancelButton) {
         final Activity activity = getActivity();
         if (activity == null || moveInProgress) {
             return;
         }
-        int index = chosen[0];
-        if (index < 0 || index >= cities.length) {
+        if (city == null || city.length() == 0) {
             Ui.toast(activity, R.string.ui_no_options);
             return;
         }
-        final String city = cities[index];
         if (city.equals(row.stock.market())) {
             dialog.dismiss();
             return;
@@ -1032,6 +1371,7 @@ public final class WarehousePage extends BasePage {
 
         moveInProgress = true;
         okButton.setEnabled(false);
+        cancelButton.setEnabled(false);
         com.dsh.albiontracker.ui.DataThread.run(new Runnable() {
             @Override
             public void run() {
@@ -1057,6 +1397,7 @@ public final class WarehousePage extends BasePage {
                         } else {
                             moveInProgress = false;
                             okButton.setEnabled(true);
+                            cancelButton.setEnabled(true);
                             Ui.toast(activity, R.string.err_storage);
                         }
                     }
@@ -1073,6 +1414,15 @@ public final class WarehousePage extends BasePage {
     private int color(int resourceId) {
         final Activity activity = getActivity();
         return activity == null ? 0 : activity.getColor(resourceId);
+    }
+
+    /** Dimensión en píxeles a partir de dp (44dp de altura táctil, etc.). */
+    private int dp(int value) {
+        final Activity activity = getActivity();
+        if (activity == null) {
+            return value;
+        }
+        return (int) (activity.getResources().getDisplayMetrics().density * value);
     }
 
     // ------------------------------------------------------------------
@@ -1144,9 +1494,32 @@ public final class WarehousePage extends BasePage {
         @Override
         public void onBindViewHolder(RecyclerView.ViewHolder holder, int position) {
             View view = holder.itemView;
-            if (!rows.isEmpty()) {
+            if (rows.isEmpty()) {
+                emptyView(view);
+            } else {
                 stockView(position, view);
             }
+        }
+
+        /**
+         * Estado vacío de la maqueta: icono, título, explicación y botón para
+         * registrar una compra (abre el alta de orden).
+         */
+        private void emptyView(View view) {
+            View action = view.findViewById(R.id.wh_empty_action);
+            if (action == null) {
+                return;
+            }
+            action.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View clicked) {
+                    final Activity activity = getActivity();
+                    if (activity == null) {
+                        return;
+                    }
+                    activity.startActivity(new Intent(activity, NewOrderActivity.class));
+                }
+            });
         }
 
         /** Existencia de esa posición, o {@code null} si no hay fila. */

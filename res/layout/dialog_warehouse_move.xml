@@ -1,53 +1,121 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Diálogo «Mover a otra ciudad» (9.4.0).
+    Hoja inferior «Mover a ciudad» del Almacén (maqueta de diálogos).
 
-    Una fila con la ciudad elegida que abre el menú de la app. Los botones
-    Cancelar / Mover a ciudad los pone el diálogo.
+    Buscador, lista de ciudades con el stock actual de ese objeto y calidad,
+    selección con marca y un resumen con cómo queda la ciudad elegida. Las
+    filas de la lista las construye WarehousePage porque los mercados salen
+    del repositorio, no de una lista fija.
 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:padding="18dp">
-
-    <TextView
-        style="@style/Label"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/ops_wh_city" />
+    android:scrollbars="vertical">
 
     <LinearLayout
-        android:id="@+id/move_city"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:background="@drawable/bg_input"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center_vertical"
-        android:minHeight="44dp"
-        android:orientation="horizontal"
-        android:paddingLeft="12dp"
-        android:paddingRight="12dp">
+        android:orientation="vertical"
+        android:paddingLeft="20dp"
+        android:paddingTop="4dp"
+        android:paddingRight="20dp"
+        android:paddingBottom="16dp">
+
+        <View
+            android:layout_width="34dp"
+            android:layout_height="4dp"
+            android:layout_gravity="center_horizontal"
+            android:background="@drawable/bg_handle" />
 
         <TextView
-            android:id="@+id/move_city_value"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
+            android:layout_marginTop="14dp"
+            android:text="@string/ops_wh_move_title"
             android:textColor="@color/m3_on_surface"
-            android:textSize="14sp" />
+            android:textSize="20sp"
+            android:textStyle="bold" />
 
         <TextView
-            android:layout_width="wrap_content"
+            android:id="@+id/move_support"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginLeft="8dp"
-            android:text="@string/chevron_down"
+            android:layout_marginTop="4dp"
             android:textColor="@color/m3_on_surface_variant"
-            android:textSize="14sp" />
-    </LinearLayout>
+            android:textSize="12sp" />
 
-</LinearLayout>
+        <EditText
+            android:id="@+id/move_search"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_search"
+            android:imeOptions="actionSearch"
+            android:inputType="text"
+            android:maxLines="1"
+            android:minHeight="44dp"
+            android:paddingLeft="15dp"
+            android:paddingRight="15dp"
+            android:textColor="@color/m3_on_surface"
+            android:textColorHint="@color/m3_outline"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:id="@+id/move_list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_summary"
+            android:orientation="horizontal"
+            android:padding="12dp">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/ops_wh_move_after"
+                android:textColor="@color/m3_on_surface_variant"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/move_after"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="8dp"
+                android:textColor="@color/m3_on_surface"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/move_cancel"
+                style="@style/GhostButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minHeight="44dp"
+                android:text="@string/cancel" />
+
+            <Button
+                android:id="@+id/move_ok"
+                style="@style/PrimaryButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="10dp"
+                android:layout_weight="1"
+                android:text="@string/ops_wh_move" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

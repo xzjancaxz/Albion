@@ -43,6 +43,7 @@ final class WarehouseTest {
 
         Check.group("Almacén 9.4.0 (pantalla y textos)");
         screen();
+        livePreview();
         repository();
         texts();
     }
@@ -260,23 +261,34 @@ final class WarehouseTest {
     // La pantalla ya no tiene historial de ventas
     // ------------------------------------------------------------------
 
-    private static void screen() {
+    private static void screen() throws IOException {
         String page;
         String layout;
         String header;
         String dialog;
         String row;
+        String listing;
+        String move;
+        String empty;
         try {
             page = Fs.read(SRC + "/ui/pager/WarehousePage.java");
             layout = Fs.read("res/layout/activity_warehouse.xml");
             header = Fs.read("res/layout/item_warehouse_head.xml");
             dialog = Fs.read("res/layout/dialog_stock.xml");
             row = Fs.read("res/layout/row_stock.xml");
+            listing = Fs.read("res/layout/dialog_warehouse_listing.xml");
+            move = Fs.read("res/layout/dialog_warehouse_move.xml");
+            empty = Fs.read("res/layout/item_warehouse_empty.xml");
         } catch (IOException error) {
             Check.ok(false, "no se pudo leer la pantalla del Almacén: "
                     + error.getMessage());
             return;
         }
+
+        Check.ok(page.contains("BottomSheetDialog(")
+                        && Fs.read("app/build.gradle")
+                                .contains("com.google.android.material:material:"),
+                "las hojas inferiores usan BottomSheetDialog de Material 3");
 
         Check.ok(!page.contains("listSales"), "el Almacén ya no carga el historial de ventas");
         Check.ok(!page.contains("item_sale_row"), "el Almacén ya no infla filas de venta");
@@ -301,12 +313,28 @@ final class WarehouseTest {
                 "la cabecera tiene el botón Cambiar ciudad");
         Check.ok(page.contains("ops_wh_summary"),
                 "la cabecera tiene el resumen de objetos y coste");
-        Check.ok(page.contains("ops_wh_list_fee") && page.contains("SellListing.publicationFee"),
-                "el diálogo de poner en venta enseña la tasa calculada");
+        Check.ok(page.contains("ops_wh_list_fee")
+                        && page.contains("SellListing.publicationFee")
+                        && page.contains("R.string.ops_wh_list_receive")
+                        && page.contains("SellListing.listingProceeds("),
+                "la hoja de poner en venta enseña tasa y lo que se recibe, en vivo");
         Check.ok(page.contains("ops_wh_list_err_qty") && page.contains("ops_wh_list_err_price"),
                 "el diálogo valida unidades y precio con sus textos");
-        Check.ok(page.contains("ops_wh_move_title") && page.contains("ops_wh_moved"),
-                "el diálogo de mover usa su título y su aviso");
+        Check.ok(move.contains("@string/ops_wh_move_title")
+                        && move.contains("@+id/move_search")
+                        && move.contains("@+id/move_list")
+                        && move.contains("@+id/move_after")
+                        && page.contains("R.string.ops_wh_moved"),
+                "la hoja de mover tiene buscador, lista y resumen, con su aviso");
+        Check.ok(page.contains("repo.listStock(null)")
+                        && page.contains("updateMoveSelection(")
+                        && page.contains("bg_city_dot_on"),
+                "la lista de ciudades marca la elegida y enseña su stock");
+        Check.ok(page.contains("R.string.ops_wh_move_support")
+                        && page.contains("R.string.ops_wh_move_search")
+                        && page.contains("R.string.ops_wh_move_after_value")
+                        && move.contains("@string/ops_wh_move_after"),
+                "la hoja de mover usa los textos nuevos de apoyo y resumen");
         Check.ok(page.contains("repo.publishSellOrder("),
                 "poner en venta llama a publishSellOrder");
         Check.ok(page.contains("repo.updateStock(row.stock.withMarket(city))"),
@@ -319,6 +347,32 @@ final class WarehouseTest {
         Check.ok(dialog.contains("@string/wh_confirm_sale")
                         && dialog.contains("@string/wh_price_label"),
                 "el diálogo de venta conserva precio y confirmación");
+        Check.ok(dialog.contains("@+id/dlg_sale_gross")
+                        && dialog.contains("@+id/dlg_sale_tax")
+                        && dialog.contains("@+id/dlg_sale_profit")
+                        && page.contains("SellListing.saleTax(")
+                        && page.contains("SellListing.netProfit("),
+                "la hoja de vender desglosa bruto, impuesto y ganancia en vivo");
+        Check.ok(dialog.contains("@+id/dlg_sale_qty_all")
+                        && dialog.contains("@+id/dlg_sale_qty_minus")
+                        && dialog.contains("@+id/dlg_sale_price_low")
+                        && dialog.contains("@+id/dlg_sale_price_market"),
+                "la hoja de vender tiene − / + y atajos de unidades y precio");
+        Check.ok(dialog.contains("@+id/dialog_delete")
+                        && dialog.indexOf("@+id/dialog_delete")
+                                > dialog.indexOf("@+id/dialog_sell")
+                        && page.contains("R.string.wh_delete_title")
+                        && page.contains("confirmDelete("),
+                "Eliminar queda al pie, separado de la venta y con su confirmación");
+        Check.ok(page.contains("FormKit.markChips(")
+                        && page.contains("SellListing.pricePercent(row.referencePrice, 95)")
+                        && page.contains("SellListing.pricePercent(row.referencePrice, 105)"),
+                "los chips de precio se calculan sobre el precio de mercado");
+        Check.ok(empty.contains("@string/wh_empty_title")
+                        && empty.contains("@string/wh_empty_action")
+                        && page.contains("R.id.wh_empty_action")
+                        && page.contains("NewOrderActivity.class"),
+                "el Almacén vacío tiene icono, título, explicación y Registrar compra");
         Check.ok(row.contains("@+id/stock_sell") && row.contains("@+id/stock_list")
                         && row.contains("@+id/stock_move"),
                 "cada fila de existencias tiene Vender, Poner en venta y Mover");
@@ -328,10 +382,50 @@ final class WarehouseTest {
                 "las acciones de la fila usan los textos de la 9.4.0");
         Check.ok(page.contains("showSaleDialog(row)"),
                 "tocar una fila abre la venta directa");
-        Check.ok(page.contains("R.string.ops_wh_listing"),
-                "el botón de publicar usa el texto de la 9.4.0");
+        Check.ok(listing.contains("@string/ops_wh_publish"),
+                "el botón de publicar usa el texto de la maqueta");
+        Check.ok(row.contains("@string/ops_wh_listing"),
+                "la fila del Almacén conserva «Poner en venta»");
         Check.ok(page.contains("R.id.wh_stock_list") && page.contains("R.id.wh_ops_link"),
                 "la pantalla monta la lista y el enlace del pie");
+    }
+
+    // ------------------------------------------------------------------
+    // Resúmenes en vivo de las hojas de la maqueta
+    // ------------------------------------------------------------------
+
+    private static void livePreview() {
+        // Venta directa: bruto, impuesto y ganancia neta.
+        Check.eqNum("vender 4 × 718 deja un bruto de 2.872", 2_872L,
+                SellListing.orderValue(4, 718L));
+        Check.eqNum("el impuesto de venta de 4 × 718 al 8 % es 228", 228L,
+                SellListing.saleTax(4, 718L, 800));
+        Check.eqNum("el neto de 4 × 718 al 4 % es 2.756", 2_756L,
+                SellListing.netTotal(4, 718L, 400));
+        Check.eqNum("vender a coste pierde el impuesto", -228L,
+                SellListing.netProfit(4, 718L, 800, 718L));
+        Check.eqNum("vender a 1.000 con coste 718 gana 808", 808L,
+                SellListing.netProfit(4, 1_000L, 800, 718L));
+
+        // Poner en venta: tasa de publicación y lo que se recibe si se vende.
+        // Ejemplo real de la maqueta: 32.390 → tasa 810 y recibes 31.580.
+        Check.eqNum("la tasa de 1 × 32.390 es 810", 810L,
+                SellListing.publicationFee(1, 32_390L));
+        Check.eqNum("recibes 31.580 si se vende a 32.390", 31_580L,
+                SellListing.listingProceeds(1, 32_390L));
+        Check.eqNum("solo se recibe el bruto menos la tasa", 2_800L,
+                SellListing.listingProceeds(4, 718L));
+
+        // Atajos de precio de las hojas.
+        Check.eqNum("−5 % de 32.390 = 30.771", 30_771L,
+                SellListing.pricePercent(32_390L, 95));
+        Check.eqNum("+5 % de 32.390 = 34.010", 34_010L,
+                SellListing.pricePercent(32_390L, 105));
+
+        // Los formularios no pueden cerrarse sin validar como antes.
+        Check.ok(SellListing.validUnits(4, 4), "el lote entero se puede vender");
+        Check.ok(!SellListing.validUnits(5, 4), "no se venden más unidades que el lote");
+        Check.ok(SellListing.validPrice(1L), "un precio positivo vale para publicar");
     }
 
     // ------------------------------------------------------------------
@@ -408,9 +502,11 @@ final class WarehouseTest {
 
     private static void texts() {
         String es;
+        String warehouseEs;
         String en;
         try {
             es = Fs.read("res/values/strings_operations.xml");
+            warehouseEs = Fs.read("res/values/strings_warehouse.xml");
             en = Fs.read("res/values-en/strings.xml");
         } catch (IOException error) {
             Check.ok(false, "no se pudieron leer los textos: " + error.getMessage());
@@ -422,10 +518,16 @@ final class WarehouseTest {
                 "ops_wh_list_ok", "ops_wh_list_price", "ops_wh_list_qty",
                 "ops_wh_list_title", "ops_wh_listing", "ops_wh_move",
                 "ops_wh_move_title", "ops_wh_moved", "ops_wh_note", "ops_wh_row_sub",
-                "ops_wh_sell", "ops_wh_summary"
+                "ops_wh_sell", "ops_wh_summary", "ops_wh_publish",
+                "ops_wh_list_receive", "ops_wh_move_support", "ops_wh_move_search",
+                "ops_wh_move_after", "ops_wh_move_after_value", "wh_empty_title",
+                "wh_empty_action", "wh_sale_support", "wh_sale_item_meta",
+                "wh_sale_gross", "wh_sale_tax", "wh_sale_profit", "wh_sale_delete",
+                "wh_list_support", "wh_list_item_meta"
         };
         for (int i = 0; i < keys.length; i++) {
-            Check.ok(es.contains("name=\"" + keys[i] + "\""),
+            Check.ok(es.contains("name=\"" + keys[i] + "\"")
+                            || warehouseEs.contains("name=\"" + keys[i] + "\""),
                     "el texto " + keys[i] + " existe en español");
             Check.ok(en.contains("name=\"" + keys[i] + "\""),
                     "el texto " + keys[i] + " existe en inglés");
