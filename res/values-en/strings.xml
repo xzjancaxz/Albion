@@ -577,4 +577,9 @@
     <string name="ops_wh_row_sub">%1$s · %2$d units · %3$s each · %4$s</string>
     <string name="ops_wh_sell">Sell</string>
     <string name="ops_wh_summary">%1$d items · cost %2$s</string>
+    <string name="ops_banner_new">%1$d new operations from today\'s capture.</string>
+    <string name="ops_banner_review">Review</string>
+    <string name="ops_capture_tag">Capture</string>
+    <string name="ops_money_received">received</string>
+    <string name="ops_purchase_ok">Direct purchase recorded</string>
 </resources>

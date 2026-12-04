@@ -79,4 +79,9 @@
     <string name="ops_wh_row_sub">%1$s · %2$d uds · %3$s c/u · %4$s</string>
     <string name="ops_wh_sell">Vender</string>
     <string name="ops_wh_summary">%1$d objetos · coste %2$s</string>
+    <string name="ops_banner_new">%1$d operaciones nuevas de la captura de hoy.</string>
+    <string name="ops_banner_review">Revisar</string>
+    <string name="ops_capture_tag">Captura</string>
+    <string name="ops_money_received">recibido</string>
+    <string name="ops_purchase_ok">Compra directa registrada</string>
 </resources>

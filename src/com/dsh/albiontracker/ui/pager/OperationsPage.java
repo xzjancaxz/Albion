@@ -60,6 +60,14 @@ public final class OperationsPage extends BasePage {
     /** Filtro activo (uno de los {@code Operations.FILTER_*}). */
     private int filter = Operations.FILTER_ALL;
 
+    /**
+     * Aviso de operaciones nuevas de la captura oculto para esta vista.
+     *
+     * <p>Se apaga al pulsar «Revisar»; vuelve a salir al reabrir la página si
+     * sigue habiendo operaciones capturadas de hoy, como en la app instalada.</p>
+     */
+    private boolean captureBannerDismissed;
+
     /** Descarta respuestas antiguas cuando se recarga o se destruye la vista. */
     private int reloadToken;
 
@@ -183,6 +191,7 @@ public final class OperationsPage extends BasePage {
         final long[] metrics = Operations.metrics(loaded, todayStart, todayEnd);
 
         addHeader(activity, now);
+        addCaptureBanner(activity, todayStart, todayEnd);
         addMetrics(activity, metrics);
         addFilters(activity);
 
@@ -217,6 +226,66 @@ public final class OperationsPage extends BasePage {
         content.addView(header);
     }
 
+    /**
+     * Aviso «N operaciones nuevas de la captura de hoy» con su botón Revisar.
+     *
+     * <p>Solo cuenta las filas de origen captura dentro del día de hoy. Al
+     * pulsar Revisar se oculta hasta la próxima entrada en la página.</p>
+     */
+    private void addCaptureBanner(Activity activity, long todayStart, long todayEnd) {
+        if (captureBannerDismissed) {
+            return;
+        }
+        int fresh = 0;
+        for (int i = 0; i < loaded.size(); i++) {
+            Operation operation = loaded.get(i);
+            if (operation == null || !Operation.SOURCE_CAPTURE.equals(operation.source)) {
+                continue;
+            }
+            if (operation.at >= todayStart && operation.at < todayEnd) {
+                fresh++;
+            }
+        }
+        if (fresh <= 0) {
+            return;
+        }
+        LinearLayout bar = new LinearLayout(activity);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setBackgroundResource(R.drawable.bg_card);
+        int pad = dp(12);
+        bar.setPadding(pad, pad, pad, pad);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(8);
+        content.addView(bar, params);
+
+        TextView text = new TextView(activity);
+        text.setText(getString(R.string.ops_banner_new, Integer.valueOf(fresh)));
+        text.setTextSize(13f);
+        text.setTextColor(getResources().getColor(R.color.text_primary, null));
+        bar.addView(text, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView review = new TextView(activity);
+        review.setText(R.string.ops_banner_review);
+        review.setTextSize(13f);
+        review.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        review.setTextColor(getResources().getColor(R.color.purple_soft, null));
+        review.setPadding(dp(10), dp(6), dp(10), dp(6));
+        review.setClickable(true);
+        review.setFocusable(true);
+        review.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                captureBannerDismissed = true;
+                render();
+            }
+        });
+        bar.addView(review);
+    }
+
     /** Métricas 2x2 del día: gastado, ingresos, impuestos y pérdidas. */
     private void addMetrics(Activity activity, long[] metrics) {
         LinearLayout first = new LinearLayout(activity);
@@ -227,9 +296,9 @@ public final class OperationsPage extends BasePage {
         firstParams.topMargin = dp(8);
         content.addView(first, firstParams);
         addStatBox(activity, first, R.string.ops_metric_spent,
-                Ui.money(metrics[Operations.METRIC_SPENT]), R.color.danger, true);
+                Ui.money(metrics[Operations.METRIC_SPENT]), R.color.text_primary, true);
         addStatBox(activity, first, R.string.ops_metric_earned,
-                Ui.money(metrics[Operations.METRIC_EARNED]), R.color.green, false);
+                Ui.money(metrics[Operations.METRIC_EARNED]), R.color.text_primary, false);
 
         LinearLayout second = new LinearLayout(activity);
         second.setOrientation(LinearLayout.HORIZONTAL);
@@ -239,7 +308,7 @@ public final class OperationsPage extends BasePage {
         secondParams.topMargin = dp(6);
         content.addView(second, secondParams);
         addStatBox(activity, second, R.string.ops_metric_taxes,
-                Ui.money(metrics[Operations.METRIC_TAXES]), R.color.gold, true);
+                Ui.money(metrics[Operations.METRIC_TAXES]), R.color.text_primary, true);
         addStatBox(activity, second, R.string.ops_metric_losses,
                 Ui.money(metrics[Operations.METRIC_LOSSES]), R.color.danger, false);
     }
@@ -384,6 +453,21 @@ public final class OperationsPage extends BasePage {
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         title.setTextColor(getResources().getColor(R.color.text_primary, null));
         info.addView(title);
+
+        // Etiqueta de origen: lo que entró por la captura se distingue de lo
+        // que se registró a mano, como en la app instalada.
+        if (Operation.SOURCE_CAPTURE.equals(operation.source)) {
+            TextView tag = new TextView(activity);
+            tag.setText(R.string.ops_capture_tag);
+            tag.setTextSize(10f);
+            tag.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            tag.setTextColor(getResources().getColor(R.color.purple_soft, null));
+            LinearLayout.LayoutParams tagParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT);
+            tagParams.topMargin = dp(2);
+            info.addView(tag, tagParams);
+        }
 
         TextView sub = new TextView(activity);
         sub.setText(subLine(operation));
@@ -616,7 +700,9 @@ public final class OperationsPage extends BasePage {
 
     private static int amountColor(String kind) {
         if (Operation.MONEY_EARNED.equals(kind)) {
-            return R.color.green;
+            // El importe de una venta se pinta en blanco; solo la pérdida va
+            // en rojo, como la app instalada.
+            return R.color.text_primary;
         }
         if (Operation.MONEY_LOSS.equals(kind)) {
             return R.color.danger;
