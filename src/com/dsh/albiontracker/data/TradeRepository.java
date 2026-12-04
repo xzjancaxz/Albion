@@ -151,6 +151,12 @@ final class TradeRepository {
                     values.put("kind", kind);
                     values.put("price", price);
                     values.put("quantity", quantity);
+                    // Alta manual: compra/venta directa y origen manual. Sin
+                    // esto la fila quedaba con modo vacío y origen manual por
+                    // defecto, y Operaciones la clasificaba por heurística.
+                    values.put("quality", 1);
+                    values.put("mode", "direct");
+                    values.put("source", Operation.SOURCE_MANUAL);
                     values.put("at", System.currentTimeMillis());
                     database.insertOrThrow("trades", null, values);
                     return null;
@@ -313,6 +319,197 @@ final class TradeRepository {
             repository.releaseReader();
         }
         return out;
+    }
+
+    // ------------------------------------------------------------------
+    // Operaciones (historial del mercado)
+    // ------------------------------------------------------------------
+
+    /** Filas máximas por fuente: la página enseña el historial reciente. */
+    private static final int OPERATIONS_LIMIT = 500;
+
+    /** Motivos de cargo que se muestran como pérdida de la orden. */
+    private static final String LOSS_KINDS_SQL =
+            "'loss','cancel','cancelled','cancellation'";
+
+    /**
+     * Une las tres fuentes del historial del mercado en una sola lista.
+     *
+     * <p>Cada fuente se lee con su propia consulta (trades, órdenes de compra
+     * y órdenes de venta) y se traduce con las fábricas puras de
+     * {@link Operation}; después se ordena de lo más reciente a lo más antiguo.
+     * Una consulta que falle no deja sin filas a las otras dos: el historial es
+     * informativo y una tabla rara no debe vaciar la página.</p>
+     *
+     * <p>Los cargos de una orden de compra salen del libro {@code fees} con
+     * subconsultas por fila, así no se hace una consulta por operación: el
+     * impuesto es la suma de todos sus cargos y la pérdida se aparta según el
+     * motivo ({@code loss/cancel/cancellation}).</p>
+     */
+    public List<Operation> operations() {
+        List<Operation> out = new ArrayList<Operation>();
+        repository.acquireReader();
+        try {
+            SQLiteDatabase db = db();
+            readTradeOperations(db, out);
+            readOrderOperations(db, out);
+            readSellOrderOperations(db, out);
+        } catch (RuntimeException error) {
+            AppLog.failure("Repository", "Repository#operations", error);
+        } finally {
+            repository.releaseReader();
+        }
+        Operations.sortNewestFirst(out);
+        return out;
+    }
+
+    private static void readTradeOperations(SQLiteDatabase db, List<Operation> out) {
+        Cursor c = null;
+        try {
+            c = db.rawQuery("SELECT _id, item_id, item_name, market, kind, mode,"
+                    + " CASE WHEN dedupe IS NOT NULL THEN 'capture' ELSE source END,"
+                    + " quality, price, quantity, at FROM trades"
+                    + " ORDER BY at DESC, _id DESC LIMIT " + OPERATIONS_LIMIT, null);
+            while (c.moveToNext()) {
+                out.add(Operation.fromTrade(
+                        c.getLong(0),      // _id
+                        c.getString(1),    // item_id
+                        c.getString(2),    // item_name
+                        c.getString(3),    // market
+                        c.getString(4),    // kind
+                        c.getString(5),    // mode
+                        c.getString(6),    // source
+                        c.getInt(7),       // quality
+                        c.getLong(8),      // price
+                        c.getInt(9),       // quantity
+                        c.getLong(10)));   // at
+            }
+        } catch (RuntimeException error) {
+            AppLog.failure("Repository", "Repository#readTradeOperations", error);
+        } finally {
+            Repository.closeQuietly(c);
+        }
+    }
+
+    private static void readOrderOperations(SQLiteDatabase db, List<Operation> out) {
+        Cursor c = null;
+        try {
+            c = db.rawQuery("SELECT o._id, o.item_id, o.item_name, o.market, o.quality,"
+                    + " o.base_price, o.requested, o.received, o.created_at, o.source,"
+                    + " COALESCE((SELECT SUM(f.amount) FROM fees f"
+                    + "   WHERE f.ref_type='order' AND f.ref_id=o._id), 0),"
+                    + " COALESCE((SELECT SUM(f.amount) FROM fees f"
+                    + "   WHERE f.ref_type='order' AND f.ref_id=o._id"
+                    + "   AND f.kind IN (" + LOSS_KINDS_SQL + ")), 0)"
+                    + " FROM orders o ORDER BY o.created_at DESC, o._id DESC LIMIT "
+                    + OPERATIONS_LIMIT, null);
+            while (c.moveToNext()) {
+                out.add(Operation.fromOrder(
+                        c.getLong(0),      // _id
+                        c.getString(1),    // item_id
+                        c.getString(2),    // item_name
+                        c.getString(3),    // market
+                        c.getInt(4),       // quality
+                        c.getLong(5),      // base_price
+                        c.getInt(6),       // requested
+                        c.getInt(7),       // received
+                        c.getLong(8),      // created_at
+                        c.getString(9),    // source
+                        c.getLong(10),     // tax
+                        c.getLong(11)));   // lost
+            }
+        } catch (RuntimeException error) {
+            AppLog.failure("Repository", "Repository#readOrderOperations", error);
+        } finally {
+            Repository.closeQuietly(c);
+        }
+    }
+
+    private static void readSellOrderOperations(SQLiteDatabase db, List<Operation> out) {
+        Cursor c = null;
+        try {
+            c = db.rawQuery("SELECT _id, item_id, item_name, market, quality, listed, sold,"
+                    + " base_price, fee_paid, fee_lost, status, source, created_at"
+                    + " FROM sell_orders ORDER BY created_at DESC, _id DESC LIMIT "
+                    + OPERATIONS_LIMIT, null);
+            while (c.moveToNext()) {
+                out.add(Operation.fromSellOrder(
+                        c.getLong(0),      // _id
+                        c.getString(1),    // item_id
+                        c.getString(2),    // item_name
+                        c.getString(3),    // market
+                        c.getInt(4),       // quality
+                        c.getInt(5),       // listed
+                        c.getInt(6),       // sold
+                        c.getLong(7),      // base_price
+                        c.getLong(8),      // fee_paid
+                        c.getLong(9),      // fee_lost
+                        c.getString(10),   // status
+                        c.getString(11),   // source
+                        c.getLong(12)));   // created_at
+            }
+        } catch (RuntimeException error) {
+            AppLog.failure("Repository", "Repository#readSellOrderOperations", error);
+        } finally {
+            Repository.closeQuietly(c);
+        }
+    }
+
+    /**
+     * Borra una fila manual y sus cargos. Es el "deshacer" de Operaciones.
+     *
+     * <p>Solo borra si {@code source='manual'}: una operación capturada es un
+     * reflejo del juego y no se toca desde la lista. Los cargos van en la misma
+     * transacción para que el libro no quede con huérfanos.</p>
+     *
+     * @return {@code true} si la fila existía, era manual y se borró
+     */
+    public boolean deleteManualOperation(final String refType, final long id) {
+        final String table = tableOf(refType);
+        if (table == null || id <= 0L) {
+            return false;
+        }
+        repository.acquireReader();
+        try {
+            Boolean deleted = write(new Write<Boolean>() {
+                @Override
+                public Boolean run(SQLiteDatabase database) {
+                    database.beginTransaction();
+                    try {
+                        int rows = database.delete(table, "_id = ? AND source = 'manual'",
+                                Repository.idArgs(id));
+                        if (rows > 0) {
+                            database.delete("fees", "ref_type = ? AND ref_id = ?",
+                                    new String[]{refType, String.valueOf(id)});
+                        }
+                        database.setTransactionSuccessful();
+                        return Boolean.valueOf(rows > 0);
+                    } finally {
+                        database.endTransaction();
+                    }
+                }
+            });
+            return deleted.booleanValue();
+        } catch (RuntimeException error) {
+            AppLog.failure("Repository", "Repository#deleteManualOperation", error);
+            return false;
+        } finally {
+            repository.releaseReader();
+        }
+    }
+
+    /** Tabla real del historial a partir de su nombre lógico. */
+    private static String tableOf(String refType) {
+        if (Operation.TABLE_TRADE.equals(refType)) {
+            return "trades";
+        }
+        if (Operation.TABLE_ORDER.equals(refType)) {
+            return "orders";
+        }
+        if (Operation.TABLE_SELL_ORDER.equals(refType)) {
+            return "sell_orders";
+        }
+        return null;
     }
 
     // ------------------------------------------------------------------

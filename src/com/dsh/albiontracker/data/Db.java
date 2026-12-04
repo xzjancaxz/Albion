@@ -106,7 +106,21 @@ final class Db extends SQLiteOpenHelper {
                     + "price_with_tax INTEGER NOT NULL, "
                     + "requested INTEGER NOT NULL, "
                     + "received INTEGER NOT NULL, "
-                    + "created_at INTEGER NOT NULL)";
+                    + "created_at INTEGER NOT NULL, "
+                    // La 9.4.0 añade el ciclo de vida de la orden y su libro
+                    // de cargos: estado (open/filled/cancelled), el
+                    // identificador del juego, lo pagado y lo perdido en
+                    // tasas, y las fechas de cierre y caducidad.
+                    + "status TEXT NOT NULL DEFAULT 'open', "
+                    + "game_id TEXT NOT NULL DEFAULT '', "
+                    + "fee_paid INTEGER NOT NULL DEFAULT 0, "
+                    + "fee_lost INTEGER NOT NULL DEFAULT 0, "
+                    + "closed_at INTEGER NOT NULL DEFAULT 0, "
+                    + "expires_at INTEGER NOT NULL DEFAULT 0, "
+                    // La 9.4.0 distingue las órdenes creadas a mano de las que
+                    // llegan por la captura: solo las manuales se deshacen
+                    // desde Operaciones. Las filas anteriores valen 'manual'.
+                    + "source TEXT NOT NULL DEFAULT 'manual')";
 
     private static final String SQL_STOCK =
             "CREATE TABLE IF NOT EXISTS stock("
@@ -251,6 +265,10 @@ final class Db extends SQLiteOpenHelper {
                     // capturados, para que abrir dos veces la misma carta no
                     // registre la operación dos veces.
                     + " dedupe TEXT,"
+                    // La 9.4.0 guarda la calidad también en los trades: la
+                    // página Operaciones la pinta junto al objeto. Las filas
+                    // anteriores al esquema 22 valen 0 y se muestran como q1.
+                    + " quality INTEGER NOT NULL DEFAULT 0,"
                     // La 9.4.0 separa la operación del mercado en dos ejes:
                     // el modo (orden o directa) y el origen (manual o captura).
                     // Ambos van con valor por defecto para que las filas
@@ -437,6 +455,49 @@ final class Db extends SQLiteOpenHelper {
         db.execSQL("CREATE TABLE IF NOT EXISTS price_checks("
                 + "city TEXT NOT NULL, item_id TEXT NOT NULL,"
                 + " checked_at INTEGER NOT NULL, PRIMARY KEY(city, item_id))");
+        // Una base que ya estaba en la versión 22 antes de completar el
+        // esquema de Operaciones no pasa por onUpgrade (misma versión): se
+        // aseguran aquí las dos columnas que faltaban. Es idempotente.
+        ensureOperationsColumns(db);
+    }
+
+    /**
+     * Asegura las columnas que la página Operaciones necesita en bases que ya
+     * estaban en la versión 22 sin ellas.
+     *
+     * <p>Los tramos de {@link #onUpgrade} solo se ejecutan al subir de versión;
+     * una compilación intermedia de la 9.4.0 pudo crear la 22 sin
+     * {@code trades.quality} ni {@code orders.source}. Sin esto, la consulta
+     * del historial fallaría en esas bases. En una base normal las columnas ya
+     * existen y no se toca nada.</p>
+     */
+    private void ensureOperationsColumns(SQLiteDatabase db) {
+        if (tableExists(db, "trades") && !columnExists(db, "trades", "quality")) {
+            db.execSQL("ALTER TABLE trades ADD COLUMN quality INTEGER NOT NULL DEFAULT 0");
+        }
+        if (tableExists(db, "orders")) {
+            if (!columnExists(db, "orders", "source")) {
+                db.execSQL("ALTER TABLE orders ADD COLUMN source TEXT NOT NULL DEFAULT 'manual'");
+            }
+            if (!columnExists(db, "orders", "status")) {
+                db.execSQL("ALTER TABLE orders ADD COLUMN status TEXT NOT NULL DEFAULT 'open'");
+            }
+            if (!columnExists(db, "orders", "game_id")) {
+                db.execSQL("ALTER TABLE orders ADD COLUMN game_id TEXT NOT NULL DEFAULT ''");
+            }
+            if (!columnExists(db, "orders", "fee_paid")) {
+                db.execSQL("ALTER TABLE orders ADD COLUMN fee_paid INTEGER NOT NULL DEFAULT 0");
+            }
+            if (!columnExists(db, "orders", "fee_lost")) {
+                db.execSQL("ALTER TABLE orders ADD COLUMN fee_lost INTEGER NOT NULL DEFAULT 0");
+            }
+            if (!columnExists(db, "orders", "closed_at")) {
+                db.execSQL("ALTER TABLE orders ADD COLUMN closed_at INTEGER NOT NULL DEFAULT 0");
+            }
+            if (!columnExists(db, "orders", "expires_at")) {
+                db.execSQL("ALTER TABLE orders ADD COLUMN expires_at INTEGER NOT NULL DEFAULT 0");
+            }
+        }
     }
 
     /**
@@ -658,6 +719,10 @@ final class Db extends SQLiteOpenHelper {
             db.execSQL(SQL_FEES);
             db.execSQL(SQL_INDEX_FEES_REF);
             if (tableExists(db, "trades")) {
+                if (!columnExists(db, "trades", "quality")) {
+                    db.execSQL("ALTER TABLE trades"
+                            + " ADD COLUMN quality INTEGER NOT NULL DEFAULT 0");
+                }
                 if (!columnExists(db, "trades", "mode")) {
                     db.execSQL("ALTER TABLE trades"
                             + " ADD COLUMN mode TEXT NOT NULL DEFAULT ''");
@@ -667,6 +732,15 @@ final class Db extends SQLiteOpenHelper {
                             + " ADD COLUMN source TEXT NOT NULL DEFAULT 'manual'");
                 }
             }
+            if (tableExists(db, "orders")
+                    && !columnExists(db, "orders", "source")) {
+                db.execSQL("ALTER TABLE orders"
+                        + " ADD COLUMN source TEXT NOT NULL DEFAULT 'manual'");
+            }
+            // Las columnas que falten de las dos tablas implicadas (una base
+            // intermedia pudo crear la 22 a medias): mismo código idempotente
+            // que se ejecuta en cada apertura.
+            ensureOperationsColumns(db);
         }
     }
 

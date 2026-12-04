@@ -494,4 +494,41 @@
 <string name="mk_first_sync_title">First price download</string>
 <string name="mk_first_sync_detail">No saved prices yet: they are downloaded from AODP automatically.</string>
 <string name="upd_title">New version available</string><string name="upd_sub">An update is ready to install.</string><string name="upd_current">You have %1$s</string><string name="upd_new">New %1$s</string><string name="upd_changes">WHAT\'S NEW</string><string name="upd_now">Update now</string><string name="upd_later">Not now</string><string name="upd_github">View on GitHub</string><string name="upd_note">Downloads the official APK from GitHub. Your data is kept when installing it.</string><string name="upd_notice_title">Update available</string><string name="upd_notice_detail">Version %1$s is out.</string><string name="upd_no_browser">No browser to open the link</string><string name="settings_update_button">Check for updates</string><string name="upd_checking">Checking for updates…</string><string name="upd_latest">You already have the latest version (%1$s)</string><string name="upd_error">Could not check for updates</string><string name="upd_downloading">Downloading… %1$d %%</string><string name="upd_downloading_np">Downloading…</string><string name="upd_installing">Opening the installer…</string><string name="upd_download_error">Could not download the update</string><string name="upd_install_error">Could not open the installer</string>
-    <string name="upd_install_no_installer">No system installer is available to open the APK</string><string name="upd_install_permission">Allow installing apps from this source, then retry the update</string></resources>
+    <string name="upd_install_no_installer">No system installer is available to open the APK</string><string name="upd_install_permission">Allow installing apps from this source, then retry the update</string>
+
+    <!-- Operations (9.4.0): market history of trades and orders. -->
+    <string name="tab_operations">Operations</string>
+    <string name="ops_today_metrics">TODAY · %1$s</string>
+    <string name="ops_metric_spent">Spent</string>
+    <string name="ops_metric_earned">Revenue</string>
+    <string name="ops_metric_taxes">Taxes</string>
+    <string name="ops_metric_losses">Losses</string>
+    <string name="ops_filter_all">All</string>
+    <string name="ops_filter_purchases">Purchases</string>
+    <string name="ops_filter_sales">Sales</string>
+    <string name="ops_filter_buy_orders">Buy orders</string>
+    <string name="ops_filter_sell_orders">Sell orders</string>
+    <string name="ops_day_today">Today</string>
+    <string name="ops_day_yesterday">Yesterday</string>
+    <string name="ops_empty">No operations yet.</string>
+    <string name="ops_empty_hint">Create a purchase, a sale or an order to see them here.</string>
+    <string name="ops_kind_purchase">Direct purchase</string>
+    <string name="ops_kind_sale">Direct sale</string>
+    <string name="ops_kind_buy_order">Buy order</string>
+    <string name="ops_kind_sell_order">Sell order</string>
+    <string name="ops_money_spent">spent</string>
+    <string name="ops_money_earned">gross</string>
+    <string name="ops_money_loss">loss</string>
+    <string name="ops_money_listed">listed</string>
+    <string name="ops_sub_purchase">%1$d× %2$s q%3$d · %4$s · %5$s each → %6$s</string>
+    <string name="ops_sub_purchase_plain">%1$d× %2$s q%3$d · %4$s · %5$s each</string>
+    <string name="ops_sub_sale">%1$d× %2$s q%3$d · %4$s · %5$s each · fee %6$s</string>
+    <string name="ops_sub_order">%1$d× %2$s q%3$d · %4$s · filled %5$d/%6$d · fee %7$s · lost %8$s</string>
+    <string name="ops_sub_sell_order">%1$d× %2$s q%3$d · %4$s · sold %5$d/%6$d</string>
+    <string name="ops_undo_desc">Undo</string>
+    <string name="ops_undo_title">Undo the operation?</string>
+    <string name="ops_undo_message">The manual row will be deleted. This cannot be undone.</string>
+    <string name="ops_undo_done">Operation undone</string>
+    <string name="ops_settings_switch">Record market operations</string>
+    <string name="ops_settings_switch_desc">Creates orders and direct buys/sells from capture. They are reviewed in Operations.</string>
+</resources>

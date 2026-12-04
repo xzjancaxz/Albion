@@ -53,6 +53,15 @@ public final class Repository {
             "_id", "market", "item_id", "item_name", "quality", "base_price", "tax_bp",
             "price_with_tax", "requested", "received", "created_at"};
 
+    /**
+     * Proyección de órdenes para la copia de seguridad: las mismas columnas
+     * más {@code source} (esquema 22), para que un respaldo conserve el origen
+     * manual/captura de cada orden.
+     */
+    static final String[] ORDERS_BACKUP_COLS = {
+            "_id", "market", "item_id", "item_name", "quality", "base_price", "tax_bp",
+            "price_with_tax", "requested", "received", "created_at", "source"};
+
     static final String[] STOCK_COLS = {
             "_id", "market", "item_id", "item_name", "quality", "quantity", "base_price",
             "price_with_tax", "order_sale"};
@@ -1052,6 +1061,29 @@ public final class Repository {
     /** Suma y número de trades de un tipo ("buy"/"sell"/null = todos). */
     public long[] tradesSummary(String kind) {
         return trades.tradesSummary(kind);
+    }
+
+    /**
+     * Historial del mercado uniendo trades, órdenes de compra y órdenes de
+     * venta, de lo más reciente a lo más antiguo.
+     *
+     * <p>Es la consulta de la página Operaciones: cada fila llega ya
+     * normalizada y con sus impuestos y pérdidas resueltos.</p>
+     */
+    public List<Operation> operations() {
+        return trades.operations();
+    }
+
+    /**
+     * Deshace una operación manual (solo filas con {@code source='manual'}) y
+     * borra sus cargos del libro.
+     *
+     * @param refType {@link Operation#TABLE_TRADE}, {@link Operation#TABLE_ORDER}
+     *                o {@link Operation#TABLE_SELL_ORDER}
+     * @return {@code true} si se borró
+     */
+    public boolean deleteManualOperation(String refType, long id) {
+        return trades.deleteManualOperation(refType, id);
     }
 
     /** Inserta una orden nueva y devuelve su id. */
@@ -2124,7 +2156,7 @@ public final class Repository {
         JSONArray out = new JSONArray();
         Cursor c = null;
         try {
-            c = db.query(Db.T_ORDERS, ORDERS_COLS, null, null,
+            c = db.query(Db.T_ORDERS, ORDERS_BACKUP_COLS, null, null,
                     null, null, "created_at ASC, _id ASC");
             while (c.moveToNext()) {
                 JSONObject o = new JSONObject();
@@ -2138,6 +2170,7 @@ public final class Repository {
                 o.put("requested", c.getInt(8));
                 o.put("received", c.getInt(9));
                 o.put("createdAt", c.getLong(10));
+                o.put("source", c.isNull(11) ? "manual" : c.getString(11));
                 out.put(o);
             }
         } finally {
@@ -2267,7 +2300,8 @@ public final class Repository {
         Cursor c = null;
         try {
             c = db.rawQuery("SELECT item_id, item_name, market, kind, price, quantity, at,"
-                    + " dedupe, mode, source FROM trades ORDER BY at ASC, _id ASC", null);
+                    + " dedupe, mode, source, quality FROM trades ORDER BY at ASC, _id ASC",
+                    null);
             while (c.moveToNext()) {
                 JSONObject o = new JSONObject();
                 o.put("itemId", c.getString(0));
@@ -2283,6 +2317,8 @@ public final class Repository {
                 // Modo (orden/directa) y origen (manual/captura) del esquema 22.
                 o.put("mode", c.isNull(8) ? "" : c.getString(8));
                 o.put("source", c.isNull(9) ? "manual" : c.getString(9));
+                // Calidad: la página Operaciones la pinta en cada fila.
+                o.put("quality", c.getInt(10));
                 out.put(o);
             }
         } finally {
@@ -2481,6 +2517,7 @@ public final class Repository {
             v.put("mode", mode == null ? "" : mode);
             String source = requiredText(o, "source");
             v.put("source", source == null ? "manual" : source);
+            v.put("quality", (int) Math.max(0L, number(o, "quality", 0L)));
             if (dedupe != null && seenDedupe.contains(dedupe)) {
                 inserted++; // repetida dentro del propio respaldo
                 continue;
@@ -2815,6 +2852,10 @@ public final class Repository {
             v.put("requested", (int) requestedLong);
             v.put("received", (int) receivedLong);
             v.put("created_at", createdAt);
+            // Esquema 22: respaldos anteriores no traen el campo y la orden se
+            // restaura como manual, que es lo que era.
+            String source = requiredText(o, "source");
+            v.put("source", source == null ? "manual" : source);
             if (db.insert(Db.T_ORDERS, null, v) >= 0L) {
                 inserted++;
             }

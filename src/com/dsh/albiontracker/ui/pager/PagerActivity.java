@@ -47,13 +47,13 @@ public final class PagerActivity extends BaseActivity {
     private static final int PAGE_HOME = 0;
     private static final int PAGE_ORDERS = 1;
     private static final int PAGE_WAREHOUSE = 2;
-    private static final int PAGE_MARKET = 3;
-    private static final int PAGE_CATALOG = 4;
-    private static final int PAGE_SETTINGS = 5;
-    private static final int PAGE_DIVIDER = 6;
-    private static final int PAGE_DATA_MAIN = 7;
-    private static final int PAGE_DATA_ACTIVITY = 8;
-    private static final int PAGE_DATA_TRADES = 9;
+    private static final int PAGE_OPERATIONS = 3;
+    private static final int PAGE_MARKET = 4;
+    private static final int PAGE_CATALOG = 5;
+    private static final int PAGE_SETTINGS = 6;
+    private static final int PAGE_DIVIDER = 7;
+    private static final int PAGE_DATA_MAIN = 8;
+    private static final int PAGE_DATA_ACTIVITY = 9;
     private static final int PAGE_DATA_CAPTURE = 10;
     private static final int PAGE_DATA_SETTINGS = 11;
 
@@ -75,9 +75,9 @@ public final class PagerActivity extends BaseActivity {
     /** Título de cada página, en el mismo orden que {@link #PAGE_COUNT}. */
     private static final int[] PAGE_TITLES = {
             R.string.tab_home, R.string.tab_orders, R.string.tab_warehouse,
-            R.string.tab_market, R.string.tab_catalog, R.string.tab_settings,
-            R.string.tab_divider, R.string.tab_data_main, R.string.tab_data_activity,
-            R.string.tab_data_trades, R.string.tab_data_capture, R.string.tab_data_settings
+            R.string.tab_operations, R.string.tab_market, R.string.tab_catalog,
+            R.string.tab_settings, R.string.tab_divider, R.string.tab_data_main,
+            R.string.tab_data_activity, R.string.tab_data_capture, R.string.tab_data_settings
     };
 
     private SwipePager pager;
@@ -441,6 +441,8 @@ public final class PagerActivity extends BaseActivity {
                 return new OrdersPage();
             case PAGE_WAREHOUSE:
                 return new WarehousePage();
+            case PAGE_OPERATIONS:
+                return new OperationsPage();
             case PAGE_MARKET:
                 return new MarketPage();
             case PAGE_CATALOG:
@@ -453,8 +455,6 @@ public final class PagerActivity extends BaseActivity {
                 return new com.dsh.albiontracker.ui.DataMainPage();
             case PAGE_DATA_ACTIVITY:
                 return new com.dsh.albiontracker.ui.DataActivityPage();
-            case PAGE_DATA_TRADES:
-                return new com.dsh.albiontracker.ui.DataTradesPage();
             case PAGE_DATA_CAPTURE:
                 return new com.dsh.albiontracker.ui.DataCapturePage();
             case PAGE_DATA_SETTINGS:
@@ -478,9 +478,8 @@ public final class PagerActivity extends BaseActivity {
 
     /** Chips de cada grupo, en orden. */
     private static final int[][] CHIP_PAGES = {
-            {PAGE_HOME, PAGE_ORDERS, PAGE_WAREHOUSE, PAGE_MARKET, PAGE_CATALOG},
-            {PAGE_DATA_MAIN, PAGE_DATA_ACTIVITY, PAGE_DATA_TRADES, PAGE_DATA_CAPTURE,
-                    PAGE_DATA_SETTINGS},
+            {PAGE_HOME, PAGE_ORDERS, PAGE_WAREHOUSE, PAGE_OPERATIONS, PAGE_MARKET, PAGE_CATALOG},
+            {PAGE_DATA_MAIN, PAGE_DATA_ACTIVITY, PAGE_DATA_CAPTURE, PAGE_DATA_SETTINGS},
             {PAGE_SETTINGS}
     };
 
@@ -591,9 +590,9 @@ public final class PagerActivity extends BaseActivity {
     }
 
     /** Salta a la página de una sección ({@code AppShell.TAB_*}). */
-    /** Salta a una de las páginas de Datos (0 = Resumen … 4 = Ajustes del cliente). */
+    /** Salta a una de las páginas de Datos (0 = Resumen … 3 = Ajustes del cliente). */
     public void showDataPage(int dataPage) {
-        int page = PAGE_DATA_MAIN + Math.max(0, Math.min(4, dataPage));
+        int page = PAGE_DATA_MAIN + Math.max(0, Math.min(3, dataPage));
         showSection(page);
     }
 

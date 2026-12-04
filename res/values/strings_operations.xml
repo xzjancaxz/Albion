@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Página Operaciones (9.4.0). Una sola pantalla que reúne el historial del
+    mercado: compras y ventas directas, órdenes de compra y órdenes de venta.
+    Las claves llevan prefijo ops_ para no chocar con el resto de strings_*.xml.
+-->
+<resources>
+    <!-- Pestaña del pager de Inicio. -->
+    <string name="tab_operations">Operaciones</string>
+
+    <!-- Cabecera y métricas del día. -->
+    <string name="ops_today_metrics">HOY · %1$s</string>
+    <string name="ops_metric_spent">Gastado</string>
+    <string name="ops_metric_earned">Ingresos</string>
+    <string name="ops_metric_taxes">Impuestos</string>
+    <string name="ops_metric_losses">Pérdidas</string>
+
+    <!-- Filtros. -->
+    <string name="ops_filter_all">Todo</string>
+    <string name="ops_filter_purchases">Compras</string>
+    <string name="ops_filter_sales">Ventas</string>
+    <string name="ops_filter_buy_orders">Órdenes de compra</string>
+    <string name="ops_filter_sell_orders">Órdenes de venta</string>
+
+    <!-- Separadores por día. -->
+    <string name="ops_day_today">Hoy</string>
+    <string name="ops_day_yesterday">Ayer</string>
+
+    <!-- Estado vacío. -->
+    <string name="ops_empty">Sin operaciones todavía.</string>
+    <string name="ops_empty_hint">Crea una compra, una venta o una orden para verlas aquí.</string>
+
+    <!-- Título de cada tipo de operación. -->
+    <string name="ops_kind_purchase">Compra directa</string>
+    <string name="ops_kind_sale">Venta directa</string>
+    <string name="ops_kind_buy_order">Orden de compra</string>
+    <string name="ops_kind_sell_order">Orden de venta</string>
+
+    <!-- Etiqueta del importe de la fila. -->
+    <string name="ops_money_spent">gasto</string>
+    <string name="ops_money_earned">bruto</string>
+    <string name="ops_money_loss">pérdida</string>
+    <string name="ops_money_listed">en venta</string>
+
+    <!-- Sub-línea de cada fila. -->
+    <string name="ops_sub_purchase">%1$d× %2$s q%3$d · %4$s · %5$s c/u → %6$s</string>
+    <string name="ops_sub_purchase_plain">%1$d× %2$s q%3$d · %4$s · %5$s c/u</string>
+    <string name="ops_sub_sale">%1$d× %2$s q%3$d · %4$s · %5$s c/u · impuesto %6$s</string>
+    <string name="ops_sub_order">%1$d× %2$s q%3$d · %4$s · llenadas %5$d/%6$d · impuesto %7$s · perdido %8$s</string>
+    <string name="ops_sub_sell_order">%1$d× %2$s q%3$d · %4$s · vendidas %5$d/%6$d</string>
+
+    <!-- Deshacer una fila manual. -->
+    <string name="ops_undo_desc">Deshacer</string>
+    <string name="ops_undo_title">¿Deshacer la operación?</string>
+    <string name="ops_undo_message">Se borrará la fila manual. Esta acción no se puede deshacer.</string>
+    <string name="ops_undo_done">Operación deshecha</string>
+
+    <!-- Interruptor de Ajustes del cliente (lo usará la captura en F5). -->
+    <string name="ops_settings_switch">Registrar operaciones del mercado</string>
+    <string name="ops_settings_switch_desc">Crea las órdenes y las compras/ventas directas desde la captura. Se revisan en Operaciones.</string>
+</resources>

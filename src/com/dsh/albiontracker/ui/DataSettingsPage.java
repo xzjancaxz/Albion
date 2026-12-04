@@ -77,6 +77,17 @@ public final class DataSettingsPage extends Fragment {
                         settings.setRecordTrades(on);
                     }
                 });
+        // 9.4.0: las operaciones del mercado se revisan en la página
+        // Operaciones. En F5 este interruptor gobernará la captura.
+        ClientUi.switchRow(getActivity(), trackers,
+                getString(R.string.ops_settings_switch),
+                getString(R.string.ops_settings_switch_desc),
+                settings.recordMarketOperations(), new ClientUi.Toggle() {
+                    @Override
+                    public void onChange(boolean on) {
+                        settings.setRecordMarketOperations(on);
+                    }
+                });
         LinearLayout actions = new LinearLayout(getActivity());
         actions.setPadding(0, ClientUi.dp(getActivity(), 8), 0, 0);
         TextView clearActivity = danger(getString(R.string.dt_settings_clear_activity));

@@ -74,12 +74,12 @@ public final class AppShell {
     public static final int TAB_MAIN = 0;
     public static final int TAB_ORDERS = 1;
     public static final int TAB_WAREHOUSE = 2;
-    public static final int TAB_MARKET = 3;
-    public static final int TAB_CATALOG = 4;
-    public static final int TAB_SETTINGS = 5;
-    public static final int TAB_DATA_MAIN = 7;
-    public static final int TAB_DATA_ACTIVITY = 8;
-    public static final int TAB_DATA_TRADES = 9;
+    public static final int TAB_OPERATIONS = 3;
+    public static final int TAB_MARKET = 4;
+    public static final int TAB_CATALOG = 5;
+    public static final int TAB_SETTINGS = 6;
+    public static final int TAB_DATA_MAIN = 8;
+    public static final int TAB_DATA_ACTIVITY = 9;
     public static final int TAB_DATA_CAPTURE = 10;
     public static final int TAB_DATA_SETTINGS = 11;
 
@@ -107,8 +107,8 @@ public final class AppShell {
      * coinciden con las constantes {@code TAB_*}.
      */
     private static final int[] SECTION_TABS = {
-            TAB_MAIN, TAB_ORDERS, TAB_WAREHOUSE, TAB_MARKET, TAB_CATALOG, TAB_SETTINGS,
-            TAB_NONE, TAB_DATA_MAIN, TAB_DATA_ACTIVITY, TAB_DATA_TRADES, TAB_DATA_CAPTURE,
+            TAB_MAIN, TAB_ORDERS, TAB_WAREHOUSE, TAB_OPERATIONS, TAB_MARKET, TAB_CATALOG,
+            TAB_SETTINGS, TAB_NONE, TAB_DATA_MAIN, TAB_DATA_ACTIVITY, TAB_DATA_CAPTURE,
             TAB_DATA_SETTINGS
     };
 
@@ -224,7 +224,7 @@ public final class AppShell {
                 }
                 android.content.Intent intent = new android.content.Intent(activity,
                         PagerActivity.class);
-                intent.putExtra("tab", 7 + page);
+                intent.putExtra("tab", TAB_DATA_MAIN + page);
                 activity.startActivity(intent);
             }
         });
@@ -494,9 +494,14 @@ public final class AppShell {
         bindDrawerItem(view, R.id.drawer_item_settings, TAB_SETTINGS, PagerActivity.class);
         bindDataPage(view, R.id.drawer_data_main, 0);
         bindDataPage(view, R.id.drawer_data_activity, 1);
-        bindDataPage(view, R.id.drawer_data_trades, 2);
-        bindDataPage(view, R.id.drawer_data_capture, 3);
-        bindDataPage(view, R.id.drawer_data_settings, 4);
+        // 9.4.0: Trades ya no es una página propia; su historial vive en
+        // Operaciones (grupo de Inicio). La fila del cajón se oculta.
+        View trades = view.findViewById(R.id.drawer_data_trades);
+        if (trades != null) {
+            trades.setVisibility(View.GONE);
+        }
+        bindDataPage(view, R.id.drawer_data_capture, 2);
+        bindDataPage(view, R.id.drawer_data_settings, 3);
 
         // Ayuda: cada entrada abre su pantalla (no son secciones del pager).
         bindDrawerAction(view, R.id.drawer_help_tutorial,

@@ -118,6 +118,21 @@ public final class Settings {
     }
 
     /**
+     * True si la captura debe crear operaciones del mercado (9.4.0).
+     *
+     * <p>En esta fase el interruptor solo se guarda y se enseña en Ajustes del
+     * cliente: conectarlo a la captura es la fase F5. Nace activado, como en la
+     * app instalada.</p>
+     */
+    public boolean recordMarketOperations() {
+        return prefs.getBoolean("dc_record_market_ops", true);
+    }
+
+    public void setRecordMarketOperations(boolean on) {
+        prefs.edit().putBoolean("dc_record_market_ops", on).apply();
+    }
+
+    /**
      * True si ya se avisó una vez de que quedan datos de la versión 1 sin
      * convertir (migración 1 → 2). El aviso no se repite en cada arranque.
      */
