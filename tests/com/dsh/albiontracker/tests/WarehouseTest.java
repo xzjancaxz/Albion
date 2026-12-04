@@ -321,20 +321,22 @@ final class WarehouseTest {
         Check.ok(page.contains("ops_wh_list_err_qty") && page.contains("ops_wh_list_err_price"),
                 "el diálogo valida unidades y precio con sus textos");
         Check.ok(move.contains("@string/ops_wh_move_title")
-                        && move.contains("@+id/move_search")
+                        && !move.contains("@+id/move_search")
                         && move.contains("@+id/move_list")
                         && move.contains("@+id/move_after")
                         && page.contains("R.string.ops_wh_moved"),
-                "la hoja de mover tiene buscador, lista y resumen, con su aviso");
+                "la hoja de mover tiene lista y resumen, sin buscador, con su aviso");
         Check.ok(page.contains("repo.listStock(null)")
                         && page.contains("updateMoveSelection(")
                         && page.contains("bg_city_dot_on"),
                 "la lista de ciudades marca la elegida y enseña su stock");
         Check.ok(page.contains("R.string.ops_wh_move_support")
-                        && page.contains("R.string.ops_wh_move_search")
                         && page.contains("R.string.ops_wh_move_after_value")
                         && move.contains("@string/ops_wh_move_after"),
                 "la hoja de mover usa los textos nuevos de apoyo y resumen");
+        Check.ok(page.contains("!Repository.MARKET_BLACK.equals(")
+                        && page.contains("Para almacenar/mover"),
+                "la hoja de mover no ofrece el Mercado Negro (está en Caerleon)");
         Check.ok(page.contains("repo.publishSellOrder("),
                 "poner en venta llama a publishSellOrder");
         Check.ok(page.contains("repo.updateStock(row.stock.withMarket(city))"),

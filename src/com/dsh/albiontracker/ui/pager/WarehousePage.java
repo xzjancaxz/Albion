@@ -1184,8 +1184,16 @@ public final class WarehousePage extends BasePage {
         if (activity == null) {
             return;
         }
-        final String[] keys = marketKeys == null
-                ? new String[0] : marketKeys.clone();
+        // Para almacenar/mover no se ofrece el Mercado Negro: está en Caerleon.
+        java.util.ArrayList<String> keep = new java.util.ArrayList<String>();
+        if (marketKeys != null) {
+            for (int i = 0; i < marketKeys.length; i++) {
+                if (!Repository.MARKET_BLACK.equals(marketKeys[i])) {
+                    keep.add(marketKeys[i]);
+                }
+            }
+        }
+        final String[] keys = keep.toArray(new String[keep.size()]);
         if (keys.length == 0) {
             Ui.toast(activity, R.string.ui_no_options);
             return;
@@ -1198,7 +1206,6 @@ public final class WarehousePage extends BasePage {
         final View content = LayoutInflater.from(activity)
                 .inflate(R.layout.dialog_warehouse_move, null);
         final TextView support = (TextView) content.findViewById(R.id.move_support);
-        final EditText search = (EditText) content.findViewById(R.id.move_search);
         final LinearLayout list = (LinearLayout) content.findViewById(R.id.move_list);
         final TextView afterView = (TextView) content.findViewById(R.id.move_after);
         final Button okButton = (Button) content.findViewById(R.id.move_ok);
@@ -1207,12 +1214,17 @@ public final class WarehousePage extends BasePage {
         final int quantity = row.stock.quantity();
         support.setText(getString(R.string.ops_wh_move_support, quantity,
                 row.stock.itemName(), row.stock.quality()));
-        search.setHint(R.string.ops_wh_move_search);
 
-        final int[] selected = {cityIndex(row.stock.market())};
-        if (selected[0] < 0 || selected[0] >= keys.length) {
-            selected[0] = 0;
+        // El índice debe buscarse en la lista YA filtrada: usar el índice de
+        // marketKeys (que incluye el Mercado Negro) desplazaría la selección.
+        int currentIndex = 0;
+        for (int i = 0; i < keys.length; i++) {
+            if (keys[i].equals(row.stock.market())) {
+                currentIndex = i;
+                break;
+            }
         }
+        final int[] selected = {currentIndex};
         final View[] optionViews = new View[keys.length];
         final View[] dots = new View[keys.length];
 
@@ -1265,28 +1277,6 @@ public final class WarehousePage extends BasePage {
             dots[i] = dot;
         }
 
-        search.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence text, int start, int count, int after) {
-                // sin acción
-            }
-
-            @Override
-            public void onTextChanged(CharSequence text, int start, int before, int count) {
-                // sin acción
-            }
-
-            @Override
-            public void afterTextChanged(Editable text) {
-                String query = text == null ? ""
-                        : text.toString().trim().toLowerCase(java.util.Locale.getDefault());
-                for (int i = 0; i < optionViews.length; i++) {
-                    String label = labels[i].toLowerCase(java.util.Locale.getDefault());
-                    optionViews[i].setVisibility(label.indexOf(query) < 0
-                            ? View.GONE : View.VISIBLE);
-                }
-            }
-        });
 
         final Dialog dialog = new BottomSheetDialog(activity);
         moveDialog = dialog;

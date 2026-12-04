@@ -44,22 +44,6 @@
             android:textColor="@color/m3_on_surface_variant"
             android:textSize="12sp" />
 
-        <EditText
-            android:id="@+id/move_search"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/bg_search"
-            android:imeOptions="actionSearch"
-            android:inputType="text"
-            android:maxLines="1"
-            android:minHeight="44dp"
-            android:paddingLeft="15dp"
-            android:paddingRight="15dp"
-            android:textColor="@color/m3_on_surface"
-            android:textColorHint="@color/m3_outline"
-            android:textSize="13sp" />
-
         <LinearLayout
             android:id="@+id/move_list"
             android:layout_width="match_parent"
