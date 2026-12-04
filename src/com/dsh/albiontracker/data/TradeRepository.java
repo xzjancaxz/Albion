@@ -904,6 +904,74 @@ final class TradeRepository {
         }
     }
 
+    // ------------------------------------------------------------------
+    // Compras directas (9.4.0)
+    // ------------------------------------------------------------------
+
+    /**
+     * Registra una compra directa tecleada en «Nueva orden» (9.4.0).
+     *
+     * <p>Es el modo del <b>0 %</b> del desplegable de impuesto: no hay orden ni
+     * tasa de publicación. En <b>una sola transacción</b>:</p>
+     * <ul>
+     *   <li>suma las unidades al almacén del mismo mercado con la fusión de
+     *       {@link #addToStock} (objeto, mercado, calidad y coste) y con
+     *       {@code price_with_tax = precio}: la compra directa no lleva
+     *       impuesto;</li>
+     *   <li>inserta la operación en {@code trades} con {@code kind='buy'},
+     *       {@code mode='direct'}, {@code source='manual'} y su calidad, para
+     *       que Operaciones la pinte como compra directa.</li>
+     * </ul>
+     *
+     * <p>No escribe nada en {@code orders} ni en {@code fees}: si la compra
+     * directa fallara, tampoco quedaría el stock.</p>
+     *
+     * @return id del trade creado
+     * @throws IllegalArgumentException si falta el objeto o el mercado, o la
+     *         calidad, la cantidad, el precio o la fecha no son válidos
+     */
+    public long recordManualPurchase(final String itemId, final String itemName,
+                                     final String market, final int quality,
+                                     final long unitPrice, final int quantity,
+                                     final long at) {
+        final ManualPurchase purchase = ManualPurchase.of(itemId, itemName, market, quality,
+                unitPrice, quantity, at);
+        repository.acquireReader();
+        try {
+            Long id = write(new Write<Long>() {
+                @Override
+                public Long run(SQLiteDatabase database) {
+                    database.beginTransaction();
+                    try {
+                        addToStock(database, purchase.market(), purchase.itemId(),
+                                purchase.itemName(), purchase.quality(), purchase.quantity(),
+                                purchase.unitPrice(), purchase.priceWithTax());
+                        ContentValues values = new ContentValues();
+                        values.put("item_id", purchase.itemId());
+                        values.put("item_name", purchase.itemName());
+                        values.put("market", purchase.market());
+                        values.put("kind", purchase.kind());
+                        values.put("price", purchase.unitPrice());
+                        values.put("quantity", purchase.quantity());
+                        values.put("at", purchase.at());
+                        values.putNull("dedupe");
+                        values.put("quality", purchase.quality());
+                        values.put("mode", purchase.mode());
+                        values.put("source", purchase.source());
+                        long tradeId = database.insertOrThrow("trades", null, values);
+                        database.setTransactionSuccessful();
+                        return Long.valueOf(tradeId);
+                    } finally {
+                        database.endTransaction();
+                    }
+                }
+            });
+            return id.longValue();
+        } finally {
+            repository.releaseReader();
+        }
+    }
+
     /**
      * Coloca una orden de compra (9.4.0): inserta la fila en {@code orders}
      * con su ciclo de vida y anota la tasa de publicación en {@code fees},

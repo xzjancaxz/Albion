@@ -1112,6 +1112,23 @@ public final class Repository {
     }
 
     /**
+     * Registra una compra directa desde «Nueva orden» (9.4.0): trade con
+     * {@code mode='direct'} y {@code source='manual'} más las unidades en el
+     * almacén del mismo mercado, todo en una transacción
+     * ({@link TradeRepository#recordManualPurchase}).
+     *
+     * <p>La compra directa no crea orden ni cargo de publicación: eso es
+     * exclusivo del modo «Orden de compra (2,5 %)».</p>
+     *
+     * @return id del trade creado
+     */
+    public long recordManualPurchase(String itemId, String itemName, String market, int quality,
+                                     long unitPrice, int quantity, long at) {
+        return trades.recordManualPurchase(itemId, itemName, market, quality, unitPrice,
+                quantity, at);
+    }
+
+    /**
      * Coloca una orden de compra 9.4.0: orden + cargo de publicación en una
      * transacción ({@link TradeRepository#placeBuyOrder(Order)}).
      *

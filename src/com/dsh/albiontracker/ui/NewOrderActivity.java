@@ -22,9 +22,14 @@ import com.dsh.albiontracker.data.Repository;
 import com.dsh.albiontracker.data.Tax;
 
 /**
- * Alta de una orden de compra: objeto elegido con el selector de iconos,
+ * Alta de una operación de compra: objeto elegido con el selector de iconos,
  * mercado, impuesto de compra, paso de los botones -/+, precio autorrellenado
  * y cantidad. Muestra el total estimado con impuesto.
+ *
+ * <p>El desplegable de impuesto elige el modo, igual que en la 9.4.0:
+ * «Orden de compra (2,5 %)» crea una orden con su tasa de publicación y
+ * «Compra directa (0 %)» registra una compra directa manual en Operaciones y
+ * suma las unidades al Almacén, sin orden ni cargo.</p>
  *
  * <p>Mercado e impuesto son campos {@code TextView} con fondo de campo que
  * abren un {@link Dropdown} con el mismo lenguaje visual que Catálogo y
@@ -549,7 +554,7 @@ public class NewOrderActivity extends BaseActivity {
     }
 
     // ------------------------------------------------------------------
-    // Alta de la orden
+    // Alta de la operación
     // ------------------------------------------------------------------
 
     private void placeOrder() {
@@ -579,15 +584,28 @@ public class NewOrderActivity extends BaseActivity {
             return;
         }
 
-        final Order order = new Order(market, itemId, TradeFormSupport.safe(itemName),
-                currentQuality(), price, taxBp, (int) quantity);
+        // El modo lo decide el impuesto elegido, igual que en la 9.4.0:
+        // «Orden de compra (2,5 %)» → orden; «Compra directa (0 %)» → directa.
+        final boolean direct = taxBp == Tax.DIRECT_TAX_BP;
+        final String name = TradeFormSupport.safe(itemName);
+        final int quality = currentQuality();
+        final int units = (int) quantity;
+        final long now = System.currentTimeMillis();
+        final Order order = direct ? null
+                : new Order(market, itemId, name, quality, price, taxBp, units);
         placeButton.setEnabled(false);
         com.dsh.albiontracker.ui.DataThread.run(new Runnable() {
             @Override
             public void run() {
                 boolean ok;
                 try {
-                    repo.placeBuyOrder(order);
+                    if (direct) {
+                        // Compra directa: trade + almacén, sin orden ni tasa.
+                        repo.recordManualPurchase(itemId, name, market, quality,
+                                price, units, now);
+                    } else {
+                        repo.placeBuyOrder(order);
+                    }
                     ok = true;
                 } catch (RuntimeException e) {
                     ok = false;
@@ -600,7 +618,8 @@ public class NewOrderActivity extends BaseActivity {
                             return;
                         }
                         if (success) {
-                            Ui.toast(NewOrderActivity.this, R.string.new_order_ok);
+                            Ui.toast(NewOrderActivity.this, direct
+                                    ? R.string.ops_purchase_ok : R.string.new_order_ok);
                             finish();
                         } else {
                             placeButton.setEnabled(true);
