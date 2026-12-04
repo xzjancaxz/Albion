@@ -587,7 +587,7 @@ public class NewOrderActivity extends BaseActivity {
             public void run() {
                 boolean ok;
                 try {
-                    repo.insertOrder(order);
+                    repo.placeBuyOrder(order);
                     ok = true;
                 } catch (RuntimeException e) {
                     ok = false;

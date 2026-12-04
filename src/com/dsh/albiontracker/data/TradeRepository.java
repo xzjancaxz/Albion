@@ -328,10 +328,6 @@ final class TradeRepository {
     /** Filas máximas por fuente: la página enseña el historial reciente. */
     private static final int OPERATIONS_LIMIT = 500;
 
-    /** Motivos de cargo que se muestran como pérdida de la orden. */
-    private static final String LOSS_KINDS_SQL =
-            "'loss','cancel','cancelled','cancellation'";
-
     /**
      * Une las tres fuentes del historial del mercado en una sola lista.
      *
@@ -343,8 +339,9 @@ final class TradeRepository {
      *
      * <p>Los cargos de una orden de compra salen del libro {@code fees} con
      * subconsultas por fila, así no se hace una consulta por operación: el
-     * impuesto es la suma de todos sus cargos y la pérdida se aparta según el
-     * motivo ({@code loss/cancel/cancellation}).</p>
+     * impuesto es la suma de todos sus cargos y la pérdida sale de
+     * {@code orders.fee_lost}, que es donde el ciclo de vida anota lo perdido
+     * al cancelar.</p>
      */
     public List<Operation> operations() {
         List<Operation> out = new ArrayList<Operation>();
@@ -424,18 +421,87 @@ final class TradeRepository {
         }
     }
 
+    /**
+     * Órdenes de compra abiertas para la página Órdenes.
+     *
+     * @param market mercado a filtrar; {@code null} para todos
+     */
+    public List<Operation> listOpenOrderOperations(String market) {
+        List<Operation> out = new ArrayList<Operation>();
+        repository.acquireReader();
+        try {
+            readOrderOperations(db(), out, OrderCycle.STATUS_OPEN, market);
+        } catch (RuntimeException error) {
+            AppLog.failure("Repository", "Repository#listOpenOrderOperations", error);
+        } finally {
+            repository.releaseReader();
+        }
+        Operations.sortNewestFirst(out);
+        return out;
+    }
+
+    /**
+     * Órdenes de venta para la pestaña Ventas: abiertas, completadas y
+     * canceladas, de la más reciente a la más antigua.
+     *
+     * @param market mercado a filtrar; {@code null} para todos
+     */
+    public List<Operation> listSellOrderOperations(String market) {
+        List<Operation> out = new ArrayList<Operation>();
+        repository.acquireReader();
+        try {
+            readSellOrderOperations(db(), out, market);
+        } catch (RuntimeException error) {
+            AppLog.failure("Repository", "Repository#listSellOrderOperations", error);
+        } finally {
+            repository.releaseReader();
+        }
+        Operations.sortNewestFirst(out);
+        return out;
+    }
+
     private static void readOrderOperations(SQLiteDatabase db, List<Operation> out) {
+        readOrderOperations(db, out, null, null);
+    }
+
+    /**
+     * Lee las órdenes de compra con sus cargos.
+     *
+     * @param status {@code open}/{@code filled}/{@code cancelled}; {@code null}
+     *               para todas (lo usa la página Operaciones)
+     * @param market mercado a filtrar; {@code null} para todos
+     */
+    private static void readOrderOperations(SQLiteDatabase db, List<Operation> out,
+                                            String status, String market) {
         Cursor c = null;
         try {
-            c = db.rawQuery("SELECT o._id, o.item_id, o.item_name, o.market, o.quality,"
+            StringBuilder sql = new StringBuilder(
+                    "SELECT o._id, o.item_id, o.item_name, o.market, o.quality,"
                     + " o.base_price, o.requested, o.received, o.created_at, o.source,"
                     + " COALESCE((SELECT SUM(f.amount) FROM fees f"
                     + "   WHERE f.ref_type='order' AND f.ref_id=o._id), 0),"
-                    + " COALESCE((SELECT SUM(f.amount) FROM fees f"
-                    + "   WHERE f.ref_type='order' AND f.ref_id=o._id"
-                    + "   AND f.kind IN (" + LOSS_KINDS_SQL + ")), 0)"
-                    + " FROM orders o ORDER BY o.created_at DESC, o._id DESC LIMIT "
-                    + OPERATIONS_LIMIT, null);
+                    + " COALESCE(o.fee_lost, 0), COALESCE(o.status, 'open')"
+                    + " FROM orders o");
+            ArrayList<String> args = new ArrayList<String>();
+            StringBuilder where = new StringBuilder();
+            if (status != null) {
+                where.append("o.status = ?");
+                args.add(status);
+            }
+            if (market != null) {
+                if (where.length() > 0) {
+                    where.append(" AND ");
+                }
+                where.append("o.market = ?");
+                args.add(market);
+            }
+            if (where.length() > 0) {
+                sql.append(" WHERE ").append(where);
+            }
+            sql.append(" ORDER BY o.created_at DESC, o._id DESC LIMIT ")
+                    .append(OPERATIONS_LIMIT);
+            c = db.rawQuery(sql.toString(),
+                    args.isEmpty() ? null : args.toArray(new String[args.size()]));
             while (c.moveToNext()) {
                 out.add(Operation.fromOrder(
                         c.getLong(0),      // _id
@@ -448,8 +514,9 @@ final class TradeRepository {
                         c.getInt(7),       // received
                         c.getLong(8),      // created_at
                         c.getString(9),    // source
-                        c.getLong(10),     // tax
-                        c.getLong(11)));   // lost
+                        c.getLong(10),     // tax (suma de fees)
+                        c.getLong(11),     // lost (orders.fee_lost)
+                        c.getString(12))); // status
             }
         } catch (RuntimeException error) {
             AppLog.failure("Repository", "Repository#readOrderOperations", error);
@@ -459,12 +526,25 @@ final class TradeRepository {
     }
 
     private static void readSellOrderOperations(SQLiteDatabase db, List<Operation> out) {
+        readSellOrderOperations(db, out, null);
+    }
+
+    private static void readSellOrderOperations(SQLiteDatabase db, List<Operation> out,
+                                                String market) {
         Cursor c = null;
         try {
-            c = db.rawQuery("SELECT _id, item_id, item_name, market, quality, listed, sold,"
+            StringBuilder sql = new StringBuilder(
+                    "SELECT _id, item_id, item_name, market, quality, listed, sold,"
                     + " base_price, fee_paid, fee_lost, status, source, created_at"
-                    + " FROM sell_orders ORDER BY created_at DESC, _id DESC LIMIT "
-                    + OPERATIONS_LIMIT, null);
+                    + " FROM sell_orders");
+            String[] args = null;
+            if (market != null) {
+                sql.append(" WHERE market = ?");
+                args = new String[]{market};
+            }
+            sql.append(" ORDER BY created_at DESC, _id DESC LIMIT ")
+                    .append(OPERATIONS_LIMIT);
+            c = db.rawQuery(sql.toString(), args);
             while (c.moveToNext()) {
                 out.add(Operation.fromSellOrder(
                         c.getLong(0),      // _id
@@ -583,6 +663,195 @@ final class TradeRepository {
     }
 
     /**
+     * Coloca una orden de compra (9.4.0): inserta la fila en {@code orders}
+     * con su ciclo de vida y anota la tasa de publicación en {@code fees},
+     * todo en <b>una sola transacción</b>.
+     *
+     * <p>La orden nace {@code open} y manual, con {@code fee_paid} igual a la
+     * tasa (2,5 % del valor), {@code fee_lost = 0} y {@code closed_at = 0}.
+     * Si el cargo no se puede insertar, la orden tampoco queda.</p>
+     *
+     * @return id de la orden creada
+     */
+    public long placeBuyOrder(final Order o) {
+        if (o == null) {
+            throw new IllegalArgumentException("order == null");
+        }
+        repository.acquireReader();
+        try {
+            Long id = write(new Write<Long>() {
+                @Override
+                public Long run(SQLiteDatabase database) {
+                    long created = o.createdAt() > 0L
+                            ? o.createdAt() : System.currentTimeMillis();
+                    long feeAmount = OrderCycle.fee(o.requested(), o.basePrice());
+                    long orderValue = OrderCycle.total(o.requested(), o.basePrice());
+                    database.beginTransaction();
+                    try {
+                        ContentValues values = new ContentValues();
+                        values.put("market", o.market());
+                        values.put("item_id", o.itemId());
+                        values.put("item_name", o.itemName());
+                        values.put("quality", o.quality());
+                        values.put("base_price", o.basePrice());
+                        values.put("tax_bp", o.taxBp());
+                        values.put("price_with_tax", o.priceWithTax());
+                        values.put("requested", o.requested());
+                        values.put("received", o.received());
+                        values.put("created_at", created);
+                        values.put("status", OrderCycle.STATUS_OPEN);
+                        values.put("game_id", "");
+                        values.put("fee_paid", feeAmount);
+                        values.put("fee_lost", 0L);
+                        values.put("closed_at", 0L);
+                        values.put("expires_at", 0L);
+                        values.put("source", Operation.SOURCE_MANUAL);
+                        long orderId = database.insertOrThrow(Db.T_ORDERS, null, values);
+
+                        ContentValues fee = new ContentValues();
+                        fee.put("ref_type", OrderCycle.REF_TYPE);
+                        fee.put("ref_id", orderId);
+                        fee.put("kind", OrderCycle.KIND_PUBLICATION);
+                        fee.put("amount", feeAmount);
+                        fee.put("order_value", orderValue);
+                        fee.put("at", created);
+                        database.insertOrThrow("fees", null, fee);
+
+                        database.setTransactionSuccessful();
+                        return Long.valueOf(orderId);
+                    } finally {
+                        database.endTransaction();
+                    }
+                }
+            });
+            return id.longValue();
+        } finally {
+            repository.releaseReader();
+        }
+    }
+
+    /**
+     * Modifica precio y/o cantidad de una orden de compra abierta.
+     *
+     * <p>La modificación se cobra <b>entera</b> sobre el valor nuevo, incluida
+     * la diferencia: {@code tasa = 2,5 % de (precio × cantidad)}. El cargo se
+     * apunta en {@code fees} como {@code modification} y se acumula en
+     * {@code orders.fee_paid} dentro de la misma transacción.</p>
+     *
+     * <p>No se puede pedir menos de lo ya recibido.</p>
+     *
+     * @return tasa de modificación cobrada
+     * @throws IllegalArgumentException si la orden no existe o no está abierta,
+     *         o si la cantidad nueva es menor que lo recibido
+     */
+    public long modifyOrder(final long id, final long newBasePrice, final int newRequested) {
+        if (newBasePrice <= 0L) {
+            throw new IllegalArgumentException("newBasePrice <= 0: " + newBasePrice);
+        }
+        if (newRequested < 1) {
+            throw new IllegalArgumentException("newRequested < 1: " + newRequested);
+        }
+        repository.acquireReader();
+        try {
+            Long fee = write(new Write<Long>() {
+                @Override
+                public Long run(SQLiteDatabase database) {
+                    database.beginTransaction();
+                    try {
+                        Order current = findOrder(database, id);
+                        if (current == null) {
+                            throw new IllegalArgumentException("orden inexistente: " + id);
+                        }
+                        if (!current.isOpen()) {
+                            throw new IllegalArgumentException("orden cerrada: " + id);
+                        }
+                        if (!OrderCycle.validRequested(newRequested, current.received())) {
+                            throw new IllegalArgumentException("pedido por debajo de lo recibido: "
+                                    + newRequested + "/" + current.received());
+                        }
+                        long value = OrderCycle.total(newRequested, newBasePrice);
+                        long modificationFee = OrderCycle.fee(newRequested, newBasePrice);
+                        long paid = OrderCycle.accumulatedFee(current.feePaid(),
+                                modificationFee);
+                        long at = System.currentTimeMillis();
+
+                        ContentValues values = new ContentValues();
+                        values.put("base_price", newBasePrice);
+                        values.put("price_with_tax",
+                                Tax.withTax(newBasePrice, current.taxBp()));
+                        values.put("requested", newRequested);
+                        values.put("fee_paid", paid);
+                        database.update(Db.T_ORDERS, values, "_id = ?",
+                                Repository.idArgs(id));
+
+                        ContentValues charge = new ContentValues();
+                        charge.put("ref_type", OrderCycle.REF_TYPE);
+                        charge.put("ref_id", id);
+                        charge.put("kind", OrderCycle.KIND_MODIFICATION);
+                        charge.put("amount", modificationFee);
+                        charge.put("order_value", value);
+                        charge.put("at", at);
+                        database.insertOrThrow("fees", null, charge);
+
+                        database.setTransactionSuccessful();
+                        return Long.valueOf(modificationFee);
+                    } finally {
+                        database.endTransaction();
+                    }
+                }
+            });
+            return fee.longValue();
+        } finally {
+            repository.releaseReader();
+        }
+    }
+
+    /**
+     * Cancela una orden de compra sin borrar la fila.
+     *
+     * <p>Queda {@code cancelled}, con {@code closed_at = ahora} y
+     * {@code fee_lost = fee_paid}: todo lo pagado se registra como pérdida y
+     * Operaciones sigue enseñando la orden con su historial.</p>
+     *
+     * @return filas afectadas (0 si ya estaba cancelada)
+     */
+    public int cancelOrder(final long id) {
+        repository.acquireReader();
+        try {
+            Integer updated = write(new Write<Integer>() {
+                @Override
+                public Integer run(SQLiteDatabase database) {
+                    database.beginTransaction();
+                    try {
+                        Order current = findOrder(database, id);
+                        if (current == null) {
+                            throw new IllegalArgumentException("orden inexistente: " + id);
+                        }
+                        if (!current.isOpen()) {
+                            // Cancelada o completada: no hay nada que cerrar.
+                            database.setTransactionSuccessful();
+                            return Integer.valueOf(0);
+                        }
+                        ContentValues values = new ContentValues();
+                        values.put("status", OrderCycle.STATUS_CANCELLED);
+                        values.put("closed_at", System.currentTimeMillis());
+                        values.put("fee_lost", OrderCycle.lossOnCancel(current.feePaid()));
+                        int rows = database.update(Db.T_ORDERS, values, "_id = ?",
+                                Repository.idArgs(id));
+                        database.setTransactionSuccessful();
+                        return Integer.valueOf(rows);
+                    } finally {
+                        database.endTransaction();
+                    }
+                }
+            });
+            return updated.intValue();
+        } finally {
+            repository.releaseReader();
+        }
+    }
+
+    /**
      * Actualiza una orden existente. No toca {@code created_at}: la fecha de
      * creación es histórica.
      *
@@ -673,8 +942,12 @@ final class TradeRepository {
     }
 
     /**
-     * Recibe unidades de una orden: suma stock, incrementa {@code received} y
-     * borra la orden si queda completa. Todo en una transacción.
+     * Recibe unidades de una orden: suma stock, incrementa {@code received} y,
+     * cuando ya está todo, la pasa a {@code filled} con su fecha de cierre.
+     *
+     * <p>La fila <b>no se borra</b>: completar la orden la envía a Operaciones
+     * con su historial de impuestos, igual que cancelarla. Todo va en una
+     * transacción.</p>
      *
      * @param orderId  id de la orden
      * @param quantity unidades recibidas (se recorta a lo pendiente)
@@ -694,20 +967,24 @@ final class TradeRepository {
                         if (o == null) {
                             throw new IllegalArgumentException("orden inexistente: " + orderId);
                         }
+                        if (!o.isOpen()) {
+                            // Cancelada o completada: no se recibe nada más.
+                            database.setTransactionSuccessful();
+                            return null;
+                        }
                         int remaining = o.remaining();
                         if (remaining > 0) {
                             int qty = quantity < remaining ? quantity : remaining;
                             addToStock(database, o, qty);
                             int received = o.received() + qty;
+                            ContentValues values = new ContentValues();
+                            values.put("received", received);
                             if (received >= o.requested()) {
-                                database.delete(Db.T_ORDERS, "_id = ?",
-                                        Repository.idArgs(orderId));
-                            } else {
-                                ContentValues values = new ContentValues();
-                                values.put("received", received);
-                                database.update(Db.T_ORDERS, values, "_id = ?",
-                                        Repository.idArgs(orderId));
+                                values.put("status", OrderCycle.STATUS_FILLED);
+                                values.put("closed_at", System.currentTimeMillis());
                             }
+                            database.update(Db.T_ORDERS, values, "_id = ?",
+                                    Repository.idArgs(orderId));
                         }
                         database.setTransactionSuccessful();
                     } finally {
@@ -989,6 +1266,82 @@ final class TradeRepository {
         }
     }
 
+    /**
+     * Cancela una orden de venta abierta (9.4.0).
+     *
+     * <p>En <b>una transacción</b>: las unidades no vendidas
+     * ({@code listed - sold}) vuelven al Almacén en su mercado y con el coste
+     * unitario original del lote ({@code cost_base_price} /
+     * {@code cost_price_with_tax}); después la orden queda {@code cancelled},
+     * con {@code closed_at = ahora} y {@code fee_lost = fee_paid}. La fila no
+     * se borra: sigue en Operaciones como pérdida.</p>
+     *
+     * @return filas afectadas (0 si ya estaba cancelada)
+     */
+    public int cancelSellOrder(final long id) {
+        repository.acquireReader();
+        try {
+            Integer updated = write(new Write<Integer>() {
+                @Override
+                public Integer run(SQLiteDatabase database) {
+                    database.beginTransaction();
+                    Cursor c = null;
+                    try {
+                        c = database.query("sell_orders",
+                                new String[]{"listed", "sold", "market", "item_id",
+                                        "item_name", "quality", "cost_base_price",
+                                        "cost_price_with_tax", "fee_paid", "status"},
+                                "_id = ?", Repository.idArgs(id), null, null, null, "1");
+                        if (!c.moveToFirst()) {
+                            throw new IllegalArgumentException("orden de venta inexistente: "
+                                    + id);
+                        }
+                        int listed = c.getInt(0);
+                        int sold = c.getInt(1);
+                        String market = c.getString(2);
+                        String itemId = c.getString(3);
+                        String itemName = c.getString(4);
+                        int quality = c.getInt(5);
+                        long costBase = c.getLong(6);
+                        long costWithTax = c.getLong(7);
+                        long feePaid = c.getLong(8);
+                        String status = c.getString(9);
+                        boolean open = status == null || status.length() == 0
+                                || OrderCycle.STATUS_OPEN.equals(status);
+                        if (!open) {
+                            // Cancelada o completada: no hay nada que devolver.
+                            database.setTransactionSuccessful();
+                            return Integer.valueOf(0);
+                        }
+                        Repository.closeQuietly(c);
+                        c = null;
+
+                        int unsold = OrderCycle.unsoldUnits(listed, sold);
+                        if (unsold > 0) {
+                            addToStock(database, market, itemId, itemName, quality,
+                                    unsold, costBase, costWithTax);
+                        }
+
+                        ContentValues values = new ContentValues();
+                        values.put("status", OrderCycle.STATUS_CANCELLED);
+                        values.put("closed_at", System.currentTimeMillis());
+                        values.put("fee_lost", OrderCycle.lossOnCancel(feePaid));
+                        int rows = database.update("sell_orders", values, "_id = ?",
+                                Repository.idArgs(id));
+                        database.setTransactionSuccessful();
+                        return Integer.valueOf(rows);
+                    } finally {
+                        Repository.closeQuietly(c);
+                        database.endTransaction();
+                    }
+                }
+            });
+            return updated.intValue();
+        } finally {
+            repository.releaseReader();
+        }
+    }
+
     // ------------------------------------------------------------------
     // Ventas
     // ------------------------------------------------------------------
@@ -1137,6 +1490,20 @@ final class TradeRepository {
      * filas separadas (igual que la web), para no falsear el coste medio.
      */
     private static void addToStock(SQLiteDatabase db, Order o, int quantity) {
+        addToStock(db, o.market(), o.itemId(), o.itemName(), o.quality(), quantity,
+                o.basePrice(), o.priceWithTax());
+    }
+
+    /**
+     * Suma unidades al almacén con su coste unitario.
+     *
+     * <p>Se fusiona con una fila existente solo cuando coinciden mercado,
+     * objeto, calidad, tipo de venta y <b>también</b> el coste: dos compras al
+     * mismo precio se agrupan, a distinto precio quedan en filas separadas.</p>
+     */
+    private static void addToStock(SQLiteDatabase db, String market, String itemId,
+                                   String itemName, int quality, int quantity,
+                                   long basePrice, long priceWithTax) {
         Cursor c = null;
         long existingId = -1L;
         int existingQuantity = 0;
@@ -1144,8 +1511,8 @@ final class TradeRepository {
             c = db.query(Db.T_STOCK, new String[]{"_id", "quantity"},
                     "market = ? AND item_id = ? AND quality = ? AND order_sale = 0"
                             + " AND base_price = ? AND price_with_tax = ?",
-                    new String[]{o.market(), o.itemId(), Integer.toString(o.quality()),
-                            Long.toString(o.basePrice()), Long.toString(o.priceWithTax())},
+                    new String[]{market, itemId, Integer.toString(quality),
+                            Long.toString(basePrice), Long.toString(priceWithTax)},
                     null, null, "_id ASC", "1");
             if (c.moveToFirst()) {
                 existingId = c.getLong(0);
@@ -1161,13 +1528,13 @@ final class TradeRepository {
             return;
         }
         ContentValues values = new ContentValues();
-        values.put("market", o.market());
-        values.put("item_id", o.itemId());
-        values.put("item_name", o.itemName());
-        values.put("quality", o.quality());
+        values.put("market", market);
+        values.put("item_id", itemId);
+        values.put("item_name", itemName);
+        values.put("quality", quality);
         values.put("quantity", quantity);
-        values.put("base_price", o.basePrice());
-        values.put("price_with_tax", o.priceWithTax());
+        values.put("base_price", basePrice);
+        values.put("price_with_tax", priceWithTax);
         values.put("order_sale", 0);
         db.insertOrThrow(Db.T_STOCK, null, values);
     }
@@ -1198,6 +1565,11 @@ final class TradeRepository {
         int requested = Math.max(1, c.getInt(8));
         int received = clamp(c.getInt(9), 0, requested);
         long createdAt = Math.max(0L, c.getLong(10));
+        String status = text(c.getString(11));
+        String source = text(c.getString(12));
+        long feePaid = Math.max(0L, c.getLong(13));
+        long feeLost = clampLong(c.getLong(14), 0L, feePaid);
+        long closedAt = Math.max(0L, c.getLong(15));
         return new Order(
                 c.getLong(0),   // _id
                 market,
@@ -1209,7 +1581,15 @@ final class TradeRepository {
                 priceWithTax,
                 requested,
                 received,
-                createdAt);
+                createdAt)
+                .withLifecycle(
+                        status == null || status.length() == 0
+                                ? OrderCycle.STATUS_OPEN : status,
+                        source == null || source.length() == 0
+                                ? Operation.SOURCE_MANUAL : source,
+                        feePaid,
+                        feeLost,
+                        closedAt);
     }
 
     /**
@@ -1268,6 +1648,14 @@ final class TradeRepository {
 
     /** Recorta un entero al rango [{@code min}, {@code max}]. */
     private static int clamp(int value, int min, int max) {
+        if (value < min) {
+            return min;
+        }
+        return value > max ? max : value;
+    }
+
+    /** Recorta un importe al rango [{@code min}, {@code max}]. */
+    private static long clampLong(long value, long min, long max) {
         if (value < min) {
             return min;
         }

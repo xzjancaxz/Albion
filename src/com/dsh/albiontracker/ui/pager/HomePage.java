@@ -426,9 +426,11 @@ public class HomePage extends BasePage {
     }
 
     /**
-     * Órdenes con unidades pendientes de recibir. Las completas se borran al
-     * recibirlas, así que en la práctica todas las listadas están abiertas; se
-     * comprueba {@code remaining()} por si quedara alguna a medias.
+     * Órdenes abiertas con unidades pendientes de recibir.
+     *
+     * <p>Desde la 9.4.0 completar o cancelar no borra la fila (Operaciones
+     * necesita el historial), así que además de quedar pendiente hay que
+     * comprobar que el estado siga siendo {@code open}.</p>
      */
     private static int countOpenOrders(Repository repo) {
         List<Order> orders = repo.listOrders(null);
@@ -438,7 +440,7 @@ public class HomePage extends BasePage {
         int open = 0;
         for (int i = 0; i < orders.size(); i++) {
             Order order = orders.get(i);
-            if (order != null && order.remaining() > 0) {
+            if (order != null && order.isOpen() && order.remaining() > 0) {
                 open++;
             }
         }

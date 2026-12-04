@@ -134,6 +134,30 @@
     <string name="orders_received_ok">Receipt logged</string>
     <string name="orders_deleted">Order deleted</string>
 
+    <!-- 9.4.0 lifecycle: Buy/Sell chips, states, modify and cancel. -->
+    <string name="ord_cancel">Cancel</string>
+    <string name="ord_cancel_message">The unused part of the fee will be lost. Units already received stay in the Warehouse.</string>
+    <string name="ord_cancel_offer">Cancel offer</string>
+    <string name="ord_cancel_sell_message">Unsold units return to the Warehouse at their original cost.</string>
+    <string name="ord_cancel_sell_title">Cancel the offer?</string>
+    <string name="ord_cancel_title">Cancel the order?</string>
+    <string name="ord_cancelled">Order cancelled</string>
+    <string name="ord_empty_buy">No open buy orders.</string>
+    <string name="ord_empty_sell">No open sell offers.</string>
+    <string name="ord_fee_label">Tax %1$s</string>
+    <string name="ord_modify">Modify</string>
+    <string name="ord_modify_title">Modify order</string>
+    <string name="ord_note_buy">When completed or cancelled, the order moves to Operations with its fee history.</string>
+    <string name="ord_note_sell">Unsold units return to the Warehouse at their original cost if it expires or you cancel it.</string>
+    <string name="ord_offer_cancelled">Offer cancelled</string>
+    <string name="ord_progress_filled">Filled %1$d of %2$d</string>
+    <string name="ord_progress_sold">Sold %1$d of %2$d</string>
+    <string name="ord_status_cancelled">Cancelled</string>
+    <string name="ord_status_filled">Completed</string>
+    <string name="ord_status_open">Open</string>
+    <string name="ord_summary_buy">Open: %1$d</string>
+    <string name="ord_summary_sell">Open: %1$d</string>
+
     <string name="new_order_title">New order</string>
     <string name="new_order_market">Market</string>
     <string name="new_order_purchase_tax">Purchase tax</string>

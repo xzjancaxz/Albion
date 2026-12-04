@@ -51,16 +51,20 @@ public final class Repository {
 
     static final String[] ORDERS_COLS = {
             "_id", "market", "item_id", "item_name", "quality", "base_price", "tax_bp",
-            "price_with_tax", "requested", "received", "created_at"};
+            "price_with_tax", "requested", "received", "created_at", "status", "source",
+            "fee_paid", "fee_lost", "closed_at"};
 
     /**
      * Proyección de órdenes para la copia de seguridad: las mismas columnas
-     * más {@code source} (esquema 22), para que un respaldo conserve el origen
-     * manual/captura de cada orden.
+     * más {@code source} (esquema 22) y el ciclo de vida 9.4.0
+     * ({@code status}, {@code game_id}, {@code fee_paid}, {@code fee_lost},
+     * {@code closed_at}, {@code expires_at}), para que un respaldo conserve el
+     * origen y el estado de cada orden.
      */
     static final String[] ORDERS_BACKUP_COLS = {
             "_id", "market", "item_id", "item_name", "quality", "base_price", "tax_bp",
-            "price_with_tax", "requested", "received", "created_at", "source"};
+            "price_with_tax", "requested", "received", "created_at", "source",
+            "status", "game_id", "fee_paid", "fee_lost", "closed_at", "expires_at"};
 
     static final String[] STOCK_COLS = {
             "_id", "market", "item_id", "item_name", "quality", "quantity", "base_price",
@@ -1092,6 +1096,65 @@ public final class Repository {
     }
 
     /**
+     * Coloca una orden de compra 9.4.0: orden + cargo de publicación en una
+     * transacción ({@link TradeRepository#placeBuyOrder(Order)}).
+     *
+     * @return id de la orden creada
+     */
+    public long placeBuyOrder(Order o) {
+        return trades.placeBuyOrder(o);
+    }
+
+    /**
+     * Modifica precio y/o cantidad de una orden abierta y cobra la tasa de
+     * modificación completa ({@link TradeRepository#modifyOrder}).
+     *
+     * @return tasa de modificación cobrada
+     */
+    public long modifyOrder(long id, long newBasePrice, int newRequested) {
+        return trades.modifyOrder(id, newBasePrice, newRequested);
+    }
+
+    /**
+     * Cancela una orden de compra sin borrarla: queda como historial en
+     * Operaciones con {@code fee_lost = fee_paid}.
+     *
+     * @return filas afectadas (0 si ya estaba cancelada)
+     */
+    public int cancelOrder(long id) {
+        return trades.cancelOrder(id);
+    }
+
+    /**
+     * Órdenes de compra abiertas, ya traducidas para la página Órdenes.
+     *
+     * @param market mercado a filtrar; {@code null} para todos
+     */
+    public List<Operation> listOpenOrderOperations(String market) {
+        return trades.listOpenOrderOperations(market);
+    }
+
+    /**
+     * Órdenes de venta (abiertas, completadas y canceladas) para la pestaña
+     * Ventas de la página Órdenes.
+     *
+     * @param market mercado a filtrar; {@code null} para todos
+     */
+    public List<Operation> listSellOrderOperations(String market) {
+        return trades.listSellOrderOperations(market);
+    }
+
+    /**
+     * Cancela una orden de venta y devuelve al Almacén las unidades no
+     * vendidas con su coste original.
+     *
+     * @return filas afectadas (0 si ya estaba cancelada)
+     */
+    public int cancelSellOrder(long id) {
+        return trades.cancelSellOrder(id);
+    }
+
+    /**
      * Actualiza una orden existente. No toca {@code created_at}: la fecha de
      * creación es histórica.
      *
@@ -1116,8 +1179,9 @@ public final class Repository {
     }
 
     /**
-     * Recibe unidades de una orden: suma stock, incrementa {@code received} y
-     * borra la orden si queda completa. Todo en una transacción.
+     * Recibe unidades de una orden: suma stock, incrementa {@code received} y,
+     * al completarse, la cierra como {@code filled} sin borrarla. Todo en una
+     * transacción.
      *
      * @param orderId  id de la orden
      * @param quantity unidades recibidas (se recorta a lo pendiente)
@@ -1593,9 +1657,13 @@ public final class Repository {
         long marketInvestment = 0L;
         Cursor orders = null;
         try {
+            // Solo órdenes abiertas: cancelar ya no borra la fila, así que
+            // sin el filtro una orden cancelada seguiría contando como
+            // capital comprometido en el Resumen.
             orders = db.query(Db.T_ORDERS,
                     new String[]{"price_with_tax", "requested", "received"},
-                    "requested > received", null, null, null, null);
+                    "requested > received AND status = 'open'",
+                    null, null, null, null);
             while (orders.moveToNext()) {
                 long pending = orders.getInt(1) - orders.getInt(2);
                 marketInvestment += orders.getLong(0) * pending;
@@ -2182,6 +2250,14 @@ public final class Repository {
                 o.put("received", c.getInt(9));
                 o.put("createdAt", c.getLong(10));
                 o.put("source", c.isNull(11) ? "manual" : c.getString(11));
+                // Ciclo de vida 9.4.0: sin estos campos, restaurar una copia
+                // convertía una orden cancelada en una abierta sin pérdida.
+                o.put("status", c.isNull(12) ? OrderCycle.STATUS_OPEN : c.getString(12));
+                o.put("gameId", c.isNull(13) ? "" : c.getString(13));
+                o.put("feePaid", c.getLong(14));
+                o.put("feeLost", c.getLong(15));
+                o.put("closedAt", c.getLong(16));
+                o.put("expiresAt", c.getLong(17));
                 out.put(o);
             }
         } finally {
@@ -2872,6 +2948,22 @@ public final class Repository {
             // restaura como manual, que es lo que era.
             String source = requiredText(o, "source");
             v.put("source", source == null ? "manual" : source);
+            // Ciclo de vida 9.4.0. Un respaldo anterior no trae estos campos:
+            // la orden se restaura abierta, que es como estaba entonces.
+            String status = requiredText(o, "status");
+            v.put("status", OrderCycle.isKnownStatus(status)
+                    ? status : OrderCycle.STATUS_OPEN);
+            String gameId = requiredText(o, "gameId");
+            v.put("game_id", gameId == null ? "" : gameId);
+            long feePaid = Math.max(0L, number(o, "feePaid", 0L));
+            long feeLost = Math.max(0L, number(o, "feeLost", 0L));
+            if (feeLost > feePaid) {
+                feeLost = feePaid;
+            }
+            v.put("fee_paid", feePaid);
+            v.put("fee_lost", feeLost);
+            v.put("closed_at", Math.max(0L, number(o, "closedAt", 0L)));
+            v.put("expires_at", Math.max(0L, number(o, "expiresAt", 0L)));
             if (db.insert(Db.T_ORDERS, null, v) >= 0L) {
                 inserted++;
             }

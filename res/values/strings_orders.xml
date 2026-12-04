@@ -26,6 +26,31 @@
     <string name="orders_received_ok">Recepción registrada</string>
     <string name="orders_deleted">Orden eliminada</string>
 
+    <!-- Ciclo de vida 9.4.0: chips Compras/Ventas, estados, modificación y
+         cancelación. Las claves ord_* son las de la app instalada. -->
+    <string name="ord_cancel">Cancelar</string>
+    <string name="ord_cancel_message">Se perderá la parte no aprovechada del cargo. Las unidades ya recibidas se quedan en el Almacén.</string>
+    <string name="ord_cancel_offer">Cancelar oferta</string>
+    <string name="ord_cancel_sell_message">Las unidades sin vender vuelven al Almacén con su coste original.</string>
+    <string name="ord_cancel_sell_title">¿Cancelar la oferta?</string>
+    <string name="ord_cancel_title">¿Cancelar la orden?</string>
+    <string name="ord_cancelled">Orden cancelada</string>
+    <string name="ord_empty_buy">Sin órdenes de compra abiertas.</string>
+    <string name="ord_empty_sell">Sin órdenes de venta abiertas.</string>
+    <string name="ord_fee_label">Impuesto %1$s</string>
+    <string name="ord_modify">Modificar</string>
+    <string name="ord_modify_title">Modificar orden</string>
+    <string name="ord_note_buy">Al completarse o cancelarse, la orden pasa a Operaciones con su historial de impuestos.</string>
+    <string name="ord_note_sell">Las unidades que no se vendan vuelven al Almacén con su coste original si caduca o la cancelas.</string>
+    <string name="ord_offer_cancelled">Oferta cancelada</string>
+    <string name="ord_progress_filled">Llenadas %1$d de %2$d</string>
+    <string name="ord_progress_sold">Vendidas %1$d de %2$d</string>
+    <string name="ord_status_cancelled">Cancelada</string>
+    <string name="ord_status_filled">Completada</string>
+    <string name="ord_status_open">Abierta</string>
+    <string name="ord_summary_buy">Abiertas: %1$d</string>
+    <string name="ord_summary_sell">Abiertas: %1$d</string>
+
     <!-- Pantalla de alta de orden (NewOrderActivity). -->
     <string name="new_order_title">Nueva orden</string>
     <string name="new_order_market">Mercado</string>

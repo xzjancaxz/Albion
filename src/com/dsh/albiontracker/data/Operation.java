@@ -173,20 +173,31 @@ public final class Operation {
     /**
      * Traduce una fila de {@code orders} (orden de compra).
      *
+     * <p>El impuesto es la suma de cargos del libro ({@code fees}) y la
+     * pérdida sale de la columna {@code orders.fee_lost}: cancelar una orden
+     * no borra la fila, así que el historial conserva lo perdido aunque los
+     * cargos se hayan consultado aparte.</p>
+     *
      * @param taxPaid suma de cargos de la orden ({@code fees.ref_type='order'})
-     * @param taxLost cargos de pérdida de la orden, si existen
+     * @param feeLost {@code orders.fee_lost} (todo lo pagado al cancelar)
+     * @param status  {@code orders.status}; vacío se deduce de las unidades
      */
     public static Operation fromOrder(long id, String itemId, String itemName, String market,
                                       int quality, long basePrice, int requested, int received,
-                                      long createdAt, String source, long taxPaid, long taxLost) {
+                                      long createdAt, String source, long taxPaid, long feeLost,
+                                      String status) {
         int wanted = Math.max(1, requested);
         int got = Math.max(0, Math.min(received, wanted));
         long unit = Math.max(0L, basePrice);
         long total = product(unit, wanted);
-        String status = got >= wanted ? "filled" : "open";
+        long lost = Math.max(0L, feeLost);
+        String state = text(status);
+        if (state.length() == 0) {
+            state = got >= wanted ? "filled" : "open";
+        }
         return new Operation(TABLE_ORDER, id, KIND_BUY_ORDER, itemId, itemName, market,
-                quality, wanted, unit, total, got, wanted, taxPaid, taxLost, source,
-                createdAt, status, total, MONEY_SPENT);
+                quality, wanted, unit, total, got, wanted, taxPaid, lost, source,
+                createdAt, state, total, MONEY_SPENT);
     }
 
     /**

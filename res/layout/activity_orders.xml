@@ -1,133 +1,211 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
- android:layout_width="match_parent"
- android:layout_height="match_parent"
- android:background="@android:color/transparent"
- android:orientation="vertical"><!-- La barra superior la pinta activity_pager; aquí no se incluye view_appbar. --><!-- Cabecera: línea de resumen de la pantalla. --><LinearLayout
- android:layout_width="match_parent"
- android:layout_height="wrap_content"
- android:orientation="vertical"
- android:paddingLeft="12dp"
- android:paddingTop="12dp"
- android:paddingRight="12dp"
- android:paddingBottom="4dp"><TextView
- android:layout_width="match_parent"
- android:layout_height="wrap_content"
- android:layout_marginTop="2dp"
- android:ellipsize="end"
- android:maxLines="1"
- android:text="@string/orders_subtitle"
- android:textColor="@color/m3_on_surface_variant"
- android:textSize="11sp" /></LinearLayout><!-- Filtro por mercado y alta de orden, alineados en una sola fila. --><LinearLayout
- android:id="@+id/orders_filters"
- android:layout_width="match_parent"
- android:layout_height="wrap_content"
- android:layout_marginLeft="12dp"
- android:layout_marginTop="8dp"
- android:layout_marginRight="12dp"
- android:layout_marginBottom="8dp"
- android:background="@drawable/bg_card"
- android:gravity="center_vertical"
- android:orientation="horizontal"
- android:padding="12dp"><TextView
- style="@style/Label"
- android:layout_width="wrap_content"
- android:layout_height="wrap_content"
- android:layout_marginRight="10dp"
- android:text="@string/orders_filter_label" /><LinearLayout
- android:id="@+id/orders_filter"
- android:layout_width="0dp"
- android:layout_height="wrap_content"
- android:minHeight="40dp"
- android:layout_weight="1"
- android:background="@drawable/bg_input"
- android:clickable="true"
- android:focusable="true"
- android:gravity="center_vertical"
- android:orientation="horizontal"
- android:paddingLeft="12dp"
- android:paddingRight="12dp"><TextView
- android:id="@+id/orders_filter_value"
- android:layout_width="0dp"
- android:layout_height="wrap_content"
- android:layout_weight="1"
- android:ellipsize="end"
- android:maxLines="1"
- android:text="@string/all"
- android:textColor="@color/m3_on_surface"
- android:textSize="14sp" /><TextView
- android:layout_width="wrap_content"
- android:layout_height="wrap_content"
- android:layout_marginLeft="8dp"
- android:text="@string/chevron_down"
- android:textColor="@color/m3_on_surface_variant"
- android:textSize="14sp" /></LinearLayout><com.google.android.material.button.MaterialButton
- android:id="@+id/orders_new"
- style="@style/Widget.Material3.Button.TonalButton"
- android:layout_width="wrap_content"
- android:layout_height="wrap_content"
- android:minHeight="40dp"
- android:layout_marginLeft="8dp"
- android:text="@string/orders_new" /></LinearLayout><!-- Panel único de la página: la lista (con su cabecera y contador) vive
-     dentro de esta tarjeta redondeada, que termina 8dp por encima de la barra
-     de navegación. Los filtros de arriba siguen fuera, como en Mercado. --><LinearLayout
- android:id="@+id/orders_results"
- android:layout_width="match_parent"
- android:layout_height="0dp"
- android:layout_weight="1"
- android:background="@android:color/transparent"
- android:clipToOutline="true"
- android:orientation="vertical"
- android:paddingLeft="14dp"
- android:paddingTop="14dp"
- android:paddingRight="14dp"
- android:paddingBottom="14dp"><LinearLayout
- android:layout_width="match_parent"
- android:layout_height="wrap_content"
- android:gravity="center_vertical"
- android:orientation="horizontal"><TextView
- style="@style/CardTitle"
- android:layout_width="0dp"
- android:layout_height="wrap_content"
- android:layout_weight="1"
- android:text="@string/orders_list_title" /><TextView
- android:id="@+id/orders_count"
- android:layout_width="wrap_content"
- android:layout_height="wrap_content"
- android:layout_marginLeft="8dp"
- android:text="@string/main_placeholder"
- android:textColor="@color/m3_on_surface_variant"
- android:textSize="11sp"
- android:textStyle="bold" /></LinearLayout><androidx.recyclerview.widget.RecyclerView
- android:id="@+id/orders_list"
- android:layout_width="match_parent"
- android:layout_height="0dp"
- android:layout_marginTop="2dp"
- android:layout_weight="1"
- android:clipToPadding="false"
- android:paddingBottom="4dp"
- android:scrollbars="none" /><!-- Estado vacío: el ListView lo alterna como setEmptyView.
-  El icono y el texto van en un grupo centrado: antes era un TextView estirado
-  con drawableTop y el icono se iba al borde superior de la tarjeta, lejos del
-  texto. --><LinearLayout
- android:id="@+id/orders_empty"
- android:layout_width="match_parent"
- android:layout_height="0dp"
- android:layout_weight="1"
- android:gravity="center"
- android:orientation="vertical"
- android:padding="16dp"
- android:visibility="gone"><ImageView
- android:layout_width="wrap_content"
- android:layout_height="wrap_content"
- android:contentDescription="@null"
- android:src="@android:drawable/ic_menu_search"
- android:tint="@color/m3_on_surface_variant" /><TextView
- android:layout_width="wrap_content"
- android:layout_height="wrap_content"
- android:layout_marginTop="10dp"
- android:gravity="center"
- android:text="@string/orders_empty"
- android:textColor="@color/m3_on_surface"
- android:textSize="13sp" /></LinearLayout></LinearLayout>
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent"
+    android:orientation="vertical">
+
+    <!-- La barra superior la pinta activity_pager; aquí no se incluye view_appbar. -->
+    <LinearLayout
+        android:id="@+id/orders_header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingLeft="12dp"
+        android:paddingTop="12dp"
+        android:paddingRight="12dp"
+        android:paddingBottom="4dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/orders_subtitle"
+            android:textColor="@color/m3_on_surface_variant"
+            android:textSize="11sp" />
+
+        <!-- Chips Compras | Ventas | Nueva (9.4.0). -->
+        <LinearLayout
+            android:id="@+id/orders_tabs"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/orders_tab_buy"
+                style="@style/GhostButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minHeight="40dp"
+                android:text="@string/ops_filter_purchases" />
+
+            <Button
+                android:id="@+id/orders_tab_sell"
+                style="@style/GhostButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="6dp"
+                android:layout_weight="1"
+                android:minHeight="40dp"
+                android:text="@string/ops_filter_sales" />
+
+            <Button
+                android:id="@+id/orders_new"
+                style="@style/GhostButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="6dp"
+                android:layout_weight="1"
+                android:minHeight="40dp"
+                android:text="@string/orders_new" />
+        </LinearLayout>
+
+        <!-- Texto de ayuda del ciclo de vida: cambia entre compras y ventas. -->
+        <TextView
+            android:id="@+id/orders_note"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:maxLines="2"
+            android:text="@string/ord_note_buy"
+            android:textColor="@color/m3_on_surface_variant"
+            android:textSize="11sp" />
+
+        <!-- Filtro por mercado. -->
+        <LinearLayout
+            android:id="@+id/orders_filters"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_card"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="12dp">
+
+            <TextView
+                style="@style/Label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginRight="10dp"
+                android:text="@string/orders_filter_label" />
+
+            <LinearLayout
+                android:id="@+id/orders_filter"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@drawable/bg_input"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="40dp"
+                android:orientation="horizontal"
+                android:paddingLeft="12dp"
+                android:paddingRight="12dp">
+
+                <TextView
+                    android:id="@+id/orders_filter_value"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/all"
+                    android:textColor="@color/m3_on_surface"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="8dp"
+                    android:text="@string/chevron_down"
+                    android:textColor="@color/m3_on_surface_variant"
+                    android:textSize="14sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Panel único de la página: la lista (con su cabecera y contador) vive
+         dentro de esta tarjeta redondeada, que termina 8dp por encima de la barra
+         de navegación. Los filtros de arriba siguen fuera, como en Mercado. -->
+    <LinearLayout
+        android:id="@+id/orders_results"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@android:color/transparent"
+        android:clipToOutline="true"
+        android:orientation="vertical"
+        android:paddingLeft="14dp"
+        android:paddingTop="14dp"
+        android:paddingRight="14dp"
+        android:paddingBottom="14dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/CardTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/orders_list_title" />
+
+            <TextView
+                android:id="@+id/orders_count"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="8dp"
+                android:text="@string/main_placeholder"
+                android:textColor="@color/m3_on_surface_variant"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/orders_list"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="2dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:paddingBottom="4dp"
+            android:scrollbars="none" />
+
+        <!-- Estado vacío: lo alterna la página (RecyclerView no tiene setEmptyView). -->
+        <LinearLayout
+            android:id="@+id/orders_empty"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@null"
+                android:src="@android:drawable/ic_menu_search"
+                android:tint="@color/m3_on_surface_variant" />
+
+            <TextView
+                android:id="@+id/orders_empty_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:gravity="center"
+                android:text="@string/ord_empty_buy"
+                android:textColor="@color/m3_on_surface"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </LinearLayout>
 </LinearLayout>

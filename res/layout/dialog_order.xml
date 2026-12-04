@@ -79,7 +79,7 @@
  android:layout_height="wrap_content"
  android:minHeight="44dp"
  android:layout_weight="1"
- android:text="@string/save" /><Button
+ android:text="@string/ord_modify" /><Button
  android:id="@+id/dlg_receive_btn"
  style="@style/Widget.Material3.Button.TextButton"
  android:layout_width="0dp"
@@ -88,13 +88,13 @@
  android:layout_marginLeft="8dp"
  android:layout_weight="1"
  android:text="@string/orders_receive" /></LinearLayout><com.google.android.material.button.MaterialButton
- android:id="@+id/dlg_delete"
+ android:id="@+id/dlg_cancel"
  android:layout_width="match_parent"
  android:layout_height="wrap_content"
  android:minHeight="44dp"
  android:layout_marginTop="8dp"
  android:backgroundTint="@color/m3_error_container"
- android:text="@string/delete"
+ android:text="@string/ord_cancel"
  android:textAllCaps="false"
  android:textColor="@color/m3_on_error_container"
  android:textSize="13sp"

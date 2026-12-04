@@ -83,7 +83,7 @@ final class OperationsTest {
 
     private static void orders() {
         Operation filled = Operation.fromOrder(1L, "T1_MAIN_SWORD", "Espada", "Thetford",
-                5, 700L, 6, 6, 1_500_000L, "manual", 105L, 0L);
+                5, 700L, 6, 6, 1_500_000L, "manual", 105L, 0L, "filled");
         Check.eq("una fila de orders es orden de compra", Operation.KIND_BUY_ORDER, filled.kind);
         Check.eq("la orden conserva su tabla", Operation.TABLE_ORDER, filled.refType);
         Check.eqNum("la orden suma precio × pedido", 4_200L, filled.total);
@@ -94,7 +94,7 @@ final class OperationsTest {
         Check.eq("la orden se pinta como gasto", Operation.MONEY_SPENT, filled.amountKind);
 
         Operation partial = Operation.fromOrder(2L, "T1_MAIN_SWORD", "Espada", "Thetford",
-                5, 1_000L, 5, 2, 1_600_000L, "manual", 0L, 40L);
+                5, 1_000L, 5, 2, 1_600_000L, "manual", 0L, 40L, "open");
         Check.eqNum("una orden parcial enseña lo recibido", 2L, partial.filled);
         Check.eq("una orden parcial sigue abierta", "open", partial.status);
         Check.eqNum("la pérdida de la orden se conserva", 40L, partial.lost);
@@ -134,7 +134,7 @@ final class OperationsTest {
         operations.add(Operation.fromTrade(2L, "T4_BAG", "Bolsa", "Thetford",
                 "sell", "direct", "manual", 2, 1_000L, 2, 1_600_000L));
         operations.add(Operation.fromOrder(3L, "T1_MAIN_SWORD", "Espada", "Thetford",
-                5, 700L, 6, 6, 1_700_000L, "manual", 105L, 0L));
+                5, 700L, 6, 6, 1_700_000L, "manual", 105L, 0L, "filled"));
         operations.add(Operation.fromSellOrder(4L, "T1_MAIN_SWORD", "Espada", "Thetford",
                 5, 4, 1, 1_000L, 100L, 0L, "open", "manual", 1_800_000L));
         operations.add(Operation.fromSellOrder(5L, "T1_MAIN_SWORD", "Espada", "Thetford",
