@@ -5,6 +5,37 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), v
 > **Historial reiniciado en 9.0.0.** La serie 9 empieza aquí y no conserva el historial
 > anterior. Las entradas se cuentan desde la versión siguiente a la 9.0.0.
 
+## [9.4.0] - 2026-12-03
+
+Operaciones: el historial del mercado en una sola página.
+
+### Añadido
+- **Página Operaciones** en Inicio con historial por día, filtros y métricas del día (gastado,
+  ingresos, impuestos y pérdidas).
+- **Órdenes de compra** con estado, llenadas parciales y libro de cargos (publicación y
+  modificaciones).
+- **Órdenes de venta desde el Almacén** con ventas parciales y devolución de lo no vendido al
+  cancelar.
+- **Compras directas** con ciudad de compra y de almacenamiento; **ventas** con ciudad y
+  modalidad.
+- La captura puede registrar las operaciones del mercado (interruptor en Ajustes del cliente):
+  los correos suman unidades a la orden que corresponde, cierran o cancelan.
+- Copia de seguridad de las tablas nuevas (`sell_orders`, `fees`) y del ciclo de vida de las
+  órdenes.
+
+### Cambiado
+- El Almacén ya no lleva su propio historial de ventas: enlaza con Operaciones.
+- «Vender» en el Almacén es solo venta directa; publicar una orden de venta tiene su propio
+  botón y su tasa.
+- La página Órdenes separa **Compras** y **Ventas** con chips.
+- Datos pierde la pestaña Trades: su contenido vive en Operaciones.
+
+### Corregido
+- El 2,5 % de una venta por orden se paga al publicar, no al vender.
+- La tasa se redondea al sol más cercano, como el juego.
+
+Pruebas: 1267 comprobaciones automáticas.
+
 ## [9.3.2] - 2026-12-02
 
 Sincronización de precios más rápida, completa y con reintento real.
