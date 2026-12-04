@@ -164,7 +164,7 @@ final class CaptureTest {
 
         // --- 7. La migración y la pestaña siguen montadas ---------------
         String db = Fs.read(SRC + "/data/Db.java");
-        Check.ok(db.contains("VERSION = 21"), "la base está en la versión 21");
+        Check.ok(db.contains("VERSION = 22"), "la base está en la versión 22");
         Check.ok(db.contains("\"capture_sessions\""),
                 "la tabla del resumen se crea con ese nombre exacto");
         Check.ok(db.contains("\"capture_session_items\""),
@@ -172,6 +172,7 @@ final class CaptureTest {
         Check.ok(db.contains("by_session"), "el detalle tiene el índice by_session");
         Check.ok(db.contains("oldVersion < 20"), "hay migración para la versión 20");
         Check.ok(db.contains("oldVersion < 21"), "hay migración para la versión 21");
+        Check.ok(db.contains("oldVersion < 22"), "hay migración para la versión 22");
         // La tanda de precios: sin esta columna los precios vuelven a salir uno
         // a uno en la pestaña Captura.
         Check.ok(db.contains("run_id INTEGER NOT NULL DEFAULT 0"),

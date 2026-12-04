@@ -63,7 +63,7 @@ final class Db extends SQLiteOpenHelper {
     }
 
     /** Versión del esquema; subirla obliga a escribir la migración. */
-    static final int VERSION = 21;
+    static final int VERSION = 22;
 
     /** Espera máxima cuando otra conexión tiene la base ocupada. */
     private static final int BUSY_TIMEOUT_MS = 3000;
@@ -250,7 +250,72 @@ final class Db extends SQLiteOpenHelper {
                     // NULL en los que se dan de alta a mano y UNIQUE en los
                     // capturados, para que abrir dos veces la misma carta no
                     // registre la operación dos veces.
-                    + " dedupe TEXT)";
+                    + " dedupe TEXT,"
+                    // La 9.4.0 separa la operación del mercado en dos ejes:
+                    // el modo (orden o directa) y el origen (manual o captura).
+                    // Ambos van con valor por defecto para que las filas
+                    // anteriores al esquema 22 sigan siendo válidas.
+                    + " mode TEXT NOT NULL DEFAULT '',"
+                    + " source TEXT NOT NULL DEFAULT 'manual')";
+
+    /**
+     * Órdenes de venta publicadas desde el Almacén.
+     *
+     * <p>Una orden vive desde que se publica hasta que se vende entera o se
+     * cancela: {@code listed} es lo que se puso y {@code sold} lo que ya se ha
+     * vendido, así que las ventas parciales solo suman aquí. {@code fee_paid}
+     * acumula la tasa de publicación (y la de cada modificación) y
+     * {@code fee_lost} lo que se perdió al cancelar. {@code game_id} es el
+     * identificador de la orden en el juego cuando la captura la reconoce.</p>
+     */
+    private static final String SQL_SELL_ORDERS =
+            "CREATE TABLE IF NOT EXISTS sell_orders("
+                    + "_id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                    + "market TEXT NOT NULL, "
+                    + "item_id TEXT NOT NULL, "
+                    + "item_name TEXT NOT NULL, "
+                    + "quality INTEGER NOT NULL, "
+                    + "listed INTEGER NOT NULL, "
+                    + "sold INTEGER NOT NULL DEFAULT 0, "
+                    + "base_price INTEGER NOT NULL, "
+                    + "tax_bp INTEGER NOT NULL, "
+                    + "fee_paid INTEGER NOT NULL DEFAULT 0, "
+                    + "fee_lost INTEGER NOT NULL DEFAULT 0, "
+                    + "cost_base_price INTEGER NOT NULL DEFAULT 0, "
+                    + "cost_price_with_tax INTEGER NOT NULL DEFAULT 0, "
+                    + "status TEXT NOT NULL DEFAULT 'open', "
+                    + "game_id TEXT NOT NULL DEFAULT '', "
+                    + "source TEXT NOT NULL DEFAULT 'manual', "
+                    + "created_at INTEGER NOT NULL, "
+                    + "closed_at INTEGER NOT NULL DEFAULT 0)";
+
+    /**
+     * Libro de cargos: cada tasa pagada o perdida, ligada a su operación.
+     *
+     * <p>{@code ref_type} dice de qué tabla es la fila ({@code sell_order},
+     * {@code trade}), {@code ref_id} su identificador y {@code kind} el motivo
+     * (publicación, modificación, cancelación). Sirve para responder «cuánto he
+     * perdido en impuestos» sin recalcular nada.</p>
+     */
+    private static final String SQL_FEES =
+            "CREATE TABLE IF NOT EXISTS fees("
+                    + "_id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                    + "ref_type TEXT NOT NULL, "
+                    + "ref_id INTEGER NOT NULL, "
+                    + "kind TEXT NOT NULL, "
+                    + "amount INTEGER NOT NULL, "
+                    + "order_value INTEGER NOT NULL, "
+                    + "at INTEGER NOT NULL)";
+
+    private static final String SQL_INDEX_SELL_ORDERS =
+            "CREATE INDEX IF NOT EXISTS idx_sell_orders_market ON sell_orders(market)";
+
+    private static final String SQL_INDEX_SELL_ORDERS_STATUS =
+            "CREATE INDEX IF NOT EXISTS idx_sell_orders_status"
+                    + " ON sell_orders(status, created_at)";
+
+    private static final String SQL_INDEX_FEES_REF =
+            "CREATE INDEX IF NOT EXISTS idx_fees_ref ON fees(ref_type, ref_id)";
 
     private static final String SQL_INSERT_ITEM =
             "INSERT OR IGNORE INTO items(item_id, name, category, subcategory, tier, enchant,"
@@ -303,6 +368,11 @@ final class Db extends SQLiteOpenHelper {
         importSpanishNames(db);
         importStats(db);
         db.execSQL(SQL_TRADES);
+        db.execSQL(SQL_SELL_ORDERS);
+        db.execSQL(SQL_INDEX_SELL_ORDERS);
+        db.execSQL(SQL_INDEX_SELL_ORDERS_STATUS);
+        db.execSQL(SQL_FEES);
+        db.execSQL(SQL_INDEX_FEES_REF);
         db.execSQL("CREATE TABLE IF NOT EXISTS alerts("
                 + "_id INTEGER PRIMARY KEY AUTOINCREMENT,"
                 + " item_id TEXT NOT NULL, city TEXT NOT NULL, quality INTEGER NOT NULL,"
@@ -576,6 +646,26 @@ final class Db extends SQLiteOpenHelper {
                         + " AND _id NOT IN (SELECT MIN(_id) FROM trades"
                         + " WHERE dedupe IS NOT NULL GROUP BY dedupe)");
                 db.execSQL(SQL_INDEX_TRADES_DEDUPE);
+            }
+        }
+        if (oldVersion < 22) {
+            // 9.4.0: Operaciones. Las órdenes de venta y el libro de cargos
+            // nacen vacíos; los trades anteriores se quedan con modo vacío y
+            // origen manual, que es exactamente lo que eran.
+            db.execSQL(SQL_SELL_ORDERS);
+            db.execSQL(SQL_INDEX_SELL_ORDERS);
+            db.execSQL(SQL_INDEX_SELL_ORDERS_STATUS);
+            db.execSQL(SQL_FEES);
+            db.execSQL(SQL_INDEX_FEES_REF);
+            if (tableExists(db, "trades")) {
+                if (!columnExists(db, "trades", "mode")) {
+                    db.execSQL("ALTER TABLE trades"
+                            + " ADD COLUMN mode TEXT NOT NULL DEFAULT ''");
+                }
+                if (!columnExists(db, "trades", "source")) {
+                    db.execSQL("ALTER TABLE trades"
+                            + " ADD COLUMN source TEXT NOT NULL DEFAULT 'manual'");
+                }
             }
         }
     }
