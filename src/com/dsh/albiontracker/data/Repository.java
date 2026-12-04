@@ -1641,6 +1641,8 @@ public final class Repository {
                 root.put("stock", exportStock(db));
                 root.put("sales", exportSales(db));
                 root.put("trades", exportTrades(db));
+                root.put("sellOrders", exportSellOrders(db));
+                root.put("fees", exportFees(db));
                 root.put("captures", exportCaptures(db));
                 root.put("prices", exportPrices(db));
                 root.put("priceLog", exportPriceLog(db));
@@ -1702,6 +1704,8 @@ public final class Repository {
         int priceLog = 0;
         int captureSessions = 0;
         int captureRows = 0;
+        int sellOrders = 0;
+        int fees = 0;
         // Filas que el respaldo dice traer, y cuántas se pudieron leer de verdad.
         int expected = 0;
         db.beginTransaction();
@@ -1739,6 +1743,25 @@ public final class Repository {
                 expected += tradesExpected;
                 db.delete("trades", null, null);
                 trades = insertTrades(db, a);
+            }
+            // Órdenes de venta y libro de cargos: colecciones nuevas de la
+            // 9.4.0. Igual que los trades, un respaldo anterior no las trae y
+            // no se toca lo que haya.
+            a = array(root, "sellOrders");
+            int sellOrdersExpected = 0;
+            if (a != null) {
+                sellOrdersExpected = a.length();
+                expected += sellOrdersExpected;
+                db.delete("sell_orders", null, null);
+                sellOrders = insertSellOrders(db, a);
+            }
+            a = array(root, "fees");
+            int feesExpected = 0;
+            if (a != null) {
+                feesExpected = a.length();
+                expected += feesExpected;
+                db.delete("fees", null, null);
+                fees = insertFees(db, a);
             }
             a = array(root, "captures");
             int capturesExpected = 0;
@@ -1820,7 +1843,7 @@ public final class Repository {
             db.endTransaction();
         }
         return new ImportSummary(orders, stock, sales, prices, priceLog,
-                trades, captureSessions, captureRows);
+                trades, captureSessions, captureRows, sellOrders, fees);
     }
 
     /**
@@ -2244,7 +2267,7 @@ public final class Repository {
         Cursor c = null;
         try {
             c = db.rawQuery("SELECT item_id, item_name, market, kind, price, quantity, at,"
-                    + " dedupe FROM trades ORDER BY at ASC, _id ASC", null);
+                    + " dedupe, mode, source FROM trades ORDER BY at ASC, _id ASC", null);
             while (c.moveToNext()) {
                 JSONObject o = new JSONObject();
                 o.put("itemId", c.getString(0));
@@ -2257,6 +2280,74 @@ public final class Repository {
                 if (!c.isNull(7)) {
                     o.put("dedupe", c.getString(7));
                 }
+                // Modo (orden/directa) y origen (manual/captura) del esquema 22.
+                o.put("mode", c.isNull(8) ? "" : c.getString(8));
+                o.put("source", c.isNull(9) ? "manual" : c.getString(9));
+                out.put(o);
+            }
+        } finally {
+            closeQuietly(c);
+        }
+        return out;
+    }
+
+    /**
+     * Órdenes de venta publicadas desde el Almacén ({@code sell_orders}).
+     *
+     * <p>Se exporta tal cual, incluidos {@code status} y {@code game_id}: al
+     * restaurar, una orden abierta debe seguir abierta y seguir reconociéndose
+     * por su identificador del juego.</p>
+     */
+    private static JSONArray exportSellOrders(SQLiteDatabase db) throws JSONException {
+        JSONArray out = new JSONArray();
+        Cursor c = null;
+        try {
+            c = db.rawQuery("SELECT market, item_id, item_name, quality, listed, sold,"
+                    + " base_price, tax_bp, fee_paid, fee_lost, cost_base_price,"
+                    + " cost_price_with_tax, status, game_id, source, created_at,"
+                    + " closed_at FROM sell_orders ORDER BY created_at ASC, _id ASC", null);
+            while (c.moveToNext()) {
+                JSONObject o = new JSONObject();
+                o.put("market", c.getString(0));
+                o.put("itemId", c.getString(1));
+                o.put("itemName", c.getString(2));
+                o.put("quality", c.getInt(3));
+                o.put("listed", c.getInt(4));
+                o.put("sold", c.getInt(5));
+                o.put("basePrice", c.getLong(6));
+                o.put("taxBp", c.getInt(7));
+                o.put("feePaid", c.getLong(8));
+                o.put("feeLost", c.getLong(9));
+                o.put("costBasePrice", c.getLong(10));
+                o.put("costPriceWithTax", c.getLong(11));
+                o.put("status", c.getString(12));
+                o.put("gameId", c.getString(13));
+                o.put("source", c.getString(14));
+                o.put("createdAt", c.getLong(15));
+                o.put("closedAt", c.getLong(16));
+                out.put(o);
+            }
+        } finally {
+            closeQuietly(c);
+        }
+        return out;
+    }
+
+    /** Libro de cargos ({@code fees}): cada tasa pagada o perdida. */
+    private static JSONArray exportFees(SQLiteDatabase db) throws JSONException {
+        JSONArray out = new JSONArray();
+        Cursor c = null;
+        try {
+            c = db.rawQuery("SELECT ref_type, ref_id, kind, amount, order_value, at"
+                    + " FROM fees ORDER BY at ASC, _id ASC", null);
+            while (c.moveToNext()) {
+                JSONObject o = new JSONObject();
+                o.put("refType", c.getString(0));
+                o.put("refId", c.getLong(1));
+                o.put("kind", c.getString(2));
+                o.put("amount", c.getLong(3));
+                o.put("orderValue", c.getLong(4));
+                o.put("at", c.getLong(5));
                 out.put(o);
             }
         } finally {
@@ -2384,6 +2475,12 @@ public final class Repository {
             v.put("at", at);
             String dedupe = requiredText(o, "dedupe");
             v.put("dedupe", dedupe);
+            // Esquema 22: un respaldo anterior no trae estos campos y la fila
+            // se restaura como manual, que es lo que era.
+            String mode = requiredText(o, "mode");
+            v.put("mode", mode == null ? "" : mode);
+            String source = requiredText(o, "source");
+            v.put("source", source == null ? "manual" : source);
             if (dedupe != null && seenDedupe.contains(dedupe)) {
                 inserted++; // repetida dentro del propio respaldo
                 continue;
@@ -2414,6 +2511,85 @@ public final class Repository {
         } finally {
             closeQuietly(c);
         }
+    }
+
+    /**
+     * Órdenes de venta de un respaldo.
+     *
+     * <p>Los campos que la tabla declara {@code NOT NULL} se completan con su
+     * valor por defecto si el respaldo no los trae: una copia escrita por una
+     * versión anterior no puede dejar la restauración a medias.</p>
+     */
+    private static int insertSellOrders(SQLiteDatabase db, JSONArray arr) {
+        int inserted = 0;
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject o = arr.optJSONObject(i);
+            if (o == null) {
+                continue;
+            }
+            String market = requiredText(o, "market");
+            String itemName = requiredText(o, "itemName");
+            if (market == null || itemName == null) {
+                continue;
+            }
+            String itemId = requiredText(o, "itemId");
+            String status = requiredText(o, "status");
+            String gameId = requiredText(o, "gameId");
+            String source = requiredText(o, "source");
+            long createdAt = number(o, "createdAt", now);
+            ContentValues v = new ContentValues();
+            v.put("market", market);
+            v.put("item_id", itemId == null ? "" : itemId);
+            v.put("item_name", itemName);
+            v.put("quality", (int) number(o, "quality", 0L));
+            v.put("listed", (int) number(o, "listed", 0L));
+            v.put("sold", (int) number(o, "sold", 0L));
+            v.put("base_price", number(o, "basePrice", 0L));
+            v.put("tax_bp", (int) number(o, "taxBp", 0L));
+            v.put("fee_paid", number(o, "feePaid", 0L));
+            v.put("fee_lost", number(o, "feeLost", 0L));
+            v.put("cost_base_price", number(o, "costBasePrice", 0L));
+            v.put("cost_price_with_tax", number(o, "costPriceWithTax", 0L));
+            v.put("status", status == null ? "open" : status);
+            v.put("game_id", gameId == null ? "" : gameId);
+            v.put("source", source == null ? "manual" : source);
+            v.put("created_at", createdAt > 0L ? createdAt : now);
+            v.put("closed_at", number(o, "closedAt", 0L));
+            if (db.insert("sell_orders", null, v) >= 0L) {
+                inserted++;
+            }
+        }
+        return inserted;
+    }
+
+    /** Libro de cargos de un respaldo: solo se escribe si el JSON lo trae. */
+    private static int insertFees(SQLiteDatabase db, JSONArray arr) {
+        int inserted = 0;
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject o = arr.optJSONObject(i);
+            if (o == null) {
+                continue;
+            }
+            String refType = requiredText(o, "refType");
+            String kind = requiredText(o, "kind");
+            if (refType == null || kind == null) {
+                continue;
+            }
+            long at = number(o, "at", now);
+            ContentValues v = new ContentValues();
+            v.put("ref_type", refType);
+            v.put("ref_id", number(o, "refId", 0L));
+            v.put("kind", kind);
+            v.put("amount", number(o, "amount", 0L));
+            v.put("order_value", number(o, "orderValue", 0L));
+            v.put("at", at > 0L ? at : now);
+            if (db.insert("fees", null, v) >= 0L) {
+                inserted++;
+            }
+        }
+        return inserted;
     }
 
     /**
