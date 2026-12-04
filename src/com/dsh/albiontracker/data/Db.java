@@ -113,14 +113,14 @@ final class Db extends SQLiteOpenHelper {
                     // tasas, y las fechas de cierre y caducidad.
                     + "status TEXT NOT NULL DEFAULT 'open', "
                     + "game_id TEXT NOT NULL DEFAULT '', "
-                    + "fee_paid INTEGER NOT NULL DEFAULT 0, "
-                    + "fee_lost INTEGER NOT NULL DEFAULT 0, "
-                    + "closed_at INTEGER NOT NULL DEFAULT 0, "
-                    + "expires_at INTEGER NOT NULL DEFAULT 0, "
                     // La 9.4.0 distingue las órdenes creadas a mano de las que
                     // llegan por la captura: solo las manuales se deshacen
                     // desde Operaciones. Las filas anteriores valen 'manual'.
-                    + "source TEXT NOT NULL DEFAULT 'manual')";
+                    + "source TEXT NOT NULL DEFAULT 'manual', "
+                    + "fee_paid INTEGER NOT NULL DEFAULT 0, "
+                    + "fee_lost INTEGER NOT NULL DEFAULT 0, "
+                    + "closed_at INTEGER NOT NULL DEFAULT 0, "
+                    + "expires_at INTEGER NOT NULL DEFAULT 0)";
 
     private static final String SQL_STOCK =
             "CREATE TABLE IF NOT EXISTS stock("
