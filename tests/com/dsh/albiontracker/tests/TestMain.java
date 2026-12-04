@@ -24,6 +24,7 @@ public final class TestMain {
             CaptureTest.run();
             ActivityEventsTest.run();
             MailTradesTest.run();
+            CaptureOperationsTest.run();
             ActivitySessionTest.run();
             ItemFactsTest.run();
             ItemRowsTest.run();

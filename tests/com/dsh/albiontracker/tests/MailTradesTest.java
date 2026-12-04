@@ -24,6 +24,7 @@ final class MailTradesTest {
 
         sellOrderFinished();
         buyOrderFinished();
+        finishedPriceCoherence();
         buyOrderExpired();
         sellOrderExpired();
         blackMarketExpired();
@@ -50,6 +51,10 @@ final class MailTradesTest {
         Check.eqNum("venta completada: precio unitario", 154984L, trade.unitPrice);
         Check.eq("venta completada: tipo", "sell", trade.kind);
         Check.eq("venta completada: mercado", "Caerleon", trade.market);
+        Check.eq("venta completada: tipo de carta",
+                "MARKETPLACE_SELLORDER_FINISHED_SUMMARY", trade.mailType);
+        Check.ok(!trade.expired && trade.isSellOrderFinished(),
+                "venta completada: se enruta a la orden de venta");
     }
 
     private static void buyOrderFinished() {
@@ -64,6 +69,80 @@ final class MailTradesTest {
         Check.eqNum("compra completada: unidades", 10L, trade.quantity);
         Check.eqNum("compra completada: precio unitario", 110001L, trade.unitPrice);
         Check.eq("compra completada: tipo", "buy", trade.kind);
+        Check.eq("compra completada: tipo de carta",
+                "MARKETPLACE_BUYORDER_FINISHED_SUMMARY", trade.mailType);
+        Check.ok(!trade.expired && trade.isBuyOrderFinished(),
+                "compra completada: se enruta a la orden de compra");
+    }
+
+    /**
+     * Cuadre de precios de las cartas FINISHED (F5).
+     *
+     * <p>El total (campo 2) y el precio unitario (campo 3) los calcula el juego
+     * por separado. Si el desvío supera un sol por unidad, manda el total; si
+     * el campo 3 viene vacío o a 0, también. Un desvío de un sol por unidad es
+     * redondeo normal y se respeta.</p>
+     */
+    private static void finishedPriceCoherence() {
+        MailTrades.Info buy = info(2001L, "3005",
+                "MARKETPLACE_BUYORDER_FINISHED_SUMMARY");
+
+        // Coherente: 10 × 110.001 = 1.100.010 exacto. Se conserva el unitario.
+        MailTrades.ParsedTrade coherent = MailTrades.readMail(buy,
+                "10|T7_ALCHEMY_RARE_ENT|11000100000|1100010000");
+        Check.ok(coherent != null, "cuadre: carta coherente se interpreta");
+        if (coherent != null) {
+            Check.eqNum("cuadre: el unitario coherente no se toca", 110001L,
+                    coherent.unitPrice);
+        }
+
+        // Incoherente: el campo 3 dice 100.000 y el total implica 110.001.
+        // |100.000 × 10 − 1.100.010| = 100.010 > 10 → manda el total.
+        MailTrades.ParsedTrade wrong = MailTrades.readMail(buy,
+                "10|T7_ALCHEMY_RARE_ENT|11000100000|1000000000");
+        Check.ok(wrong != null, "cuadre: carta incoherente se interpreta");
+        if (wrong != null) {
+            Check.eqNum("cuadre: el unitario incoherente se recalcula", 110001L,
+                    wrong.unitPrice);
+        }
+
+        // Desvío de exactamente un sol por unidad: se acepta (no es > cantidad).
+        MailTrades.ParsedTrade edge = MailTrades.readMail(buy,
+                "10|T7_ALCHEMY_RARE_ENT|11000100000|1100020000");
+        Check.ok(edge != null, "cuadre: desvío de un sol por unidad se acepta");
+        if (edge != null) {
+            Check.eqNum("cuadre: el desvío de un sol no reescribe el precio",
+                    110002L, edge.unitPrice);
+        }
+
+        // Campo 3 vacío: se reparte el total con redondeo half-up.
+        MailTrades.ParsedTrade empty = MailTrades.readMail(buy,
+                "3|T4_BAG|50000|");
+        Check.ok(empty != null, "cuadre: sin unitario se usa el total");
+        if (empty != null) {
+            Check.eqNum("cuadre: 5 de plata entre 3 → 2 (half-up)", 2L,
+                    empty.unitPrice);
+        }
+
+        // Campo 3 a 0: igual que vacío.
+        MailTrades.ParsedTrade zero = MailTrades.readMail(buy,
+                "2|T4_BAG|30000|0");
+        Check.ok(zero != null, "cuadre: unitario 0 se sustituye por el total");
+        if (zero != null) {
+            Check.eqNum("cuadre: 3 de plata entre 2 → 2 (half-up)", 2L,
+                    zero.unitPrice);
+        }
+
+        // La misma regla se aplica a las ventas completadas.
+        MailTrades.Info sell = info(2002L, "3005",
+                "MARKETPLACE_SELLORDER_FINISHED_SUMMARY");
+        MailTrades.ParsedTrade sellWrong = MailTrades.readMail(sell,
+                "10|T7_ALCHEMY_RARE_ENT|11000100000|1000000000");
+        Check.ok(sellWrong != null, "cuadre: venta incoherente se interpreta");
+        if (sellWrong != null) {
+            Check.eqNum("cuadre: la venta también recalcula con el total", 110001L,
+                    sellWrong.unitPrice);
+        }
     }
 
     // Caducadas -------------------------------------------------------
@@ -82,15 +161,26 @@ final class MailTradesTest {
         // 65.450.000.000 / 10000 = 6.545.000 devueltos por 77 sin comprar.
         Check.eqNum("compra caducada: precio unitario inferido", 85000L, trade.unitPrice);
         Check.eq("compra caducada: tipo", "buy", trade.kind);
+        Check.ok(trade.expired && trade.isBuyOrderExpired(),
+                "compra caducada: se enruta a cancelar la orden");
     }
 
     private static void sellOrderExpired() {
-        // "0|39|0|T7_JOURNAL_HUNTER_FULL" — no se vendió nada: 0 unidades y
-        // 0 de plata no son un trade, la carta se descarta.
+        // "0|39|0|T7_JOURNAL_HUNTER_FULL" — no se vendió nada. La carta ya no
+        // se descarta (F5): es el caso normal de una orden que expira vacía y
+        // hay que cancelarla igualmente.
         MailTrades.Info info = info(1004L, "3005", "MARKETPLACE_SELLORDER_EXPIRED_SUMMARY");
         MailTrades.ParsedTrade trade = MailTrades.readMail(info,
                 "0|39|0|T7_JOURNAL_HUNTER_FULL");
-        Check.ok(trade == null, "venta caducada sin vender: se descarta");
+        Check.ok(trade != null, "venta caducada sin vender: se conserva");
+        if (trade != null) {
+            Check.eqNum("venta caducada sin vender: 0 unidades", 0L, trade.quantity);
+            Check.eq("venta caducada sin vender: objeto",
+                    "T7_JOURNAL_HUNTER_FULL", trade.itemId);
+            Check.ok(trade.expired, "venta caducada sin vender: marca de caducidad");
+            Check.ok(trade.isSellOrderExpired(), "venta caducada sin vender: va a cancelar");
+            Check.eq("venta caducada sin vender: tipo", "sell", trade.kind);
+        }
 
         // Con unidades vendidas sí es una operación válida.
         MailTrades.ParsedTrade sold = MailTrades.readMail(info,
@@ -114,6 +204,8 @@ final class MailTradesTest {
         Check.eqNum("Mercado Negro: unidades", 6L, trade.quantity);
         Check.eqNum("Mercado Negro: precio unitario", 73678L, trade.unitPrice);
         Check.eq("Mercado Negro: mercado", "Black Market", trade.market);
+        Check.ok(trade.isSellOrderExpired(),
+                "Mercado Negro: la caducidad también cancela la orden de venta");
     }
 
     // Basura ----------------------------------------------------------

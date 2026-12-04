@@ -107,6 +107,35 @@ public final class OrderCycle {
         return left < 0 ? 0 : left;
     }
 
+    /**
+     * Nuevo {@code received} al aplicar una carta de compra completada: suma
+     * las unidades de la carta con <b>tope</b> en lo pedido. Así dos avisos de
+     * la misma orden no pueden dejar {@code received > requested}.
+     *
+     * @param requested unidades pedidas en la orden
+     * @param received  unidades ya recibidas
+     * @param quantity  unidades de la carta (se recortan a lo pendiente)
+     */
+    public static int cappedReceived(int requested, int received, int quantity) {
+        int wanted = Math.max(0, requested);
+        int got = Math.min(Math.max(0, received), wanted);
+        int add = Math.max(0, quantity);
+        int pending = wanted - got;
+        return add >= pending ? wanted : got + add;
+    }
+
+    /**
+     * Nuevo {@code sold} al aplicar una carta de venta completada: suma las
+     * unidades vendidas con <b>tope</b> en lo publicado.
+     *
+     * @param listed   unidades publicadas
+     * @param sold     unidades ya vendidas
+     * @param quantity unidades de la carta (se recortan a lo pendiente)
+     */
+    public static int cappedSold(int listed, int sold, int quantity) {
+        return cappedReceived(listed, sold, quantity);
+    }
+
     /** True si el estado es uno de los tres del ciclo. */
     public static boolean isKnownStatus(String status) {
         return STATUS_OPEN.equals(status) || STATUS_FILLED.equals(status)

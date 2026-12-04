@@ -8,6 +8,7 @@ import android.database.sqlite.SQLiteTableLockedException;
 import android.os.Looper;
 
 import com.dsh.albiontracker.AppLog;
+import com.dsh.albiontracker.data.mail.MailTrades;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -190,17 +191,8 @@ final class TradeRepository {
             Long id = write(new Write<Long>() {
                 @Override
                 public Long run(SQLiteDatabase database) {
-                    ContentValues values = new ContentValues();
-                    values.put("item_id", itemId);
-                    values.put("item_name", itemName);
-                    values.put("market", market);
-                    values.put("kind", kind);
-                    values.put("price", price);
-                    values.put("quantity", quantity);
-                    values.put("at", at > 0L ? at : System.currentTimeMillis());
-                    values.put("dedupe", dedupe);
-                    return Long.valueOf(database.insertWithOnConflict("trades", null, values,
-                            SQLiteDatabase.CONFLICT_IGNORE));
+                    return Long.valueOf(insertCapturedTrade(database, itemId, itemName,
+                            market, kind, price, quantity, at, dedupe));
                 }
             });
             return id.longValue() != -1L;
@@ -210,6 +202,256 @@ final class TradeRepository {
         } finally {
             repository.releaseReader();
         }
+    }
+
+    /**
+     * Guarda una carta del mercado como operación del historial (F5).
+     *
+     * <p>Según el tipo de carta que trae {@link MailTrades.ParsedTrade}:</p>
+     * <ul>
+     *   <li><b>Compra completada</b>: suma {@code received} a la orden de
+     *       compra abierta más antigua que coincide en objeto, mercado y
+     *       precio; si llega a lo pedido, la deja {@code filled} con
+     *       {@code closed_at}. No crea trade: Operaciones ya pinta la orden.</li>
+     *   <li><b>Venta completada</b>: suma {@code sold} a la orden de venta
+     *       abierta que coincide y la cierra al vender todo. No crea filas en
+     *       {@code sales}: la orden de venta ya cuenta la operación.</li>
+     *   <li><b>Caducidad</b>: cancela la orden (compra o venta) que coincide,
+     *       con {@code fee_lost = fee_paid}; si es de venta, las unidades no
+     *       vendidas vuelven al Almacén con su coste original. Reutiliza las
+     *       mismas rutinas de cancelación que la UI.</li>
+     *   <li><b>Sin coincidencia</b>: no se pierde el dato; se guarda el trade
+     *       legado con su {@code dedupe}, como antes.</li>
+     * </ul>
+     *
+     * <p>Todo va en una transacción: o se aplica la carta completa o no se
+     * toca nada. El {@code game_id} no se inventa: estas cartas no traen el
+     * identificador de la orden, así que las filas conservan el suyo (vacío en
+     * las que no lo tengan).</p>
+     *
+     * @return true si la carta cambió algo; false si no había coincidencia y
+     *         no había nada que guardar, o si falló
+     */
+    public boolean recordCapturedOperation(final MailTrades.ParsedTrade trade,
+                                           final String itemName) {
+        if (trade == null || trade.itemId == null || trade.itemId.length() == 0
+                || trade.market == null || trade.market.length() == 0
+                || trade.kind == null || trade.kind.length() == 0) {
+            AppLog.log("DB", "recordCapturedOperation descartado: falta objeto, mercado o tipo");
+            return false;
+        }
+        repository.acquireReader();
+        try {
+            Boolean changed = write(new Write<Boolean>() {
+                @Override
+                public Boolean run(SQLiteDatabase database) {
+                    database.beginTransaction();
+                    try {
+                        boolean recorded = routeCapturedOperation(database, trade, itemName);
+                        database.setTransactionSuccessful();
+                        return Boolean.valueOf(recorded);
+                    } finally {
+                        database.endTransaction();
+                    }
+                }
+            });
+            return changed.booleanValue();
+        } catch (RuntimeException error) {
+            AppLog.log("DB", "recordCapturedOperation falló: " + error);
+            return false;
+        } finally {
+            repository.releaseReader();
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Captura: cartas del mercado → operaciones (F5)
+    // ------------------------------------------------------------------
+
+    /** Fila mínima de {@code sell_orders} para aplicar una carta. */
+    private static final class SellOrderRow {
+        final long id;
+        final int listed;
+        final int sold;
+
+        SellOrderRow(long id, int listed, int sold) {
+            this.id = id;
+            this.listed = Math.max(0, listed);
+            this.sold = Math.max(0, sold);
+        }
+    }
+
+    /**
+     * Aplica una carta ya clasificada. Se ejecuta dentro de la transacción de
+     * {@link #recordCapturedOperation}.
+     *
+     * @return true si la carta cambió una orden o dejó un trade
+     */
+    private static boolean routeCapturedOperation(SQLiteDatabase database,
+                                                  MailTrades.ParsedTrade trade,
+                                                  String itemName) {
+        if (trade.isBuyOrderFinished()) {
+            Order order = findOldestOpenOrder(database, trade.itemId, trade.market,
+                    trade.unitPrice);
+            if (order != null) {
+                receiveCaptured(database, order, trade.quantity);
+                return true;
+            }
+        } else if (trade.isSellOrderFinished()) {
+            SellOrderRow row = findOldestOpenSellOrder(database, trade.itemId, trade.market,
+                    trade.unitPrice);
+            if (row != null) {
+                sellCaptured(database, row, trade.quantity);
+                return true;
+            }
+        } else if (trade.isBuyOrderExpired()) {
+            Order order = findOldestOpenOrder(database, trade.itemId, trade.market,
+                    trade.unitPrice);
+            if (order != null) {
+                return cancelOrderLocked(database, order.id()) > 0;
+            }
+        } else if (trade.isSellOrderExpired()) {
+            SellOrderRow row = findOldestOpenSellOrder(database, trade.itemId, trade.market,
+                    trade.unitPrice);
+            if (row != null) {
+                // Misma rutina que el botón «Cancelar»: estado, pérdida y
+                // devolución de las unidades no vendidas con su coste.
+                return cancelSellOrderLocked(database, row.id) > 0;
+            }
+        } else {
+            return false;
+        }
+        // Sin coincidencia: el dato no se pierde, se guarda el trade legado
+        // con su dedupe (como antes de F5). Una caducidad a 0 unidades no
+        // movió plata ni género: no hay trade que insertar.
+        if (trade.expired && trade.quantity <= 0) {
+            return false;
+        }
+        return insertCapturedTrade(database, trade.itemId, itemName, trade.market,
+                trade.kind, trade.unitPrice, trade.quantity, trade.at, trade.dedupe) != -1L;
+    }
+
+    /**
+     * Inserta un trade capturado. Es el mismo INSERT que usa
+     * {@link #addCapturedTrade} (una sola definición para no separar las dos
+     * rutas) y marca la fila como {@code source=capture} y modo directo: es
+     * una compra/venta suelta, no una orden.
+     *
+     * @return id insertado, o -1 si el {@code dedupe} ya estaba
+     */
+    private static long insertCapturedTrade(SQLiteDatabase database, String itemId,
+                                            String itemName, String market, String kind,
+                                            long price, int quantity, long at, String dedupe) {
+        ContentValues values = new ContentValues();
+        values.put("item_id", itemId);
+        values.put("item_name", itemName);
+        values.put("market", market);
+        values.put("kind", kind);
+        values.put("price", price);
+        values.put("quantity", quantity);
+        values.put("at", at > 0L ? at : System.currentTimeMillis());
+        values.put("dedupe", dedupe);
+        values.put("quality", 1);
+        values.put("mode", "direct");
+        values.put("source", Operation.SOURCE_CAPTURE);
+        return database.insertWithOnConflict("trades", null, values,
+                SQLiteDatabase.CONFLICT_IGNORE);
+    }
+
+    /**
+     * Busca la orden de compra <b>abierta más antigua</b> que coincide en
+     * objeto, mercado y precio unitario.
+     *
+     * <p>Si {@code unitPrice} es 0 (caducidad que no conserva el precio, como
+     * una venta expirada sin vender nada) se busca solo por objeto y mercado:
+     * es el único dato que la carta trae y, sin él, la orden nunca se
+     * cancelaría.</p>
+     *
+     * @return la orden, o {@code null} si no hay ninguna abierta que cuadre
+     */
+    private static Order findOldestOpenOrder(SQLiteDatabase database, String itemId,
+                                             String market, long unitPrice) {
+        StringBuilder selection = new StringBuilder(
+                "COALESCE(status, '') IN ('', 'open') AND item_id = ? AND market = ?");
+        ArrayList<String> args = new ArrayList<String>();
+        args.add(itemId);
+        args.add(market);
+        if (unitPrice > 0L) {
+            selection.append(" AND base_price = ?");
+            args.add(Long.toString(unitPrice));
+        }
+        Cursor c = null;
+        try {
+            c = database.query(Db.T_ORDERS, Repository.ORDERS_COLS, selection.toString(),
+                    args.toArray(new String[args.size()]), null, null,
+                    "created_at ASC, _id ASC", "1");
+            if (c.moveToFirst()) {
+                return readOrder(c);
+            }
+            return null;
+        } finally {
+            Repository.closeQuietly(c);
+        }
+    }
+
+    /** Igual que {@link #findOldestOpenOrder} pero sobre {@code sell_orders}. */
+    private static SellOrderRow findOldestOpenSellOrder(SQLiteDatabase database, String itemId,
+                                                        String market, long unitPrice) {
+        StringBuilder selection = new StringBuilder(
+                "COALESCE(status, '') IN ('', 'open') AND item_id = ? AND market = ?");
+        ArrayList<String> args = new ArrayList<String>();
+        args.add(itemId);
+        args.add(market);
+        if (unitPrice > 0L) {
+            selection.append(" AND base_price = ?");
+            args.add(Long.toString(unitPrice));
+        }
+        Cursor c = null;
+        try {
+            c = database.query("sell_orders", new String[]{"_id", "listed", "sold"},
+                    selection.toString(), args.toArray(new String[args.size()]),
+                    null, null, "created_at ASC, _id ASC", "1");
+            if (c.moveToFirst()) {
+                return new SellOrderRow(c.getLong(0), c.getInt(1), c.getInt(2));
+            }
+            return null;
+        } finally {
+            Repository.closeQuietly(c);
+        }
+    }
+
+    /**
+     * Suma a {@code received} las unidades de una carta de compra completada,
+     * con tope en lo pedido, y cierra la orden al completarse.
+     */
+    private static void receiveCaptured(SQLiteDatabase database, Order order, int quantity) {
+        int received = OrderCycle.cappedReceived(order.requested(), order.received(),
+                quantity);
+        ContentValues values = new ContentValues();
+        values.put("received", received);
+        if (received >= order.requested()) {
+            values.put("status", OrderCycle.STATUS_FILLED);
+            values.put("closed_at", System.currentTimeMillis());
+        }
+        database.update(Db.T_ORDERS, values, "_id = ?",
+                Repository.idArgs(order.id()));
+    }
+
+    /**
+     * Suma a {@code sold} las unidades de una carta de venta completada, con
+     * tope en lo publicado, y cierra la orden al venderse todo. No escribe en
+     * {@code sales}: la orden de venta ya cuenta la operación en Operaciones.
+     */
+    private static void sellCaptured(SQLiteDatabase database, SellOrderRow row, int quantity) {
+        int sold = OrderCycle.cappedSold(row.listed, row.sold, quantity);
+        ContentValues values = new ContentValues();
+        values.put("sold", sold);
+        if (sold >= row.listed) {
+            values.put("status", OrderCycle.STATUS_FILLED);
+            values.put("closed_at", System.currentTimeMillis());
+        }
+        database.update("sell_orders", values, "_id = ?",
+                Repository.idArgs(row.id));
     }
 
     public void clearTrades() {
@@ -823,21 +1065,7 @@ final class TradeRepository {
                 public Integer run(SQLiteDatabase database) {
                     database.beginTransaction();
                     try {
-                        Order current = findOrder(database, id);
-                        if (current == null) {
-                            throw new IllegalArgumentException("orden inexistente: " + id);
-                        }
-                        if (!current.isOpen()) {
-                            // Cancelada o completada: no hay nada que cerrar.
-                            database.setTransactionSuccessful();
-                            return Integer.valueOf(0);
-                        }
-                        ContentValues values = new ContentValues();
-                        values.put("status", OrderCycle.STATUS_CANCELLED);
-                        values.put("closed_at", System.currentTimeMillis());
-                        values.put("fee_lost", OrderCycle.lossOnCancel(current.feePaid()));
-                        int rows = database.update(Db.T_ORDERS, values, "_id = ?",
-                                Repository.idArgs(id));
+                        int rows = cancelOrderLocked(database, id);
                         database.setTransactionSuccessful();
                         return Integer.valueOf(rows);
                     } finally {
@@ -849,6 +1077,30 @@ final class TradeRepository {
         } finally {
             repository.releaseReader();
         }
+    }
+
+    /**
+     * Cuerpo de la cancelación de una compra, sin abrir transacción: lo usan
+     * el botón de la UI ({@link #cancelOrder}) y la carta de caducidad de la
+     * captura, para no tener dos versiones del mismo cierre.
+     *
+     * @return filas afectadas (0 si ya estaba cerrada)
+     */
+    private static int cancelOrderLocked(SQLiteDatabase database, long id) {
+        Order current = findOrder(database, id);
+        if (current == null) {
+            throw new IllegalArgumentException("orden inexistente: " + id);
+        }
+        if (!current.isOpen()) {
+            // Cancelada o completada: no hay nada que cerrar.
+            return 0;
+        }
+        ContentValues values = new ContentValues();
+        values.put("status", OrderCycle.STATUS_CANCELLED);
+        values.put("closed_at", System.currentTimeMillis());
+        values.put("fee_lost", OrderCycle.lossOnCancel(current.feePaid()));
+        return database.update(Db.T_ORDERS, values, "_id = ?",
+                Repository.idArgs(id));
     }
 
     /**
@@ -1285,53 +1537,11 @@ final class TradeRepository {
                 @Override
                 public Integer run(SQLiteDatabase database) {
                     database.beginTransaction();
-                    Cursor c = null;
                     try {
-                        c = database.query("sell_orders",
-                                new String[]{"listed", "sold", "market", "item_id",
-                                        "item_name", "quality", "cost_base_price",
-                                        "cost_price_with_tax", "fee_paid", "status"},
-                                "_id = ?", Repository.idArgs(id), null, null, null, "1");
-                        if (!c.moveToFirst()) {
-                            throw new IllegalArgumentException("orden de venta inexistente: "
-                                    + id);
-                        }
-                        int listed = c.getInt(0);
-                        int sold = c.getInt(1);
-                        String market = c.getString(2);
-                        String itemId = c.getString(3);
-                        String itemName = c.getString(4);
-                        int quality = c.getInt(5);
-                        long costBase = c.getLong(6);
-                        long costWithTax = c.getLong(7);
-                        long feePaid = c.getLong(8);
-                        String status = c.getString(9);
-                        boolean open = status == null || status.length() == 0
-                                || OrderCycle.STATUS_OPEN.equals(status);
-                        if (!open) {
-                            // Cancelada o completada: no hay nada que devolver.
-                            database.setTransactionSuccessful();
-                            return Integer.valueOf(0);
-                        }
-                        Repository.closeQuietly(c);
-                        c = null;
-
-                        int unsold = OrderCycle.unsoldUnits(listed, sold);
-                        if (unsold > 0) {
-                            addToStock(database, market, itemId, itemName, quality,
-                                    unsold, costBase, costWithTax);
-                        }
-
-                        ContentValues values = new ContentValues();
-                        values.put("status", OrderCycle.STATUS_CANCELLED);
-                        values.put("closed_at", System.currentTimeMillis());
-                        values.put("fee_lost", OrderCycle.lossOnCancel(feePaid));
-                        int rows = database.update("sell_orders", values, "_id = ?",
-                                Repository.idArgs(id));
+                        int rows = cancelSellOrderLocked(database, id);
                         database.setTransactionSuccessful();
                         return Integer.valueOf(rows);
                     } finally {
-                        Repository.closeQuietly(c);
                         database.endTransaction();
                     }
                 }
@@ -1339,6 +1549,62 @@ final class TradeRepository {
             return updated.intValue();
         } finally {
             repository.releaseReader();
+        }
+    }
+
+    /**
+     * Cuerpo de la cancelación de una orden de venta, sin abrir transacción:
+     * lo usan el botón del Almacén ({@link #cancelSellOrder}) y la carta de
+     * caducidad de la captura. Devuelve las unidades no vendidas al Almacén
+     * con el coste original del lote y anota la pérdida.
+     *
+     * @return filas afectadas (0 si ya estaba cerrada)
+     */
+    private static int cancelSellOrderLocked(SQLiteDatabase database, long id) {
+        Cursor c = null;
+        try {
+            c = database.query("sell_orders",
+                    new String[]{"listed", "sold", "market", "item_id",
+                            "item_name", "quality", "cost_base_price",
+                            "cost_price_with_tax", "fee_paid", "status"},
+                    "_id = ?", Repository.idArgs(id), null, null, null, "1");
+            if (!c.moveToFirst()) {
+                throw new IllegalArgumentException("orden de venta inexistente: "
+                        + id);
+            }
+            int listed = c.getInt(0);
+            int sold = c.getInt(1);
+            String market = c.getString(2);
+            String itemId = c.getString(3);
+            String itemName = c.getString(4);
+            int quality = c.getInt(5);
+            long costBase = c.getLong(6);
+            long costWithTax = c.getLong(7);
+            long feePaid = c.getLong(8);
+            String status = c.getString(9);
+            boolean open = status == null || status.length() == 0
+                    || OrderCycle.STATUS_OPEN.equals(status);
+            if (!open) {
+                // Cancelada o completada: no hay nada que devolver.
+                return 0;
+            }
+            Repository.closeQuietly(c);
+            c = null;
+
+            int unsold = OrderCycle.unsoldUnits(listed, sold);
+            if (unsold > 0) {
+                addToStock(database, market, itemId, itemName, quality,
+                        unsold, costBase, costWithTax);
+            }
+
+            ContentValues values = new ContentValues();
+            values.put("status", OrderCycle.STATUS_CANCELLED);
+            values.put("closed_at", System.currentTimeMillis());
+            values.put("fee_lost", OrderCycle.lossOnCancel(feePaid));
+            return database.update("sell_orders", values, "_id = ?",
+                    Repository.idArgs(id));
+        } finally {
+            Repository.closeQuietly(c);
         }
     }
 
@@ -1454,7 +1720,7 @@ final class TradeRepository {
     // ------------------------------------------------------------------
     // Internos: consultas puntuales
     // ------------------------------------------------------------------
-    private Order findOrder(SQLiteDatabase db, long id) {
+    private static Order findOrder(SQLiteDatabase db, long id) {
         Cursor c = null;
         try {
             c = db.query(Db.T_ORDERS, Repository.ORDERS_COLS, "_id = ?", Repository.idArgs(id),

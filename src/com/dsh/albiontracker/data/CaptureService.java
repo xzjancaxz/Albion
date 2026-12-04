@@ -313,8 +313,15 @@ public final class CaptureService extends Service {
      *
      * <p>Antes esto era un formulario a mano; ahora sale de lo que el juego
      * manda al abrir el correo del mercado, sin teclear nada y sin enviar nada
-     * a ningún sitio. El interruptor «Registrar trades» de Datos → Ajustes
-     * decide si se guarda.</p>
+     * a ningún sitio. Dos interruptores de Datos → Ajustes deciden:</p>
+     * <ul>
+     *   <li><b>Registrar operaciones del mercado</b> (9.4.0): cada carta se
+     *       enruta a su orden (recibidas, vendidas, cancelada) o, si no hay
+     *       coincidencia, se guarda como trade capturado.</li>
+     *   <li><b>Registrar trades</b>: comportamiento anterior, solo trades.</li>
+     * </ul>
+     * <p>Con los dos apagados no se escribe nada. La captura corre en su propio
+     * hilo: aquí no se toca la interfaz.</p>
      */
     private void saveTrades() {
         synchronized (FLUSH_LOCK) {
@@ -333,7 +340,17 @@ public final class CaptureService extends Service {
             if (pending.isEmpty()) {
                 return;
             }
-            if (!new Settings(this).recordTrades()) {
+            // Una sola lectura de Ajustes para toda la tanda (F5). El
+            // interruptor «Registrar operaciones del mercado» manda: con él
+            // encendido cada carta se enruta a la orden que corresponda
+            // (unidades, cierre o cancelación) y solo se deja un trade legado
+            // cuando no hay ninguna orden que cuadre. Con él apagado se
+            // mantiene el registro de trades anterior. Con los dos apagados,
+            // las cartas se descartan a propósito.
+            Settings settings = new Settings(this);
+            boolean operations = settings.recordMarketOperations();
+            boolean trades = settings.recordTrades();
+            if (!operations && !trades) {
                 com.dsh.albiontracker.AppLog.debug("Trades",
                         "registro desactivado: " + pending.size() + " cartas descartadas");
                 // Descartarlas es intencionado: no se reencolan en cada volcado.
@@ -347,18 +364,28 @@ public final class CaptureService extends Service {
             int confirmed = 0;
             try {
                 for (int i = 0; i < pending.size(); i++) {
-                    com.dsh.albiontracker.data.mail.MailTrades.ParsedTrade trade =
+                    com.dsh.albiontracker.data.mail.MailTrades.ParsedTrade card =
                             pending.get(i);
-                    if (trade.quantity <= 0) {
+                    if (operations) {
+                        // El enrutado por tipo de carta vive en el
+                        // repositorio: compra/venta completada, caducidad o
+                        // trade legado si no hay coincidencia.
+                        String name = itemName(repo, card.itemId);
+                        if (repo.recordCapturedOperation(card, name)) {
+                            saved++;
+                        } else {
+                            repeated++;
+                        }
+                    } else if (card.quantity <= 0) {
                         // Cartas de orden caducada sin nada llenado: el cliente
                         // de referencia tampoco las convierte en trade, y en la
                         // lista solo añadirían filas de «0 unidades».
                         empty++;
                     } else {
-                        String name = itemName(repo, trade.itemId);
-                        if (repo.addCapturedTrade(trade.itemId, name, trade.market,
-                                trade.kind, trade.unitPrice, trade.quantity, trade.at,
-                                trade.dedupe)) {
+                        String name = itemName(repo, card.itemId);
+                        if (repo.addCapturedTrade(card.itemId, name, card.market,
+                                card.kind, card.unitPrice, card.quantity, card.at,
+                                card.dedupe)) {
                             saved++;
                         } else {
                             repeated++;

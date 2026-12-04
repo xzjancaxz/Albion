@@ -10,6 +10,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import com.dsh.albiontracker.AppLog;
+import com.dsh.albiontracker.data.mail.MailTrades;
 
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -1047,6 +1048,21 @@ public final class Repository {
     public boolean addCapturedTrade(String itemId, String itemName, String market, String kind,
                                     long price, int quantity, long at, String dedupe) {
         return trades.addCapturedTrade(itemId, itemName, market, kind, price, quantity, at, dedupe);
+    }
+
+    /**
+     * Registra una carta del mercado como operación (F5).
+     *
+     * <p>Actualiza la orden de compra/venta que coincida (unidades recibidas o
+     * vendidas, cierre) o la cancela si la carta es de caducidad. Si no hay
+     * coincidencia deja el trade legado con su {@code dedupe}. Ver
+     * {@link TradeRepository#recordCapturedOperation(MailTrades.ParsedTrade,
+     * String)} para las reglas completas.</p>
+     *
+     * @return true si la carta cambió algo; false si no había nada que guardar
+     */
+    public boolean recordCapturedOperation(MailTrades.ParsedTrade trade, String itemName) {
+        return trades.recordCapturedOperation(trade, itemName);
     }
 
     public void clearTrades() {

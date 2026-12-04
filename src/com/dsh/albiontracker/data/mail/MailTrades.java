@@ -25,6 +25,10 @@ import java.util.Map;
  *   BLACKMARKET_SELLORDER_EXPIRED_SUMMARY   vendido|total|plata_total|objeto
  * </pre>
  *
+ * <p>Las cartas FINISHED traen el total y el precio unitario en campos
+ * separados. Si no cuadran (más de un sol por unidad de desvío) manda el
+ * total: ver {@link #coherentUnitPrice(long, long, int)}.</p>
+ *
  * <p>Todo es local: aquí no se envía nada a ninguna parte. Esta clase no toca
  * Android, así que se prueba en el arnés de {@code test.sh}.</p>
  */
@@ -69,12 +73,56 @@ public final class MailTrades {
         public long at;
         /** Clave de deduplicación: la misma carta no se registra dos veces. */
         public String dedupe;
+        /** {@code Info.type}: el tipo de carta que originó la operación. */
+        public String mailType;
+        /**
+         * True en las cartas de caducidad. Una carta caducada describe el
+         * cierre de una orden, no una compra/venta directa: puede traer 0
+         * unidades (no se vendió nada) y aun así hay que procesarla.
+         */
+        public boolean expired;
 
+        /**
+         * True si es una orden de compra que se completó (todas o parte de
+         * las unidades recibidas). Su destino es sumar {@code received} a la
+         * orden abierta que coincida, no crear un trade.
+         */
+        public boolean isBuyOrderFinished() {
+            return !expired && "MARKETPLACE_BUYORDER_FINISHED_SUMMARY".equals(mailType);
+        }
+
+        /** True si es una orden de venta con unidades vendidas. */
+        public boolean isSellOrderFinished() {
+            return !expired && "MARKETPLACE_SELLORDER_FINISHED_SUMMARY".equals(mailType);
+        }
+
+        /** True si es una orden de compra caducada (hay que cancelarla). */
+        public boolean isBuyOrderExpired() {
+            return expired && "MARKETPLACE_BUYORDER_EXPIRED_SUMMARY".equals(mailType);
+        }
+
+        /** True si es una orden de venta caducada, normal o del Mercado Negro. */
+        public boolean isSellOrderExpired() {
+            return expired && ("MARKETPLACE_SELLORDER_EXPIRED_SUMMARY".equals(mailType)
+                    || "BLACKMARKET_SELLORDER_EXPIRED_SUMMARY".equals(mailType));
+        }
+
+        /**
+         * True si la carta sirve para registrar algo.
+         *
+         * <p>Una compra o venta necesita unidades y precio unitario positivos
+         * (0 de plata no es un precio). Una caducidad <b>sí</b> se conserva con
+         * 0 unidades: es el caso normal de una orden que expira sin vender
+         * nada, y hay que cancelarla igualmente.</p>
+         */
         boolean usable() {
-            // Una carta caducada sin vender («0|…») no es un trade: exige
-            // unidades y precio unitario positivos (0 de plata no es un precio).
-            return itemId != null && itemId.length() > 0
-                    && quantity > 0 && unitPrice > 0L;
+            if (itemId == null || itemId.length() == 0) {
+                return false;
+            }
+            if (expired) {
+                return true;
+            }
+            return quantity > 0 && unitPrice > 0L;
         }
     }
 
@@ -128,6 +176,8 @@ public final class MailTrades {
         ParsedTrade trade = new ParsedTrade();
         trade.at = millis(info.received);
         trade.dedupe = "mail:" + info.mailId;
+        trade.mailType = type;
+        trade.expired = type.endsWith("_EXPIRED_SUMMARY");
         try {
             if ("MARKETPLACE_SELLORDER_FINISHED_SUMMARY".equals(type)) {
                 if (parts.length < 4) {
@@ -135,25 +185,18 @@ public final class MailTrades {
                 }
                 trade.quantity = (int) num(parts[0]);
                 trade.itemId = parts[1];
-                trade.unitPrice = num(parts[3]) / SCALE;
+                trade.unitPrice = coherentUnitPrice(num(parts[3]) / SCALE,
+                        num(parts[2]) / SCALE, trade.quantity);
                 trade.kind = "sell";
                 trade.market = marketOf(info.locationId, false);
-                if (trade.unitPrice <= 0L) {
-                    trade.unitPrice = unitPrice(num(parts[2]) / SCALE, trade.quantity);
-                }
             } else if ("MARKETPLACE_BUYORDER_FINISHED_SUMMARY".equals(type)) {
                 if (parts.length < 4) {
                     return null;
                 }
                 trade.quantity = (int) num(parts[0]);
                 trade.itemId = parts[1];
-                // El cuerpo trae el precio unitario en el cuarto campo: usarlo
-                // evita la división. Si viniera vacío, se reparte el total con
-                // redondeo half-up.
-                trade.unitPrice = num(parts[3]) / SCALE;
-                if (trade.unitPrice <= 0L) {
-                    trade.unitPrice = unitPrice(num(parts[2]) / SCALE, trade.quantity);
-                }
+                trade.unitPrice = coherentUnitPrice(num(parts[3]) / SCALE,
+                        num(parts[2]) / SCALE, trade.quantity);
                 trade.kind = "buy";
                 trade.market = marketOf(info.locationId, false);
             } else if ("MARKETPLACE_BUYORDER_EXPIRED_SUMMARY".equals(type)) {
@@ -356,6 +399,40 @@ public final class MailTrades {
         } catch (NumberFormatException notNumber) {
             return 0L;
         }
+    }
+
+    /**
+     * Precio unitario coherente con el total de una carta completada.
+     *
+     * <p>El cuerpo trae el total (campo 2) y el precio unitario (campo 3). El
+     * juego los calcula por separado y a veces no cuadran por redondeo; cuando
+     * el desvío supera <b>un sol por unidad</b> ({@code |unidad × cantidad −
+     * total| > cantidad}) manda el total y se recalcula el unitario con
+     * redondeo half-up. Si el campo 3 llega vacío o a 0, se usa directamente el
+     * total. Un desvío de hasta un sol por unidad se acepta: es el redondeo
+     * normal del cliente y no compensa reescribir el precio que ya trae.</p>
+     *
+     * @param statedUnit precio unitario del campo 3
+     * @param total      plata total del campo 2
+     * @param quantity   unidades de la carta
+     */
+    static long coherentUnitPrice(long statedUnit, long total, int quantity) {
+        if (quantity <= 0) {
+            return statedUnit;
+        }
+        if (statedUnit <= 0L) {
+            return unitPrice(total, quantity);
+        }
+        if (statedUnit > Long.MAX_VALUE / (long) quantity) {
+            // Un producto imposible no puede cuadrar: manda el total.
+            return unitPrice(total, quantity);
+        }
+        long product = statedUnit * (long) quantity;
+        long spread = product >= total ? product - total : total - product;
+        if (spread > (long) quantity) {
+            return unitPrice(total, quantity);
+        }
+        return statedUnit;
     }
 
     /**
