@@ -136,6 +136,30 @@ public final class OrderCycle {
         return cappedReceived(listed, sold, quantity);
     }
 
+    /**
+     * Progreso de una orden en tanto por ciento, redondeado al entero más
+     * cercano y limitado a 0–100.
+     *
+     * <p>Es la cifra que la fila de Órdenes pinta a la derecha de «Llenadas x
+     * de y»: 0 de 6 → 0 %, 3 de 6 → 50 % y 6 de 6 → 100 %. Sin objetivo (una
+     * fila incompleta) no hay porcentaje que enseñar y devuelve 0.</p>
+     *
+     * @param filled unidades llenadas o vendidas
+     * @param target unidades pedidas o publicadas
+     */
+    public static int progressPercent(int filled, int target) {
+        int goal = Math.max(0, target);
+        if (goal <= 0) {
+            return 0;
+        }
+        long got = Math.min(Math.max(0, filled), goal);
+        long percent = (got * 100L + goal / 2L) / goal;
+        if (percent < 0L) {
+            return 0;
+        }
+        return percent > 100L ? 100 : (int) percent;
+    }
+
     /** True si el estado es uno de los tres del ciclo. */
     public static boolean isKnownStatus(String status) {
         return STATUS_OPEN.equals(status) || STATUS_FILLED.equals(status)

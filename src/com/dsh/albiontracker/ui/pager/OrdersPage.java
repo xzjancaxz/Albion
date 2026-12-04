@@ -19,7 +19,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import android.widget.TextView;
 
 import com.dsh.albiontracker.R;
-import com.dsh.albiontracker.data.Item;
 import com.dsh.albiontracker.data.Operation;
 import com.dsh.albiontracker.data.OrderCycle;
 import com.dsh.albiontracker.data.Repository;
@@ -28,11 +27,8 @@ import com.dsh.albiontracker.ui.Icons;
 import com.dsh.albiontracker.ui.NewOrderActivity;
 import com.dsh.albiontracker.ui.Ui;
 
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Página Órdenes dentro del {@link PagerActivity} (9.4.0).
@@ -40,26 +36,31 @@ import java.util.Locale;
  * <p>Tiene los chips <b>Compras | Ventas | Nueva</b>. Compras enseña las
  * órdenes de compra abiertas ({@code orders.status='open'}) y Ventas las
  * órdenes de venta en cualquiera de sus estados (abiertas, completadas y
- * canceladas). Cada fila enseña objeto, calidad, mercado, precio, estado y su
- * progreso («Llenadas x de y» o «Vendidas x de y»). «Nueva» abre
- * {@link NewOrderActivity}.</p>
+ * canceladas). «Nueva» abre {@link NewOrderActivity}.</p>
  *
- * <p>El ciclo de vida vive en el repositorio: publicar cobra la tasa, modificar
- * cobra la modificación completa sobre el valor nuevo y cancelar cierra la fila
- * sin borrarla. La página solo pide la operación y refresca; nunca toca SQLite
- * desde el hilo principal.</p>
+ * <p>La fila copia la de la app instalada: icono, nombre con su etiqueta
+ * {@code qN}, «item_id · calidad · ciudad · precio c/u», el importe total con
+ * su impuesto (o su tasa, en las órdenes de venta), «Llenadas/Vendidas x de y»
+ * con el porcentaje al lado y las acciones solo en las órdenes abiertas:
+ * «Recibir N», «Modificar» y «Cancelar» (o «Cancelar oferta»). Las cerradas
+ * enseñan su estado en el hueco de las acciones.</p>
+ *
+ * <p>Modificar y Recibir son dos diálogos distintos, como en la 9.4.0:
+ * modificar pide precio y cantidad; recibir solo la cantidad pendiente, con su
+ * máximo. El ciclo de vida vive en el repositorio: publicar cobra la tasa,
+ * modificar cobra la modificación completa sobre el valor nuevo y cancelar
+ * cierra la fila sin borrarla. La página solo pide la operación y refresca;
+ * nunca toca SQLite desde el hilo principal.</p>
  *
  * <p>La barra {@code appbar} del layout se oculta porque el pager ya pinta la
- * suya (igual que {@link SettingsPage}). El diálogo de detalle usa la Activity
- * como contexto y el {@code Repository} propio de la página se cierra en
+ * suya (igual que {@link SettingsPage}). Los diálogos usan la Activity como
+ * contexto y el {@code Repository} propio de la página se cierra en
  * {@link #onDestroyView}.</p>
  */
 public class OrdersPage extends BasePage {
 
     /** Resolución de descarga del icono de fila (40dp). */
     private static final int ICON_PX = 96;
-
-    private static final String DATE_PATTERN = "dd/MM/yy";
 
     /** Pestaña de órdenes de compra. */
     private static final int TAB_BUY = 0;
@@ -87,7 +88,6 @@ public class OrdersPage extends BasePage {
     /** null = todos los mercados. */
     private String currentMarket;
 
-    private SimpleDateFormat dateFormat;
     /** Descarta respuestas antiguas cuando el filtro o la pestaña cambian. */
     private int reloadToken;
     /** Pestaña activa: {@link #TAB_BUY} o {@link #TAB_SELL}. */
@@ -120,7 +120,6 @@ public class OrdersPage extends BasePage {
         // lista fija de seis ciudades: esos lotes solo se veían con "Todos".
         loadMarketOptions();
         qualities = getResources().getStringArray(R.array.qualities);
-        dateFormat = new SimpleDateFormat(DATE_PATTERN, Locale.getDefault());
 
         listView = (RecyclerView) root.findViewById(R.id.orders_list);
         listView.setLayoutManager(new LinearLayoutManager(getActivity()));
@@ -327,31 +326,17 @@ public class OrdersPage extends BasePage {
         com.dsh.albiontracker.ui.DataThread.run(new Runnable() {
             @Override
             public void run() {
-                final ArrayList<OperationRow> computed = new ArrayList<OperationRow>();
+                final ArrayList<Operation> computed = new ArrayList<Operation>();
                 try {
                     List<Operation> operations = currentTab == TAB_SELL
                             ? repo.listSellOrderOperations(market)
                             : repo.listOpenOrderOperations(market);
-                    if (operations != null && !operations.isEmpty()) {
-                        // Una sola consulta por lotes en vez de una por fila (N+1).
-                        ArrayList<String> ids = new ArrayList<String>();
+                    if (operations != null) {
                         for (int i = 0; i < operations.size(); i++) {
                             Operation operation = operations.get(i);
                             if (operation != null) {
-                                ids.add(operation.itemId);
+                                computed.add(operation);
                             }
-                        }
-                        java.util.Map<String, Item> items = repo.itemsFor(ids);
-                        for (int i = 0; i < operations.size(); i++) {
-                            Operation operation = operations.get(i);
-                            if (operation == null) {
-                                continue;
-                            }
-                            Item item = items.get(operation.itemId);
-                            String tier = item != null
-                                    ? item.tierLabel() : operation.itemName;
-                            computed.add(new OperationRow(operation,
-                                    ListRowSupport.safe(tier)));
                         }
                     }
                 } catch (RuntimeException error) {
@@ -365,7 +350,7 @@ public class OrdersPage extends BasePage {
                             return;
                         }
                         final OrderAdapter current = adapter;
-                        if (current == null) {
+                        if (current == null || countView == null) {
                             return;
                         }
                         current.setData(computed);
@@ -387,35 +372,30 @@ public class OrdersPage extends BasePage {
     }
 
     // ------------------------------------------------------------------
-    // Diálogo de una orden de compra: modificar, recibir o cancelar
+    // Diálogo «Modificar orden»: precio y cantidad
     // ------------------------------------------------------------------
 
-    private void showBuyOrderDialog(final Operation order) {
+    private void showModifyDialog(final Operation order) {
         final Activity activity = getActivity();
         if (activity == null) {
             return;
         }
-        View content = LayoutInflater.from(activity).inflate(R.layout.dialog_order, null);
+        final View content = LayoutInflater.from(activity)
+                .inflate(R.layout.dialog_order, null);
 
         final EditText priceInput = (EditText) content.findViewById(R.id.dlg_price);
         final EditText requestedInput = (EditText) content.findViewById(R.id.dlg_qty);
-        final EditText receiveInput = (EditText) content.findViewById(R.id.dlg_receive);
-        final Button saveButton = (Button) content.findViewById(R.id.dlg_save);
-        final Button receiveButton = (Button) content.findViewById(R.id.dlg_receive_btn);
-        final Button cancelButton = (Button) content.findViewById(R.id.dlg_cancel);
 
         priceInput.setText(Ui.number(order.unitPrice));
         priceInput.setSelection(priceInput.getText().length());
         requestedInput.setText(Ui.number(order.target));
-        final int remaining = Math.max(0, order.target - order.filled);
-        receiveInput.setHint(getString(R.string.orders_dlg_receive_hint, remaining));
-        if (remaining <= 0) {
-            receiveButton.setEnabled(false);
-        }
+        requestedInput.setSelection(requestedInput.getText().length());
 
         final AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
-                .setTitle(order.itemName)
+                .setTitle(R.string.ord_modify_title)
                 .setView(content)
+                .setNegativeButton(R.string.ord_cancel, null)
+                .setPositiveButton(R.string.ord_modify, null)
                 .create();
         orderDialog = dialog;
         dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
@@ -426,29 +406,16 @@ public class OrdersPage extends BasePage {
                 }
             }
         });
-
-        saveButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                modifyOrder(dialog, order, priceInput, requestedInput,
-                        saveButton, receiveButton, cancelButton);
-            }
-        });
-        receiveButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                receiveOrder(dialog, order, receiveInput,
-                        saveButton, receiveButton, cancelButton);
-            }
-        });
-        cancelButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                confirmCancelBuyOrder(dialog, order);
-            }
-        });
-
         dialog.show();
+        final Button modifyButton = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
+        if (modifyButton != null) {
+            modifyButton.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    modifyOrder(dialog, order, priceInput, requestedInput);
+                }
+            });
+        }
     }
 
     /**
@@ -456,9 +423,7 @@ public class OrdersPage extends BasePage {
      * tasa completa del valor nuevo (2,5 %) y la acumula en {@code fee_paid}.
      */
     private void modifyOrder(final AlertDialog dialog, final Operation order,
-                             EditText priceInput, EditText requestedInput,
-                             final Button saveButton, final Button receiveButton,
-                             final Button cancelButton) {
+                             EditText priceInput, EditText requestedInput) {
         final Activity activity = getActivity();
         if (activity == null) {
             return;
@@ -469,12 +434,8 @@ public class OrdersPage extends BasePage {
             return;
         }
         final long requested = ListRowSupport.parseAmount(requestedInput);
-        if (requested <= 0L) {
-            Ui.toast(activity, R.string.orders_err_requested);
-            return;
-        }
-        if (requested > Integer.MAX_VALUE) {
-            Ui.toast(activity, R.string.orders_err_number);
+        if (requested <= 0L || requested > Integer.MAX_VALUE) {
+            Ui.toast(activity, R.string.ord_err_qty);
             return;
         }
         if (requested < order.filled) {
@@ -492,8 +453,9 @@ public class OrdersPage extends BasePage {
             Ui.toast(activity, R.string.err_storage);
             return;
         }
-        final int remaining = Math.max(0, order.target - order.filled);
-        setBusy(saveButton, receiveButton, cancelButton, true, remaining);
+        final Button modifyButton = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
+        final Button cancelButton = dialog.getButton(DialogInterface.BUTTON_NEGATIVE);
+        setBusy(modifyButton, cancelButton, true);
         com.dsh.albiontracker.ui.DataThread.run(new Runnable() {
             @Override
             public void run() {
@@ -512,12 +474,10 @@ public class OrdersPage extends BasePage {
                         }
                         if (charged >= 0L) {
                             dialog.dismiss();
-                            Ui.toast(activity, getString(R.string.ord_fee_label,
-                                    Ui.money(charged)));
+                            Ui.toast(activity, R.string.orders_saved);
                             reload();
                         } else {
-                            setBusy(saveButton, receiveButton, cancelButton,
-                                    false, remaining);
+                            setBusy(modifyButton, cancelButton, false);
                             Ui.toast(activity, R.string.err_storage);
                         }
                     }
@@ -526,17 +486,66 @@ public class OrdersPage extends BasePage {
         });
     }
 
-    private void receiveOrder(final AlertDialog dialog, final Operation order,
-                              EditText receiveInput, final Button saveButton,
-                              final Button receiveButton, final Button cancelButton) {
+    // ------------------------------------------------------------------
+    // Diálogo «Recibir unidades»: solo la cantidad pendiente
+    // ------------------------------------------------------------------
+
+    private void showReceiveDialog(final Operation order) {
         final Activity activity = getActivity();
         if (activity == null) {
             return;
         }
         final int remaining = Math.max(0, order.target - order.filled);
-        final long quantity = ListRowSupport.parseAmount(receiveInput);
+        if (remaining <= 0) {
+            // Ya no queda nada por recibir: la fila no ofrece «Recibir N».
+            return;
+        }
+        final View content = LayoutInflater.from(activity)
+                .inflate(R.layout.dialog_order_receive, null);
+
+        final EditText quantityInput =
+                (EditText) content.findViewById(R.id.dlg_receive_qty);
+        // Precargado con lo pendiente y con ese mismo tope, como la 9.4.0.
+        quantityInput.setText(Ui.number(remaining));
+        quantityInput.setSelection(quantityInput.getText().length());
+        quantityInput.setHint(getString(R.string.ord_receive_hint, remaining));
+
+        final AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
+                .setTitle(R.string.ord_receive_title)
+                .setView(content)
+                .setNegativeButton(R.string.ord_cancel, null)
+                .setPositiveButton(R.string.ord_receive_btn_plain, null)
+                .create();
+        orderDialog = dialog;
+        dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
+            @Override
+            public void onDismiss(DialogInterface d) {
+                if (orderDialog == dialog) {
+                    orderDialog = null;
+                }
+            }
+        });
+        dialog.show();
+        final Button receiveButton = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
+        if (receiveButton != null) {
+            receiveButton.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    receiveOrder(dialog, order, quantityInput, remaining);
+                }
+            });
+        }
+    }
+
+    private void receiveOrder(final AlertDialog dialog, final Operation order,
+                              EditText quantityInput, int remaining) {
+        final Activity activity = getActivity();
+        if (activity == null) {
+            return;
+        }
+        final long quantity = ListRowSupport.parseAmount(quantityInput);
         if (quantity <= 0L || quantity > remaining) {
-            Ui.toast(activity, R.string.orders_err_receive);
+            Ui.toast(activity, R.string.ord_err_qty);
             return;
         }
         final Repository repo = repository;
@@ -545,7 +554,9 @@ public class OrdersPage extends BasePage {
             return;
         }
         final int units = (int) quantity;
-        setBusy(saveButton, receiveButton, cancelButton, true, remaining);
+        final Button receiveButton = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
+        final Button cancelButton = dialog.getButton(DialogInterface.BUTTON_NEGATIVE);
+        setBusy(receiveButton, cancelButton, true);
         com.dsh.albiontracker.ui.DataThread.run(new Runnable() {
             @Override
             public void run() {
@@ -568,8 +579,7 @@ public class OrdersPage extends BasePage {
                             Ui.toast(activity, R.string.orders_received_ok);
                             reload();
                         } else {
-                            setBusy(saveButton, receiveButton, cancelButton,
-                                    false, remaining);
+                            setBusy(receiveButton, cancelButton, false);
                             Ui.toast(activity, R.string.err_storage);
                         }
                     }
@@ -578,11 +588,15 @@ public class OrdersPage extends BasePage {
         });
     }
 
+    // ------------------------------------------------------------------
+    // Cancelación
+    // ------------------------------------------------------------------
+
     /**
      * Pide confirmación antes de cancelar. La orden no se borra: queda
      * {@code cancelled} con {@code fee_lost = fee_paid} para Operaciones.
      */
-    private void confirmCancelBuyOrder(final AlertDialog dialog, final Operation order) {
+    private void confirmCancelBuyOrder(final Operation order) {
         final Activity activity = getActivity();
         if (activity == null) {
             return;
@@ -595,13 +609,13 @@ public class OrdersPage extends BasePage {
                         new DialogInterface.OnClickListener() {
                             @Override
                             public void onClick(DialogInterface confirm, int which) {
-                                cancelBuyOrder(dialog, order);
+                                cancelBuyOrder(order);
                             }
                         })
                 .show();
     }
 
-    private void cancelBuyOrder(final AlertDialog dialog, final Operation order) {
+    private void cancelBuyOrder(final Operation order) {
         final Activity activity = getActivity();
         if (activity == null) {
             return;
@@ -629,7 +643,6 @@ public class OrdersPage extends BasePage {
                             return;
                         }
                         if (success) {
-                            dialog.dismiss();
                             Ui.toast(activity, R.string.ord_cancelled);
                             reload();
                         } else {
@@ -641,15 +654,11 @@ public class OrdersPage extends BasePage {
         });
     }
 
-    // ------------------------------------------------------------------
-    // Orden de venta: cancelar y devolver las unidades al Almacén
-    // ------------------------------------------------------------------
-
-    private void showSellOrderDialog(final Operation order) {
-        if (!OrderCycle.STATUS_OPEN.equals(order.status)) {
-            // Completadas y canceladas son historial: no admiten acciones.
-            return;
-        }
+    /**
+     * Orden de venta abierta: cancelar la oferta y devolver las unidades no
+     * vendidas al Almacén con su coste original.
+     */
+    private void confirmCancelSellOrder(final Operation order) {
         final Activity activity = getActivity();
         if (activity == null) {
             return;
@@ -707,39 +716,30 @@ public class OrdersPage extends BasePage {
         });
     }
 
-    /** Deshabilita los botones mientras hay una operación de E/S en curso. */
-    private static void setBusy(Button save, Button receive, Button cancel,
-                                boolean busy, int remaining) {
-        save.setEnabled(!busy);
-        receive.setEnabled(!busy && remaining > 0);
-        cancel.setEnabled(!busy);
+    /** Deshabilita los dos botones mientras hay una operación de E/S en curso. */
+    private static void setBusy(Button first, Button second, boolean busy) {
+        if (first != null) {
+            first.setEnabled(!busy);
+        }
+        if (second != null) {
+            second.setEnabled(!busy);
+        }
     }
 
     // ------------------------------------------------------------------
     // Fila y adaptador
     // ------------------------------------------------------------------
 
-    /** Operación ya resuelta contra el catálogo para pintar la fila. */
-    private static final class OperationRow {
-        final Operation operation;
-        final String tierLabel;
-
-        OperationRow(Operation operation, String tierLabel) {
-            this.operation = operation;
-            this.tierLabel = tierLabel;
-        }
-    }
-
     private final class OrderAdapter extends RecyclerView.Adapter<OrderHolder> {
 
-        private final List<OperationRow> items = new ArrayList<OperationRow>();
+        private final List<Operation> items = new ArrayList<Operation>();
         private final LayoutInflater inflater;
 
         OrderAdapter() {
             inflater = LayoutInflater.from(getActivity());
         }
 
-        void setData(List<OperationRow> data) {
+        void setData(List<Operation> data) {
             items.clear();
             if (data != null) {
                 items.addAll(data);
@@ -751,7 +751,7 @@ public class OrdersPage extends BasePage {
         int openCount() {
             int open = 0;
             for (int i = 0; i < items.size(); i++) {
-                if (OrderCycle.STATUS_OPEN.equals(items.get(i).operation.status)) {
+                if (OrderCycle.STATUS_OPEN.equals(items.get(i).status)) {
                     open++;
                 }
             }
@@ -771,38 +771,80 @@ public class OrdersPage extends BasePage {
 
         @Override
         public long getItemId(int position) {
-            return items.get(position).operation.id;
+            return items.get(position).id;
         }
 
         @Override
         public void onBindViewHolder(OrderHolder holder, int position) {
-            OperationRow row = items.get(position);
-            final Operation operation = row.operation;
+            final Operation operation = items.get(position);
 
             Icons.load(holder.icon, operation.itemId, ICON_PX, operation.quality);
             holder.title.setText(operation.itemName);
-            holder.meta.setText(getString(R.string.orders_row_meta,
-                    ListRowSupport.safe(row.tierLabel),
-                    ListRowSupport.qualityLabel(qualities, operation.quality)));
-            holder.subtitle.setText(getString(R.string.orders_row_sub,
-                    operation.market, dateFormat.format(new Date(operation.at))));
-            holder.price.setText(Ui.money(operation.unitPrice));
-            holder.tax.setText(statusLabel(operation.status));
-            holder.received.setText(getString(
-                    Operation.KIND_SELL_ORDER.equals(operation.kind)
-                            ? R.string.ord_progress_sold : R.string.ord_progress_filled,
+            holder.quality.setText("q" + operation.quality);
+            holder.meta.setText(getString(R.string.ord_meta,
+                    itemCode(operation),
+                    ListRowSupport.qualityLabel(qualities, operation.quality),
+                    ListRowSupport.safe(marketLabel(operation.market)),
+                    Ui.money(operation.unitPrice)));
+            // Importe total de la orden (valor de lo pedido o publicado).
+            holder.price.setText(Ui.money(operation.total));
+            // La orden de compra paga «Impuesto»; la de venta, «Tasa».
+            final long fee = operation.tax > 0L ? operation.tax : operation.lost;
+            holder.tax.setText(getString(operation.isSellOrder()
+                    ? R.string.ord_listing_fee_label : R.string.ord_fee_label,
+                    Ui.money(fee)));
+            holder.received.setText(getString(operation.isSellOrder()
+                    ? R.string.ord_progress_sold : R.string.ord_progress_filled,
                     operation.filled, operation.target));
-            holder.itemView.setOnClickListener(new View.OnClickListener() {
+            holder.percent.setText(getString(R.string.ord_percent,
+                    OrderCycle.progressPercent(operation.filled, operation.target)));
+            bindActions(holder, operation);
+        }
+
+        /** Acciones solo en órdenes abiertas; en las cerradas, su estado. */
+        private void bindActions(OrderHolder holder, final Operation operation) {
+            final boolean open = OrderCycle.STATUS_OPEN.equals(operation.status);
+            final boolean sell = operation.isSellOrder();
+            final int remaining = Math.max(0, operation.target - operation.filled);
+
+            holder.receive.setVisibility(open && !sell && remaining > 0
+                    ? View.VISIBLE : View.GONE);
+            holder.modify.setVisibility(open && !sell ? View.VISIBLE : View.GONE);
+            holder.cancel.setVisibility(open ? View.VISIBLE : View.GONE);
+            holder.status.setVisibility(open ? View.GONE : View.VISIBLE);
+            holder.status.setText(statusLabel(operation.status));
+            holder.cancel.setText(sell ? R.string.ord_cancel_offer : R.string.ord_cancel);
+            holder.receive.setText(getString(R.string.ord_receive_btn, remaining));
+
+            holder.receive.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
-                    if (Operation.KIND_SELL_ORDER.equals(operation.kind)) {
-                        showSellOrderDialog(operation);
+                    showReceiveDialog(operation);
+                }
+            });
+            holder.modify.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    showModifyDialog(operation);
+                }
+            });
+            holder.cancel.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    if (sell) {
+                        confirmCancelSellOrder(operation);
                     } else {
-                        showBuyOrderDialog(operation);
+                        confirmCancelBuyOrder(operation);
                     }
                 }
             });
         }
+    }
+
+    /** Id del catálogo para la línea del objeto; el nombre si no lo hay. */
+    private static String itemCode(Operation operation) {
+        String id = ListRowSupport.safe(operation.itemId);
+        return id.length() == 0 ? operation.itemName : id;
     }
 
     /** Texto visible del estado de la orden. */
@@ -820,21 +862,31 @@ public class OrdersPage extends BasePage {
     private static final class OrderHolder extends RecyclerView.ViewHolder {
         final ImageView icon;
         final TextView title;
+        final TextView quality;
         final TextView meta;
-        final TextView subtitle;
         final TextView price;
         final TextView tax;
         final TextView received;
+        final TextView percent;
+        final TextView receive;
+        final TextView modify;
+        final TextView cancel;
+        final TextView status;
 
         OrderHolder(View view) {
             super(view);
             icon = (ImageView) view.findViewById(R.id.order_icon);
             title = (TextView) view.findViewById(R.id.order_item);
+            quality = (TextView) view.findViewById(R.id.order_quality);
             meta = (TextView) view.findViewById(R.id.order_meta);
-            subtitle = (TextView) view.findViewById(R.id.order_sub);
             price = (TextView) view.findViewById(R.id.order_price);
             tax = (TextView) view.findViewById(R.id.order_tax);
             received = (TextView) view.findViewById(R.id.order_received);
+            percent = (TextView) view.findViewById(R.id.order_percent);
+            receive = (TextView) view.findViewById(R.id.order_receive);
+            modify = (TextView) view.findViewById(R.id.order_modify);
+            cancel = (TextView) view.findViewById(R.id.order_cancel);
+            status = (TextView) view.findViewById(R.id.order_status);
         }
     }
 }

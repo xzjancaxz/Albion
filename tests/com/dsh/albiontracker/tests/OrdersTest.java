@@ -61,6 +61,18 @@ final class OrdersTest {
                 OrderCycle.fee(3, 333L));
         Check.eqNum("sin unidades no hay tasa", 0L, OrderCycle.fee(0, 700L));
 
+        // Porcentaje de la fila: 0 %, 50 % y 100 %.
+        Check.eqNum("0 de 6 se pinta como 0 %", 0,
+                OrderCycle.progressPercent(0, 6));
+        Check.eqNum("3 de 6 se pinta como 50 %", 50,
+                OrderCycle.progressPercent(3, 6));
+        Check.eqNum("6 de 6 se pinta como 100 %", 100,
+                OrderCycle.progressPercent(6, 6));
+        Check.eqNum("sin objetivo no hay porcentaje", 0,
+                OrderCycle.progressPercent(2, 0));
+        Check.eqNum("el porcentaje nunca pasa de 100", 100,
+                OrderCycle.progressPercent(9, 6));
+
         // fee_paid acumulado: publicación 105 + modificación 75 = 180.
         Check.eqNum("la modificación se acumula en fee_paid", 180L,
                 OrderCycle.accumulatedFee(105L, 75L));
@@ -315,11 +327,15 @@ final class OrdersTest {
     private static void screen() throws IOException {
         String page;
         String layout;
-        String dialog;
+        String row;
+        String modify;
+        String receive;
         try {
             page = Fs.read(SRC + "/ui/pager/OrdersPage.java");
             layout = Fs.read("res/layout/activity_orders.xml");
-            dialog = Fs.read("res/layout/dialog_order.xml");
+            row = Fs.read("res/layout/row_order.xml");
+            modify = Fs.read("res/layout/dialog_order.xml");
+            receive = Fs.read("res/layout/dialog_order_receive.xml");
         } catch (IOException error) {
             Check.ok(false, "no se pudo leer la pantalla de Órdenes: "
                     + error.getMessage());
@@ -364,11 +380,47 @@ final class OrdersTest {
         Check.ok(page.contains("DataThread.run(")
                         && page.contains("runOnUiThread("),
                 "la base de datos se lee fuera del hilo de interfaz");
-        Check.ok(dialog.contains("@+id/dlg_cancel")
-                        && dialog.contains("@string/ord_cancel"),
-                "el diálogo de la compra ofrece Cancelar");
-        Check.ok(dialog.contains("@string/ord_modify"),
-                "el diálogo de la compra ofrece Modificar");
+
+        // Fila: nombre con qN, línea del objeto, importe con su tasa, progreso
+        // con porcentaje y acciones (solo abiertas) o estado (cerradas).
+        Check.ok(row.contains("@+id/order_quality") && page.contains("\"q\" +"),
+                "la fila pone la etiqueta de calidad qN junto al nombre");
+        Check.ok(page.contains("R.string.ord_meta")
+                        && page.contains("R.string.ord_fee_label")
+                        && page.contains("R.string.ord_listing_fee_label"),
+                "la fila compone «id · calidad · ciudad · precio c/u» con su tasa");
+        Check.ok(page.contains("R.string.ord_percent")
+                        && page.contains("OrderCycle.progressPercent("),
+                "la fila enseña el porcentaje de progreso");
+        Check.ok(row.contains("@+id/order_receive")
+                        && row.contains("@+id/order_modify")
+                        && row.contains("@+id/order_cancel")
+                        && row.contains("@+id/order_status"),
+                "las acciones y el estado viven en la propia fila");
+        Check.ok(page.contains("R.string.ord_receive_btn")
+                        && page.contains("R.string.ord_cancel_offer"),
+                "Recibir N y Cancelar oferta salen en las órdenes abiertas");
+        Check.ok(page.contains("holder.status.setVisibility(open ? View.GONE : View.VISIBLE)"),
+                "las órdenes cerradas enseñan su estado en vez de acciones");
+
+        // Diálogo Modificar: título real, precio y cantidad, sin recibir.
+        Check.ok(modify.contains("@+id/dlg_price")
+                        && modify.contains("@+id/dlg_qty")
+                        && modify.contains("@string/new_order_price")
+                        && modify.contains("@string/ord_qty"),
+                "el diálogo Modificar tiene precio y cantidad");
+        Check.ok(!modify.contains("@+id/dlg_receive")
+                        && !modify.contains("@+id/dlg_receive_btn"),
+                "el diálogo Modificar ya no mezcla el campo de recibir");
+        // Diálogo Recibir: título real, solo cantidad, con su máximo.
+        Check.ok(receive.contains("@+id/dlg_receive_qty")
+                        && receive.contains("@string/ord_qty"),
+                "el diálogo Recibir solo pide la cantidad");
+        Check.ok(page.contains("R.string.ord_modify_title")
+                        && page.contains("R.string.ord_receive_title")
+                        && page.contains("R.string.ord_receive_btn_plain")
+                        && page.contains("R.string.ord_receive_hint"),
+                "cada diálogo usa el título, el botón y el máximo reales");
     }
 
     private static void texts() throws IOException {
@@ -390,11 +442,14 @@ final class OrdersTest {
         String[] keys = {
                 "ord_cancel", "ord_cancel_message", "ord_cancel_offer",
                 "ord_cancel_sell_message", "ord_cancel_sell_title", "ord_cancel_title",
-                "ord_cancelled", "ord_empty_buy", "ord_empty_sell", "ord_fee_label",
-                "ord_modify", "ord_modify_title", "ord_note_buy", "ord_note_sell",
-                "ord_offer_cancelled", "ord_progress_filled", "ord_progress_sold",
-                "ord_status_cancelled", "ord_status_filled", "ord_status_open",
-                "ord_summary_buy", "ord_summary_sell"
+                "ord_cancelled", "ord_empty_buy", "ord_empty_sell", "ord_err_qty",
+                "ord_fee_label", "ord_listing_fee_label", "ord_meta",
+                "ord_modify", "ord_modify_price", "ord_modify_title", "ord_note_buy",
+                "ord_note_sell", "ord_offer_cancelled", "ord_percent",
+                "ord_progress_filled", "ord_progress_sold", "ord_qty",
+                "ord_receive_btn", "ord_receive_btn_plain", "ord_receive_hint",
+                "ord_receive_title", "ord_status_cancelled", "ord_status_filled",
+                "ord_status_open", "ord_summary_buy", "ord_summary_sell"
         };
         for (int i = 0; i < keys.length; i++) {
             Check.ok(es.contains("name=\"" + keys[i] + "\""),
@@ -408,6 +463,17 @@ final class OrdersTest {
         Check.ok(es.contains("Vendidas %1$d de %2$d")
                         && en.contains("Sold %1$d of %2$d"),
                 "el progreso de venta mantiene su formato en ES y EN");
+        Check.ok(es.contains("Recibir %1$d") && en.contains("Receive %1$d"),
+                "la etiqueta Recibir N es la de la 9.4.0");
+        Check.ok(es.contains("Máximo %1$d") && en.contains("Max %1$d"),
+                "el máximo de unidades usa el texto real");
+        Check.ok(es.contains("%1$s · %2$s · %3$s · %4$s c/u")
+                        && en.contains("%1$s · %2$s · %3$s · %4$s each"),
+                "la línea del objeto es la de la 9.4.0");
+        Check.ok(es.contains("Tasa %1$s") && en.contains("Fee %1$s"),
+                "la tasa de la orden de venta tiene su texto real");
+        Check.ok(es.contains("%1$d %%") && en.contains("%1$d %%"),
+                "el porcentaje usa el formato real en ES y EN");
     }
 
     // ------------------------------------------------------------------
