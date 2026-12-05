@@ -57,6 +57,8 @@ public final class OperationsPage extends BasePage {
     private static final int ICON_PX = 90;
 
     private Repository repository;
+    /** Raíz de la página: los snackbars se muestran sobre ella. */
+    private View pageRoot;
     private LinearLayout content;
 
     /** Última lista leída: los chips filtran en memoria sin volver a SQLite. */
@@ -87,6 +89,7 @@ public final class OperationsPage extends BasePage {
                              Bundle savedInstanceState) {
         Activity activity = getActivity();
         LinearLayout root = new LinearLayout(activity);
+        pageRoot = root;
         root.setOrientation(LinearLayout.VERTICAL);
 
         ScrollView scroll = new ScrollView(activity);
@@ -124,6 +127,7 @@ public final class OperationsPage extends BasePage {
             undoDialog = null;
         }
         loaded.clear();
+        pageRoot = null;
         content = null;
         timeFormat = null;
         dayFormat = null;
@@ -646,7 +650,7 @@ public final class OperationsPage extends BasePage {
                             return;
                         }
                         if (deleted) {
-                            Ui.toast(current, R.string.ops_undo_done);
+                            Ui.snackbar(pageRoot, R.string.ops_undo_done, 0, null);
                             reload();
                         } else {
                             Ui.toast(current, R.string.err_storage);

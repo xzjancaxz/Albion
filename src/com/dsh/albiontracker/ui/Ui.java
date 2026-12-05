@@ -1,8 +1,13 @@
 package com.dsh.albiontracker.ui;
 
 import android.content.Context;
+import android.view.View;
 import android.widget.Toast;
 
+import com.dsh.albiontracker.R;
+import com.google.android.material.snackbar.Snackbar;
+
+import java.lang.ref.WeakReference;
 import java.text.NumberFormat;
 import java.util.Locale;
 
@@ -149,5 +154,73 @@ public final class Ui {
             return;
         }
         Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
+    }
+
+    /** Acción opcional del snackbar. */
+    public interface SnackAction {
+        void run();
+    }
+
+    /** Snackbar visible ahora mismo (se cierra antes de abrir otro). */
+    private static WeakReference<Snackbar> currentSnackbar;
+
+    /**
+     * Aviso de confirmación sobre la vista raíz de la pantalla actual.
+     *
+     * <p>La maqueta aprobada cambia los toasts de éxito por snackbars. El
+     * helper comprueba que la vista siga enganchada a una ventana antes de
+     * mostrarlo: una respuesta lenta no puede abrir un snackbar sobre una
+     * pantalla ya destruida. Solo hay uno a la vez.</p>
+     *
+     * @param root        vista raíz de la pantalla (Activity o Fragment)
+     * @param messageRes  texto del aviso
+     * @param actionRes   texto de la acción, o 0 si no lleva
+     * @param action      qué hace la acción; se ignora si {@code actionRes} es 0
+     */
+    public static void snackbar(View root, int messageRes, int actionRes,
+                                SnackAction action) {
+        if (root == null || messageRes == 0) {
+            return;
+        }
+        Context context = root.getContext();
+        if (context == null) {
+            return;
+        }
+        snackbar(root, context.getString(messageRes), actionRes, action);
+    }
+
+    /** Igual que el anterior con el texto ya resuelto. */
+    public static void snackbar(View root, CharSequence message, int actionRes,
+                                SnackAction action) {
+        if (root == null || message == null
+                || root.getWindowToken() == null || !root.isAttachedToWindow()) {
+            return;
+        }
+        dismissSnackbar();
+        Snackbar bar = Snackbar.make(root, message, Snackbar.LENGTH_SHORT);
+        // Estilo de la app: superficie oscura con texto claro y acción lila,
+        // en vez del gris claro por defecto de Material.
+        bar.setBackgroundTint(root.getContext().getColor(R.color.m3_surface_container_high));
+        bar.setTextColor(root.getContext().getColor(R.color.m3_on_surface));
+        bar.setActionTextColor(root.getContext().getColor(R.color.m3_primary));
+        if (actionRes != 0 && action != null) {
+            bar.setAction(actionRes, new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    action.run();
+                }
+            });
+        }
+        currentSnackbar = new WeakReference<Snackbar>(bar);
+        bar.show();
+    }
+
+    /** Cierra el snackbar abierto, si queda alguno. */
+    private static void dismissSnackbar() {
+        Snackbar bar = currentSnackbar == null ? null : currentSnackbar.get();
+        currentSnackbar = null;
+        if (bar != null && bar.isShown()) {
+            bar.dismiss();
+        }
     }
 }

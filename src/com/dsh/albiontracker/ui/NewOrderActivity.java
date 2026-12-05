@@ -26,14 +26,15 @@ import com.dsh.albiontracker.data.Tax;
  * mercado, impuesto de compra, paso de los botones -/+, precio autorrellenado
  * y cantidad. Muestra el total estimado con impuesto.
  *
- * <p>El desplegable de impuesto elige el modo, igual que en la 9.4.0:
+ * <p>La hoja de impuesto elige el modo, igual que en la 9.4.0:
  * «Orden de compra (2,5 %)» crea una orden con su tasa de publicación y
  * «Compra directa (0 %)» registra una compra directa manual en Operaciones y
  * suma las unidades al Almacén, sin orden ni cargo.</p>
  *
  * <p>Mercado e impuesto son campos {@code TextView} con fondo de campo que
- * abren un {@link Dropdown} con el mismo lenguaje visual que Catálogo y
- * Mercado; la calidad se hereda del objeto elegido en el selector.</p>
+ * abren una {@link ChoiceSheet} (hoja inferior) con el mismo lenguaje visual
+ * que el resto de la app; la calidad se hereda del objeto elegido en el
+ * selector.</p>
  */
 public class NewOrderActivity extends BaseActivity {
 
@@ -63,6 +64,7 @@ public class NewOrderActivity extends BaseActivity {
 
     private Repository repository;
 
+    private View screenRoot;
     private TextView marketField;
     private TextView taxField;
     private EditText priceInput;
@@ -150,6 +152,7 @@ public class NewOrderActivity extends BaseActivity {
             }
         });
         setContentView(R.layout.activity_new_order);
+        screenRoot = findViewById(android.R.id.content);
         AppShell.install(this, R.string.new_order_title, AppShell.TAB_ORDERS);
         AppShell.backNavigation(this);
 
@@ -363,6 +366,7 @@ public class NewOrderActivity extends BaseActivity {
 
     @Override
     protected void onDestroy() {
+        screenRoot = null;
         if (repository != null) {
             repository.close();
             repository = null;
@@ -618,9 +622,8 @@ public class NewOrderActivity extends BaseActivity {
                             return;
                         }
                         if (success) {
-                            Ui.toast(NewOrderActivity.this, direct
+                            finishWithSnackbar(direct
                                     ? R.string.ops_purchase_ok : R.string.new_order_ok);
-                            finish();
                         } else {
                             placeButton.setEnabled(true);
                             Ui.toast(NewOrderActivity.this, R.string.err_storage);
@@ -632,24 +635,16 @@ public class NewOrderActivity extends BaseActivity {
     }
 
     // ------------------------------------------------------------------
-    // Campos con Dropdown
+    // Campos con hoja inferior
     // ------------------------------------------------------------------
 
-    private void showMarketMenu(final View field) {
+    /** Menú de mercado: 7 ciudades de almacenamiento, sin buscador. */
+    private void showMarketMenu(View field) {
         if (markets.length == 0) {
             return;
         }
-        // attachAndOpen: el toque ya ha llegado al campo (showMarketMenu viene de
-        // su OnClickListener), así que enganchar sin abrir se lo comía y el
-        // desplegable no aparecía hasta el segundo toque. Las opciones y el
-        // índice se leen al abrir, para que el mercado activo sea el correcto.
-        Dropdown.attachAndOpen(field, marketOptions(), new Dropdown.CurrentIndex() {
-                    @Override
-                    public int get() {
-                        return marketIndex;
-                    }
-                },
-                new Dropdown.OnPick() {
+        ChoiceSheet.show(field, R.string.orders_filter_label, markets, null, marketIndex,
+                new ChoiceSheet.OnPick() {
                     @Override
                     public void pick(int index) {
                         if (index < 0 || index >= markets.length || index == marketIndex) {
@@ -662,18 +657,20 @@ public class NewOrderActivity extends BaseActivity {
                 });
     }
 
-    private void showTaxMenu(final View field) {
+    /**
+     * Hoja de impuesto: las dos opciones explican su efecto. La elegida decide
+     * el modo y se refleja en el total al instante.
+     */
+    private void showTaxMenu(View field) {
         if (taxLabels.length == 0) {
             return;
         }
-        // attachAndOpen por el mismo motivo que en el mercado.
-        Dropdown.attachAndOpen(field, taxOptions(), new Dropdown.CurrentIndex() {
-                    @Override
-                    public int get() {
-                        return taxIndex;
-                    }
-                },
-                new Dropdown.OnPick() {
+        String[] details = new String[] {
+                getString(R.string.tax_order_25_desc),
+                getString(R.string.tax_direct_0_desc)
+        };
+        ChoiceSheet.show(field, R.string.new_order_tax_title, taxLabels, details, taxIndex,
+                new ChoiceSheet.OnPick() {
                     @Override
                     public void pick(int index) {
                         if (index == taxIndex) {
@@ -687,24 +684,26 @@ public class NewOrderActivity extends BaseActivity {
                 });
     }
 
-    /** Opciones del mercado, pedidas al abrir el desplegable. */
-    private Dropdown.Items marketOptions() {
-        return new Dropdown.Items() {
+    /**
+     * Confirmación de éxito con snackbar sobre esta pantalla y cierre algo
+     * después, para que el aviso llegue a verse. La vista y la Activity se
+     * comprueban antes de tocar nada.
+     */
+    private void finishWithSnackbar(int messageRes) {
+        final View root = screenRoot;
+        if (root == null || isFinishing() || isDestroyed()) {
+            finish();
+            return;
+        }
+        Ui.snackbar(root, messageRes, 0, null);
+        root.postDelayed(new Runnable() {
             @Override
-            public String[] get() {
-                return markets;
+            public void run() {
+                if (!isFinishing() && !isDestroyed()) {
+                    finish();
+                }
             }
-        };
-    }
-
-    /** Opciones del impuesto de compra, pedidas al abrir el desplegable. */
-    private Dropdown.Items taxOptions() {
-        return new Dropdown.Items() {
-            @Override
-            public String[] get() {
-                return taxLabels;
-            }
-        };
+        }, 1200L);
     }
 
     /** Pinta "Mercado: … ▾" y "Impuesto: … ▾". */

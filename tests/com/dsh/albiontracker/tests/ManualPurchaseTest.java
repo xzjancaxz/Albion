@@ -221,7 +221,15 @@ final class ManualPurchaseTest {
         }
 
         String taxMenu = between(activity, "private void showTaxMenu(",
-                "private Dropdown.Items marketOptions(");
+                "private void finishWithSnackbar(");
+        Check.ok(taxMenu.contains("ChoiceSheet.show("),
+                "el selector de impuesto es una hoja inferior");
+        Check.ok(taxMenu.contains("R.string.new_order_tax_title")
+                        && taxMenu.contains("R.string.tax_order_25_desc")
+                        && taxMenu.contains("R.string.tax_direct_0_desc"),
+                "la hoja de impuesto explica cada opción");
+        Check.ok(!taxMenu.contains("EditText"),
+                "la hoja de impuesto no lleva buscador");
         Check.ok(taxMenu.contains("taxBp = index == 1 ? Tax.DIRECT_TAX_BP : Tax.ORDER_TAX_BP"),
                 "el selector de impuesto cambia el modo (directo 0 / orden 250)");
         Check.ok(activity.contains("getString(R.string.tax_order_25), getString(R.string.tax_direct_0)"),
@@ -246,6 +254,8 @@ final class ManualPurchaseTest {
                 "la compra directa avisa con ops_purchase_ok");
         Check.ok(place.contains("R.string.new_order_ok"),
                 "la orden avisa con new_order_ok");
+        Check.ok(activity.contains("Ui.snackbar(root, messageRes, 0, null)"),
+                "la confirmación de Nueva orden usa snackbar, no toast");
         Check.ok(!place.contains("addTrade("),
                 "la compra directa no usa el alta de trade genérica");
         Check.ok(place.contains("DataThread.run(") && place.contains("runOnUiThread("),

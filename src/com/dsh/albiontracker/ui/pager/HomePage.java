@@ -22,7 +22,8 @@ import com.dsh.albiontracker.ui.NewOrderActivity;
 import com.dsh.albiontracker.ui.Ui;
 import com.dsh.albiontracker.ui.DateDialog;
 import com.dsh.albiontracker.ui.GoldChart;
-import com.google.android.material.chip.Chip;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.datepicker.MaterialDatePicker;
 
 import java.util.Calendar;
@@ -220,37 +221,39 @@ public class HomePage extends BasePage {
         });
     }
 
-    /** Chips 1D / 7D / 30D / 90D / 1Y del precio del oro. */
+    /** Segmentado 1D / 7D / 31D del precio del oro (modelo de la maqueta). */
     private void bindGoldRange(View root) {
-        final Chip day = (Chip) root.findViewById(R.id.main_gold_1d);
-        final Chip week = (Chip) root.findViewById(R.id.main_gold_7d);
-        final Chip month = (Chip) root.findViewById(R.id.main_gold_30d);
-        if (day == null || week == null || month == null) {
+        final MaterialButtonToggleGroup group =
+                (MaterialButtonToggleGroup) root.findViewById(R.id.main_gold_ranges);
+        final MaterialButton day = (MaterialButton) root.findViewById(R.id.main_gold_1d);
+        final MaterialButton week = (MaterialButton) root.findViewById(R.id.main_gold_7d);
+        final MaterialButton month = (MaterialButton) root.findViewById(R.id.main_gold_30d);
+        if (group == null || day == null || week == null || month == null) {
             return;
         }
-        final Chip[] chips = {day, week, month};
+        final MaterialButton[] buttons = {day, week, month};
         // La API de oro devuelve SIEMPRE un punto por hora y el histórico guarda
         // como mucho ~742 puntos (~31 días): no hay más que pedir. Por eso el
-        // tercer chip es 31D con el máximo disponible y ya no hay «Todo»: el
+        // tercer botón es 31D con el máximo disponible y ya no hay «Todo»: el
         // botón enseñaba exactamente lo mismo y confundía.
         final int[][] ranges = {{24, 1}, {168, 1}, {742, 1}};
-        markGoldChip(chips, 0);
-        for (int i = 0; i < chips.length; i++) {
-            final int index = i;
-            chips[i].setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    markGoldChip(chips, index);
-                    loadGold(ranges[index][0], ranges[index][1]);
-                }
-            });
-        }
-    }
-
-    private void markGoldChip(Chip[] chips, int active) {
-        for (int i = 0; i < chips.length; i++) {
-            chips[i].setChecked(i == active);
-        }
+        group.check(day.getId());
+        group.addOnButtonCheckedListener(
+                new MaterialButtonToggleGroup.OnButtonCheckedListener() {
+                    @Override
+                    public void onButtonChecked(MaterialButtonToggleGroup source,
+                                                int checkedId, boolean isChecked) {
+                        if (!isChecked) {
+                            return;
+                        }
+                        for (int i = 0; i < buttons.length; i++) {
+                            if (buttons[i].getId() == checkedId) {
+                                loadGold(ranges[i][0], ranges[i][1]);
+                                return;
+                            }
+                        }
+                    }
+                });
     }
 
     private int goldCount = 24;

@@ -17,7 +17,7 @@
     <!-- ============================ base.xml ============================ -->
     <string name="app_name">Albion Trading</string><string name="market_black">Black Market</string>
 
-    <!-- Markets where you can buy (without Caerleon). -->
+    <!-- Storage cities (no Black Market), in display order. -->
     <string-array name="markets">
         <item>Thetford</item>
         <item>Bridgewatch</item>
@@ -25,6 +25,7 @@
         <item>Lymhurst</item>
         <item>Martlock</item>
         <item>Brecilien</item>
+        <item>Caerleon</item>
     </string-array>
     <string-array name="qualities">
         <item>Normal</item>
@@ -183,7 +184,7 @@
     <string name="new_order_err_quantity">The quantity must be greater than 0</string>
     <string name="new_order_err_catalog">Could not load the item catalog</string>
 
-    <!-- Fields with Dropdown: "Market: Thetford ▾", "Tax: … ▾", "Quality: … ▾". -->
+    <!-- Fields that open a bottom sheet: "Market: Thetford ▾", "Tax: … ▾", "Quality: … ▾". -->
     <string name="new_order_field_market">Market: %1$s ▾</string>
     <string name="new_order_field_tax">Tax: %1$s ▾</string>
     <string name="new_order_field_quality">Quality: %1$s ▾</string>
@@ -201,6 +202,9 @@
 
     <string name="tax_order_25">Buy order (2.5 %)</string>
     <string name="tax_direct_0">Direct purchase (0 %)</string>
+    <string name="new_order_tax_title">Purchase tax</string>
+    <string name="tax_order_25_desc">You pay a listing fee and wait for it to be filled.</string>
+    <string name="tax_direct_0_desc">Buy now and it goes into the Warehouse.</string>
     <string name="mult_1">x1</string>
     <string name="mult_10">x10</string>
     <string name="mult_100">x100</string>

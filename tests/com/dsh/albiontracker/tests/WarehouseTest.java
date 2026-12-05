@@ -311,6 +311,18 @@ final class WarehouseTest {
         Check.ok(header.contains("@string/ops_wh_change_city")
                         && page.contains("R.id.wh_change_city"),
                 "la cabecera tiene el botón Cambiar ciudad");
+        Check.ok(page.contains("ChoiceSheet.show(field, R.string.orders_filter_label"),
+                "el filtro de ciudad abre una hoja inferior sin buscador");
+        Check.ok(page.contains("showCityMenu(") && page.contains("ChoiceSheet.show("),
+                "Cambiar ciudad usa la misma hoja inferior");
+        Check.ok(!page.contains("Dropdown."),
+                "el Almacén ya no usa desplegables");
+        Check.ok(page.contains("Ui.snackbar(pageRoot, R.string.wh_sold"),
+                "la venta directa confirma con snackbar");
+        Check.ok(page.contains("Ui.snackbar(pageRoot, R.string.ops_wh_list_ok"),
+                "poner en venta confirma con snackbar");
+        Check.ok(page.contains("Ui.snackbar(pageRoot, R.string.ops_wh_moved"),
+                "mover a ciudad confirma con snackbar");
         Check.ok(page.contains("ops_wh_summary"),
                 "la cabecera tiene el resumen de objetos y coste");
         Check.ok(page.contains("ops_wh_list_fee")

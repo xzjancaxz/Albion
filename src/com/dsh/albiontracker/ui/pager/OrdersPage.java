@@ -22,10 +22,11 @@ import com.dsh.albiontracker.R;
 import com.dsh.albiontracker.data.Operation;
 import com.dsh.albiontracker.data.OrderCycle;
 import com.dsh.albiontracker.data.Repository;
-import com.dsh.albiontracker.ui.Dropdown;
+import com.dsh.albiontracker.ui.ChoiceSheet;
 import com.dsh.albiontracker.ui.Icons;
 import com.dsh.albiontracker.ui.NewOrderActivity;
 import com.dsh.albiontracker.ui.Ui;
+import com.google.android.material.button.MaterialButtonToggleGroup;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,7 +34,7 @@ import java.util.List;
 /**
  * Página Órdenes dentro del {@link PagerActivity} (9.4.0).
  *
- * <p>Tiene los chips <b>Compras | Ventas | Nueva</b>. Compras enseña las
+ * <p>Tiene el segmentado <b>Compras | Ventas</b> y la acción <b>Nueva</b>. Compras enseña las
  * órdenes de compra abiertas ({@code orders.status='open'}) y Ventas las
  * órdenes de venta en cualquiera de sus estados (abiertas, completadas y
  * canceladas). «Nueva» abre {@link NewOrderActivity}.</p>
@@ -68,6 +69,8 @@ public class OrdersPage extends BasePage {
     private static final int TAB_SELL = 1;
 
     private Repository repository;
+    /** Raíz de la página: los snackbars se muestran sobre ella. */
+    private View pageRoot;
     private RecyclerView listView;
     private View emptyView;
     private TextView emptyText;
@@ -75,6 +78,7 @@ public class OrdersPage extends BasePage {
     private TextView noteView;
     private View filterRow;
     private TextView filterValue;
+    private MaterialButtonToggleGroup tabsGroup;
     private Button tabBuy;
     private Button tabSell;
     private Button newButton;
@@ -84,6 +88,8 @@ public class OrdersPage extends BasePage {
     private String[] marketKeys = new String[0];
     /** Nombres visibles de {@link #marketKeys}, en el mismo orden. */
     private String[] markets;
+    /** Opciones del filtro: «Todos» + {@link #markets}. */
+    private String[] filterOptions;
     private String[] qualities;
     /** null = todos los mercados. */
     private String currentMarket;
@@ -103,6 +109,7 @@ public class OrdersPage extends BasePage {
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
         final View root = inflater.inflate(R.layout.activity_orders, container, false);
+        pageRoot = root;
 
         // El pager ya pinta la barra superior de la app: la del layout sobra.
         ListRowSupport.hideAppbar(root);
@@ -129,54 +136,22 @@ public class OrdersPage extends BasePage {
         noteView = (TextView) root.findViewById(R.id.orders_note);
         filterRow = root.findViewById(R.id.orders_filter);
         filterValue = (TextView) root.findViewById(R.id.orders_filter_value);
+        tabsGroup = (MaterialButtonToggleGroup) root.findViewById(R.id.orders_tabs_group);
         tabBuy = (Button) root.findViewById(R.id.orders_tab_buy);
         tabSell = (Button) root.findViewById(R.id.orders_tab_sell);
         newButton = (Button) root.findViewById(R.id.orders_new);
 
-        final String[] filterValues = ListRowSupport.withAllLabel(activity, markets);
+        filterOptions = ListRowSupport.withAllLabel(activity, markets);
         updateFilterLabel();
         if (filterRow != null) {
-            Dropdown.attach(filterRow, new Dropdown.Items() {
+            filterRow.setOnClickListener(new View.OnClickListener() {
                 @Override
-                public String[] get() {
-                    return filterValues;
-                }
-            }, new Dropdown.CurrentIndex() {
-                @Override
-                public int get() {
-                    return ListRowSupport.marketIndex(filterValues, marketLabel(currentMarket));
-                }
-            }, new Dropdown.OnPick() {
-                @Override
-                public void pick(int index) {
-                    String next = index <= 0 || index > marketKeys.length
-                            ? null : marketKeys[index - 1];
-                    if (next == null ? currentMarket == null : next.equals(currentMarket)) {
-                        return;
-                    }
-                    currentMarket = next;
-                    updateFilterLabel();
-                    reload();
+                public void onClick(View view) {
+                    showMarketMenu(view);
                 }
             });
         }
 
-        if (tabBuy != null) {
-            tabBuy.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    applyTab(TAB_BUY, true);
-                }
-            });
-        }
-        if (tabSell != null) {
-            tabSell.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    applyTab(TAB_SELL, true);
-                }
-            });
-        }
         if (newButton != null) {
             // orders_new conserva el espacio que separa «Órdenes Nueva»; como
             // chip va sin él (la instalada dice «Nueva»).
@@ -212,9 +187,25 @@ public class OrdersPage extends BasePage {
         // RecyclerView no tiene setEmptyView: se alternan a mano.
         listView.setVisibility(emptyView != null && adapter.getItemCount() == 0
                 ? View.GONE : View.VISIBLE);
-        // Pinta los chips y el texto de ayuda sin lanzar todavía la consulta:
-        // onPageEnter() es quien carga la lista al entrar.
+        // Pinta el segmentado y el texto de ayuda sin lanzar todavía la
+        // consulta: onPageEnter() es quien carga la lista al entrar. El
+        // escuchador se engancha después de marcar la pestaña inicial para no
+        // provocar una carga extra al crear la vista.
         applyTab(TAB_BUY, false);
+        if (tabsGroup != null) {
+            tabsGroup.addOnButtonCheckedListener(
+                    new MaterialButtonToggleGroup.OnButtonCheckedListener() {
+                        @Override
+                        public void onButtonChecked(MaterialButtonToggleGroup source,
+                                                    int checkedId, boolean isChecked) {
+                            if (!isChecked) {
+                                return;
+                            }
+                            applyTab(checkedId == R.id.orders_tab_sell
+                                    ? TAB_SELL : TAB_BUY, true);
+                        }
+                    });
+        }
         return root;
     }
 
@@ -245,9 +236,12 @@ public class OrdersPage extends BasePage {
         noteView = null;
         filterRow = null;
         filterValue = null;
+        tabsGroup = null;
         tabBuy = null;
         tabSell = null;
         newButton = null;
+        filterOptions = null;
+        pageRoot = null;
         adapter = null;
         super.onDestroyView();
     }
@@ -256,11 +250,15 @@ public class OrdersPage extends BasePage {
     // Pestañas y carga de la lista
     // ------------------------------------------------------------------
 
-    /** Cambia de pestaña, actualiza chips/ayuda y (opcionalmente) recarga. */
+    /** Cambia de pestaña, actualiza el segmentado/ayuda y (opcionalmente) recarga. */
     private void applyTab(int next, boolean load) {
         tab = next == TAB_SELL ? TAB_SELL : TAB_BUY;
-        styleTab(tabBuy, tab == TAB_BUY);
-        styleTab(tabSell, tab == TAB_SELL);
+        if (tabsGroup != null) {
+            int target = tab == TAB_BUY ? R.id.orders_tab_buy : R.id.orders_tab_sell;
+            if (tabsGroup.getCheckedButtonId() != target) {
+                tabsGroup.check(target);
+            }
+        }
         if (noteView != null) {
             noteView.setText(tab == TAB_BUY
                     ? R.string.ord_note_buy : R.string.ord_note_sell);
@@ -274,20 +272,6 @@ public class OrdersPage extends BasePage {
         }
     }
 
-    /** Chip activo con el color primario; el resto, fondo de chip. */
-    private void styleTab(Button button, boolean active) {
-        if (button == null) {
-            return;
-        }
-        button.setBackgroundResource(active
-                ? R.drawable.bg_btn_primary : R.drawable.bg_chip);
-        final android.content.Context context = getContext();
-        if (context != null) {
-            button.setTextColor(context.getColor(active
-                    ? R.color.white : R.color.text_secondary));
-        }
-    }
-
     /** Texto del filtro: "Todos" o el mercado activo. */
     private void updateFilterLabel() {
         if (filterValue == null) {
@@ -297,14 +281,47 @@ public class OrdersPage extends BasePage {
                 ? getString(R.string.all) : marketLabel(currentMarket));
     }
 
+    /** Abre el menú de mercado como hoja inferior, sin buscador. */
+    private void showMarketMenu(View field) {
+        if (filterOptions == null || filterOptions.length == 0) {
+            return;
+        }
+        ChoiceSheet.show(field, R.string.orders_filter_label, filterOptions, null,
+                marketFilterIndex(), new ChoiceSheet.OnPick() {
+                    @Override
+                    public void pick(int index) {
+                        String next = index <= 0 || index > marketKeys.length
+                                ? null : marketKeys[index - 1];
+                        if (next == null ? currentMarket == null
+                                : next.equals(currentMarket)) {
+                            return;
+                        }
+                        currentMarket = next;
+                        updateFilterLabel();
+                        reload();
+                    }
+                });
+    }
+
+    /** Índice de «Todos»/mercado activo dentro de {@link #filterOptions}. */
+    private int marketFilterIndex() {
+        if (currentMarket == null || marketKeys == null) {
+            return 0;
+        }
+        for (int i = 0; i < marketKeys.length; i++) {
+            if (currentMarket.equals(marketKeys[i])) {
+                return i + 1;
+            }
+        }
+        return 0;
+    }
+
     /**
-     * Opciones del filtro desde {@link Repository#markets()}: así aparecen los
-     * ocho mercados (Mercado Negro y Caerleon incluidos) y no una lista fija.
+     * Ciudades del selector desde {@code R.array.markets}: las siete de
+     * almacenamiento, sin Mercado Negro.
      */
     private void loadMarketOptions() {
-        final ArrayList<String> keys = new ArrayList<String>();
-        ListPageSupport.loadMarketKeys(keys, repository);
-        marketKeys = keys.toArray(new String[keys.size()]);
+        marketKeys = getResources().getStringArray(R.array.markets);
         markets = new String[marketKeys.length];
         for (int i = 0; i < marketKeys.length; i++) {
             markets[i] = marketLabel(marketKeys[i]);
@@ -569,7 +586,7 @@ public class OrdersPage extends BasePage {
                         }
                         if (charged >= 0L) {
                             dialog.dismiss();
-                            Ui.toast(activity, R.string.orders_saved);
+                            Ui.snackbar(pageRoot, R.string.orders_saved, 0, null);
                             reload();
                         } else {
                             setBusy(saveButton, cancelButton, false);
@@ -751,7 +768,7 @@ public class OrdersPage extends BasePage {
                         }
                         if (success) {
                             dialog.dismiss();
-                            Ui.toast(activity, R.string.orders_received_ok);
+                            Ui.snackbar(pageRoot, R.string.orders_received_ok, 0, null);
                             reload();
                         } else {
                             setBusy(receiveButton, cancelButton, false);
@@ -879,7 +896,7 @@ public class OrdersPage extends BasePage {
                             return;
                         }
                         if (success) {
-                            Ui.toast(activity, R.string.ord_cancelled);
+                            Ui.snackbar(pageRoot, R.string.ord_cancelled, 0, null);
                             reload();
                         } else {
                             Ui.toast(activity, R.string.err_storage);
@@ -918,7 +935,7 @@ public class OrdersPage extends BasePage {
                             return;
                         }
                         if (success) {
-                            Ui.toast(activity, R.string.ord_offer_cancelled);
+                            Ui.snackbar(pageRoot, R.string.ord_offer_cancelled, 0, null);
                             reload();
                         } else {
                             Ui.toast(activity, R.string.err_storage);

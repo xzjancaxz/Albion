@@ -347,6 +347,21 @@ final class OrdersTest {
                         && layout.contains("@+id/orders_tab_sell")
                         && layout.contains("@+id/orders_new"),
                 "la cabecera tiene los chips Compras, Ventas y Nueva");
+        Check.ok(layout.contains(
+                        "com.google.android.material.button.MaterialButtonToggleGroup")
+                        && layout.contains("@+id/orders_tabs_group"),
+                "Compras/Ventas es un MaterialButtonToggleGroup");
+        Check.ok(page.contains("MaterialButtonToggleGroup")
+                        && page.contains("R.id.orders_tabs_group"),
+                "la página enlaza el segmentado Compras/Ventas");
+        Check.ok(page.contains("ChoiceSheet.show(field, R.string.orders_filter_label"),
+                "el filtro de mercado abre una hoja inferior");
+        Check.ok(!page.contains("Dropdown."),
+                "el filtro de mercado ya no usa el desplegable");
+        Check.ok(page.contains("Ui.snackbar(pageRoot, R.string.ord_cancelled"),
+                "cancelar una compra confirma con snackbar");
+        Check.ok(page.contains("Ui.snackbar(pageRoot, R.string.ord_offer_cancelled"),
+                "cancelar una oferta confirma con snackbar");
         Check.ok(layout.contains("@+id/orders_note")
                         && layout.contains("@string/ord_note_buy"),
                 "la página enseña el texto de ayuda del ciclo de vida");

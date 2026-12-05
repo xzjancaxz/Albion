@@ -33,7 +33,7 @@ import com.dsh.albiontracker.data.Settings;
 import com.dsh.albiontracker.data.Stock;
 import com.dsh.albiontracker.data.Tax;
 import com.dsh.albiontracker.ui.AppShell;
-import com.dsh.albiontracker.ui.Dropdown;
+import com.dsh.albiontracker.ui.ChoiceSheet;
 import com.dsh.albiontracker.ui.Icons;
 import com.dsh.albiontracker.ui.NewOrderActivity;
 import com.dsh.albiontracker.ui.Ui;
@@ -80,6 +80,8 @@ public final class WarehousePage extends BasePage {
     private static final String STATE_CITY = "warehouse.city";
 
     private Repository repository;
+    /** Raíz de la página: los snackbars se muestran sobre ella. */
+    private View pageRoot;
     private Settings settings;
     private String[] qualities;
 
@@ -91,7 +93,7 @@ public final class WarehousePage extends BasePage {
     /** Contador de lotes de la lista, en el título de la tarjeta. */
     private TextView lotCountView;
 
-    /** Opciones del filtro: «Todas las ciudades» + los mercados del repositorio. */
+    /** Opciones del filtro: «Todas las ciudades» + las siete de almacenamiento. */
     private String[] marketOptions;
 
     /** Claves canónicas de mercado, en el mismo orden que {@link #marketOptions} sin «Todas». */
@@ -130,6 +132,7 @@ public final class WarehousePage extends BasePage {
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
         final View root = inflater.inflate(R.layout.activity_warehouse, container, false);
+        pageRoot = root;
 
         // El pager ya pinta la barra superior de la app: la del layout sobra.
         ListRowSupport.hideAppbar(root);
@@ -150,13 +153,17 @@ public final class WarehousePage extends BasePage {
             }
         }
 
-        // Los mercados salen del repositorio (incluye Mercado Negro y
-        // Caerleon): con la lista fija de seis ciudades esos lotes solo se
-        // veían con «Todas».
+        // Las siete ciudades de almacenamiento salen de R.array.markets. El
+        // Mercado Negro (que está en Caerleon) ya no se ofrece en el filtro:
+        // sus lotes se siguen viendo con «Todas las ciudades».
         String[] cityLabels = loadMarketOptions();
         marketOptions = new String[cityLabels.length + 1];
         marketOptions[0] = getString(R.string.ops_wh_all_cities);
         System.arraycopy(cityLabels, 0, marketOptions, 1, cityLabels.length);
+        marketFilter = knownCity(marketFilter);
+        if (knownCity(referenceCity) == null) {
+            referenceCity = cityLabels.length > 0 ? cityLabels[0] : DEFAULT_CITY;
+        }
 
         ViewGroup headerBox = (ViewGroup) root.findViewById(R.id.wh_header);
         headerView = inflater.inflate(R.layout.item_warehouse_head, headerBox, false);
@@ -210,6 +217,7 @@ public final class WarehousePage extends BasePage {
             confirmDialog = null;
         }
         settings = null;
+        pageRoot = null;
         stockList = null;
         stockAdapter = null;
         headerView = null;
@@ -235,57 +243,86 @@ public final class WarehousePage extends BasePage {
             return;
         }
         final View filter = headerView.findViewById(R.id.stock_filter);
-        Dropdown.attach(filter, new Dropdown.Items() {
-            @Override
-            public String[] get() {
-                String[] options = marketOptions;
-                return options == null ? new String[0] : options.clone();
-            }
-        }, new Dropdown.CurrentIndex() {
-            @Override
-            public int get() {
-                return ListRowSupport.marketIndex(marketOptions, marketLabel(marketFilter));
-            }
-        }, new Dropdown.OnPick() {
-            @Override
-            public void pick(int index) {
-                String next = index <= 0 || marketKeys == null || index > marketKeys.length
-                        ? null : marketKeys[index - 1];
-                if (next == null ? marketFilter == null : next.equals(marketFilter)) {
-                    return;
+        if (filter != null) {
+            filter.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    showMarketMenu(view);
                 }
-                marketFilter = next;
-                reload();
-                bindHeader();
-            }
-        });
+            });
+        }
 
         final View changeCity = headerView.findViewById(R.id.wh_change_city);
-        Dropdown.attach(changeCity, new Dropdown.Items() {
-            @Override
-            public String[] get() {
-                return cityOptions();
-            }
-        }, new Dropdown.CurrentIndex() {
-            @Override
-            public int get() {
-                return cityIndex(referenceCity);
-            }
-        }, new Dropdown.OnPick() {
-            @Override
-            public void pick(int index) {
-                if (marketKeys == null || index < 0 || index >= marketKeys.length) {
-                    return;
+        if (changeCity != null) {
+            changeCity.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    showCityMenu(view);
                 }
-                String next = marketKeys[index];
-                if (next.equals(referenceCity)) {
-                    return;
-                }
-                referenceCity = next;
-                bindHeader();
-                reload();
+            });
+        }
+    }
+
+    /** Menú del filtro: «Todas las ciudades» + las siete de almacenamiento. */
+    private void showMarketMenu(View field) {
+        final String[] options = marketOptions;
+        if (options == null || options.length == 0) {
+            return;
+        }
+        ChoiceSheet.show(field, R.string.orders_filter_label, options, null,
+                filterIndex(), new ChoiceSheet.OnPick() {
+                    @Override
+                    public void pick(int index) {
+                        String next = index <= 0 || marketKeys == null
+                                || index > marketKeys.length
+                                ? null : marketKeys[index - 1];
+                        if (next == null ? marketFilter == null
+                                : next.equals(marketFilter)) {
+                            return;
+                        }
+                        marketFilter = next;
+                        reload();
+                        bindHeader();
+                    }
+                });
+    }
+
+    /** Menú de la ciudad de referencia, sin Mercado Negro. */
+    private void showCityMenu(View field) {
+        final String[] options = cityOptions();
+        if (options.length == 0) {
+            return;
+        }
+        ChoiceSheet.show(field, R.string.ops_wh_city, options, null,
+                cityIndex(referenceCity), new ChoiceSheet.OnPick() {
+                    @Override
+                    public void pick(int index) {
+                        if (marketKeys == null || index < 0
+                                || index >= marketKeys.length) {
+                            return;
+                        }
+                        String next = marketKeys[index];
+                        if (next.equals(referenceCity)) {
+                            return;
+                        }
+                        referenceCity = next;
+                        bindHeader();
+                        reload();
+                    }
+                });
+    }
+
+    /** Índice de «Todas»/mercado activo dentro de {@link #marketOptions}. */
+    private int filterIndex() {
+        if (marketFilter == null || marketKeys == null) {
+            return 0;
+        }
+        for (int i = 0; i < marketKeys.length; i++) {
+            if (marketFilter.equals(marketKeys[i])) {
+                return i + 1;
             }
-        });
+        }
+        return 0;
     }
 
     /** Salta a Operaciones con el mecanismo del pager (misma página, no Activity). */
@@ -309,15 +346,13 @@ public final class WarehousePage extends BasePage {
     }
 
     /**
-     * Mercados del filtro desde {@link Repository#markets()}: así aparecen los
-     * ocho (Mercado Negro y Caerleon incluidos).
+     * Ciudades del filtro desde {@code R.array.markets}: las siete de
+     * almacenamiento, sin Mercado Negro.
      *
      * @return los nombres visibles, en el orden de {@link #marketKeys}
      */
     private String[] loadMarketOptions() {
-        final ArrayList<String> keys = new ArrayList<String>();
-        ListPageSupport.loadMarketKeys(keys, repository);
-        marketKeys = keys.toArray(new String[keys.size()]);
+        marketKeys = getResources().getStringArray(R.array.markets);
         final String[] labels = new String[marketKeys.length];
         for (int i = 0; i < marketKeys.length; i++) {
             labels[i] = marketLabel(marketKeys[i]);
@@ -336,6 +371,19 @@ public final class WarehousePage extends BasePage {
             labels[i] = marketLabel(keys[i]);
         }
         return labels;
+    }
+
+    /** Devuelve la ciudad si está en la lista, o {@code null} si no. */
+    private String knownCity(String city) {
+        if (city == null) {
+            return null;
+        }
+        for (int i = 0; i < marketKeys.length; i++) {
+            if (city.equals(marketKeys[i])) {
+                return city;
+            }
+        }
+        return null;
     }
 
     /** Posición de una ciudad en {@link #marketKeys}, o 0 si no está. */
@@ -795,7 +843,7 @@ public final class WarehousePage extends BasePage {
                         if (success) {
                             saleInProgress = false;
                             dialog.dismiss();
-                            Ui.toast(activity, R.string.wh_sold);
+                            Ui.snackbar(pageRoot, R.string.wh_sold, 0, null);
                             reload();
                         } else {
                             saleInProgress = false;
@@ -862,7 +910,7 @@ public final class WarehousePage extends BasePage {
                         }
                         if (success) {
                             saleDialog.dismiss();
-                            Ui.toast(activity, R.string.wh_deleted);
+                            Ui.snackbar(pageRoot, R.string.wh_deleted, 0, null);
                             reload();
                         } else {
                             sellButton.setEnabled(true);
@@ -1093,7 +1141,7 @@ public final class WarehousePage extends BasePage {
                         if (success) {
                             listingInProgress = false;
                             dialog.dismiss();
-                            Ui.toast(activity, R.string.ops_wh_list_ok);
+                            Ui.snackbar(pageRoot, R.string.ops_wh_list_ok, 0, null);
                             reload();
                         } else {
                             listingInProgress = false;
@@ -1382,7 +1430,7 @@ public final class WarehousePage extends BasePage {
                         if (success) {
                             moveInProgress = false;
                             dialog.dismiss();
-                            Ui.toast(activity, R.string.ops_wh_moved);
+                            Ui.snackbar(pageRoot, R.string.ops_wh_moved, 0, null);
                             reload();
                         } else {
                             moveInProgress = false;

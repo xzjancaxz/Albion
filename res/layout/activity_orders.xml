@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@android:color/transparent"
@@ -26,7 +27,7 @@
             android:textColor="@color/m3_on_surface_variant"
             android:textSize="11sp" />
 
-        <!-- Chips Compras | Ventas | Nueva (9.4.0). -->
+        <!-- Segmentado Compras | Ventas + acción Nueva (maqueta, sección E). -->
         <LinearLayout
             android:id="@+id/orders_tabs"
             android:layout_width="match_parent"
@@ -34,24 +35,32 @@
             android:layout_marginTop="8dp"
             android:orientation="horizontal">
 
-            <Button
-                android:id="@+id/orders_tab_buy"
-                style="@style/GhostButton"
+            <com.google.android.material.button.MaterialButtonToggleGroup
+                android:id="@+id/orders_tabs_group"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:minHeight="40dp"
-                android:text="@string/ops_filter_purchases" />
+                android:layout_weight="2"
+                app:selectionRequired="true"
+                app:singleSelection="true">
 
-            <Button
-                android:id="@+id/orders_tab_sell"
-                style="@style/GhostButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="6dp"
-                android:layout_weight="1"
-                android:minHeight="40dp"
-                android:text="@string/ops_filter_sales" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/orders_tab_buy"
+                    style="@style/SegmentedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:checkable="true"
+                    android:text="@string/ops_filter_purchases" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/orders_tab_sell"
+                    style="@style/SegmentedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:checkable="true"
+                    android:text="@string/ops_filter_sales" />
+            </com.google.android.material.button.MaterialButtonToggleGroup>
 
             <Button
                 android:id="@+id/orders_new"
