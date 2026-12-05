@@ -1,6 +1,7 @@
 package com.dsh.albiontracker.data;
 
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
@@ -35,6 +36,13 @@ public final class Operations {
     public static final int METRIC_EARNED = 1;
     public static final int METRIC_TAXES = 2;
     public static final int METRIC_LOSSES = 3;
+
+    /** Rango de un solo día (1D). */
+    public static final int RANGE_DAY = 1;
+    /** Rango de los últimos siete días terminados en el día activo (7D). */
+    public static final int RANGE_WEEK = 7;
+    /** Rango de los últimos treinta y un días (31D). Se queda en 31. */
+    public static final int RANGE_MONTH = 31;
 
     /** Tipos de cargo que son una pérdida y no un impuesto vivo. */
     private static final String[] LOSS_KINDS = {"loss", "cancel", "cancelled", "cancellation"};
@@ -145,6 +153,74 @@ public final class Operations {
             return Long.MAX_VALUE;
         }
         return unit * (long) quantity;
+    }
+
+    /**
+     * Normaliza el rango de la cabecera a uno de los tres válidos.
+     *
+     * <p>Cualquier valor raro cae en 1D; 7D y 31D se conservan tal cual (31 se
+     * queda en 31, no se convierte en un mes de calendario).</p>
+     */
+    public static int normalizeRange(int days) {
+        if (days == RANGE_WEEK) {
+            return RANGE_WEEK;
+        }
+        if (days == RANGE_MONTH) {
+            return RANGE_MONTH;
+        }
+        return RANGE_DAY;
+    }
+
+    /**
+     * Primer día de la ventana que termina en {@code dayStart}.
+     *
+     * <p>Se resta con {@link Calendar} para respetar los cambios de horario:
+     * una ventana de 7 días puede abarcar un día de 23 o 25 horas y aun así
+     * empezar a medianoche local.</p>
+     */
+    public static long rangeStart(long dayStart, int days) {
+        int span = normalizeRange(days);
+        if (span == RANGE_DAY) {
+            return dayStart;
+        }
+        Calendar calendar = Calendar.getInstance();
+        calendar.setTimeInMillis(dayStart);
+        calendar.add(Calendar.DAY_OF_YEAR, -(span - 1));
+        return calendar.getTimeInMillis();
+    }
+
+    /**
+     * Filas dentro de {@code [rangeStart, rangeEnd)}, conservando el orden.
+     *
+     * <p>Es el filtro de fecha de la lista: los chips y el orden se aplican
+     * después, en memoria, sobre la lista que ya está cargada.</p>
+     */
+    public static List<Operation> inRange(List<Operation> operations,
+                                          long rangeStart, long rangeEnd) {
+        List<Operation> out = new ArrayList<Operation>();
+        if (operations == null || rangeEnd <= rangeStart) {
+            return out;
+        }
+        for (int i = 0; i < operations.size(); i++) {
+            Operation operation = operations.get(i);
+            if (operation != null && operation.at >= rangeStart
+                    && operation.at < rangeEnd) {
+                out.add(operation);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Métricas acumuladas de la ventana que termina en {@code dayEnd}.
+     *
+     * @param dayStart inicio del día activo (medianoche local)
+     * @param dayEnd   medianoche siguiente al día activo
+     * @param days     1, 7 o 31
+     */
+    public static long[] rangeMetrics(List<Operation> operations, long dayStart,
+                                      long dayEnd, int days) {
+        return metrics(operations, rangeStart(dayStart, days), dayEnd);
     }
 
     /** True si el tipo de la fila es dinero que sale del bolsillo. */

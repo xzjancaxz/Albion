@@ -542,6 +542,15 @@
     <string name="ops_metric_earned">Revenue</string>
     <string name="ops_metric_taxes">Taxes</string>
     <string name="ops_metric_losses">Losses</string>
+    <string name="ops_header_day">%1$s</string>
+    <string name="ops_header_range">LAST %1$d DAYS · %2$s – %3$s</string>
+    <string name="ops_range_group">Period</string>
+    <string name="ops_range_1d">1D</string>
+    <string name="ops_range_7d">7D</string>
+    <string name="ops_range_31d">31D</string>
+    <string name="ops_pick_day">Pick a day</string>
+    <string name="ops_pick_day_title">View another day</string>
+    <string name="ops_pick_day_desc">Pick a day: %1$s</string>
     <string name="ops_filter_all">All</string>
     <string name="ops_filter_purchases">Purchases</string>
     <string name="ops_filter_sales">Sales</string>
@@ -551,6 +560,10 @@
     <string name="ops_day_yesterday">Yesterday</string>
     <string name="ops_empty">No operations yet.</string>
     <string name="ops_empty_hint">Create a purchase, a sale or an order to see them here.</string>
+    <string name="ops_empty_period">No operations in this period.</string>
+    <string name="ops_empty_period_hint">Try another day or widen the range in the header.</string>
+    <string name="ops_empty_filter">No operations of this type in the period.</string>
+    <string name="ops_empty_filter_hint">Change the filter below to see the rest.</string>
     <string name="ops_kind_purchase">Direct purchase</string>
     <string name="ops_kind_sale">Direct sale</string>
     <string name="ops_kind_buy_order">Buy order</string>
@@ -667,7 +680,8 @@
     <string name="wh_list_item_meta">q%1$d · %2$s · %3$s each</string>
 
     <!-- Operations chips counters and empty action. -->
-    <string name="ops_filter_count">%1$s %2$d</string>
+    <string name="ops_filter_count">( %1$d )</string>
+    <string name="ops_filter_chip_desc">%1$s, %2$d operations</string>
     <string name="ops_empty_action">New order</string>
 
     <!-- Warehouse mockup sheets: publish and move. -->

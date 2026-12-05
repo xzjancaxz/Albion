@@ -15,6 +15,17 @@
     <string name="ops_metric_taxes">Impuestos</string>
     <string name="ops_metric_losses">Pérdidas</string>
 
+    <!-- Cabecera por día/rango y selector de calendario. -->
+    <string name="ops_header_day">%1$s</string>
+    <string name="ops_header_range">ÚLTIMOS %1$d DÍAS · %2$s – %3$s</string>
+    <string name="ops_range_group">Periodo</string>
+    <string name="ops_range_1d">1D</string>
+    <string name="ops_range_7d">7D</string>
+    <string name="ops_range_31d">31D</string>
+    <string name="ops_pick_day">Elegir día</string>
+    <string name="ops_pick_day_title">Ver otro día</string>
+    <string name="ops_pick_day_desc">Elegir día: %1$s</string>
+
     <!-- Filtros. -->
     <string name="ops_filter_all">Todo</string>
     <string name="ops_filter_purchases">Compras</string>
@@ -29,6 +40,10 @@
     <!-- Estado vacío. -->
     <string name="ops_empty">Sin operaciones todavía.</string>
     <string name="ops_empty_hint">Crea una compra, una venta o una orden para verlas aquí.</string>
+    <string name="ops_empty_period">Sin operaciones en este periodo.</string>
+    <string name="ops_empty_period_hint">Prueba otro día o amplía el rango de la cabecera.</string>
+    <string name="ops_empty_filter">Sin operaciones de este tipo en el periodo.</string>
+    <string name="ops_empty_filter_hint">Cambia el filtro de abajo para ver las demás.</string>
 
     <!-- Título de cada tipo de operación. -->
     <string name="ops_kind_purchase">Compra directa</string>
@@ -86,7 +101,8 @@
     <string name="ops_purchase_ok">Compra directa registrada</string>
 
     <!-- Contadores de los chips y estado vacío con acción. -->
-    <string name="ops_filter_count">%1$s %2$d</string>
+    <string name="ops_filter_count">( %1$d )</string>
+    <string name="ops_filter_chip_desc">%1$s, %2$d operaciones</string>
     <string name="ops_empty_action">Nueva orden</string>
 
     <!-- Hojas de Almacén de la maqueta: publicar y mover. -->

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Color del texto de los chips de filtro: atenuado en reposo y el mismo
+    on_secondary_container del chip de navegación cuando el filtro está activo.
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/m3_on_secondary_container" android:state_selected="true" />
+    <item android:color="@color/m3_on_surface_variant" />
+</selector>

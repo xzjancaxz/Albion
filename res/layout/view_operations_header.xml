@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Cabecera de Operaciones: periodo activo, calendario y segmentado 1D/7D/31D.
+
+    La página construye el resto en código; esta cabecera va en XML para usar
+    los mismos estilos de botón que el resto de la app (SegmentedButton y
+    tonal) y no inventar medidas en Java. El texto del periodo y la fecha del
+    botón los fija OperationsPage con el día/rango activo.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/ops_period_header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:letterSpacing="0.12"
+        android:textColor="@color/text_muted"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/ops_pick_day"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:maxLines="1"
+            android:minHeight="40dp"
+            android:text="@string/ops_pick_day"
+            android:textAllCaps="false"
+            android:textSize="12sp" />
+
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/ops_range_group"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="6dp"
+            app:selectionRequired="true"
+            app:singleSelection="true">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/ops_range_1d"
+                style="@style/SegmentedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkable="true"
+                android:minWidth="44dp"
+                android:paddingLeft="0dp"
+                android:paddingRight="0dp"
+                android:text="@string/ops_range_1d" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/ops_range_7d"
+                style="@style/SegmentedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkable="true"
+                android:minWidth="44dp"
+                android:paddingLeft="0dp"
+                android:paddingRight="0dp"
+                android:text="@string/ops_range_7d" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/ops_range_31d"
+                style="@style/SegmentedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkable="true"
+                android:minWidth="44dp"
+                android:paddingLeft="0dp"
+                android:paddingRight="0dp"
+                android:text="@string/ops_range_31d" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+    </LinearLayout>
+</LinearLayout>

@@ -9,6 +9,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.view.View;
 import android.widget.TextView;
@@ -484,6 +485,8 @@ public final class PagerActivity extends BaseActivity {
     };
 
     private ChipGroup chipsRow;
+    /** Fila desplazable de los chips de sección (auto-scroll del activo). */
+    private HorizontalScrollView chipsScroll;
     private final java.util.Map<Integer, Chip> chipViews = new java.util.HashMap<Integer, Chip>();
 
     /** Cablea la barra inferior: cada pestaña salta a su página. */
@@ -527,6 +530,7 @@ public final class PagerActivity extends BaseActivity {
      */
     private void buildChips() {
         chipsRow = (ChipGroup) findViewById(R.id.pager_chips);
+        chipsScroll = (HorizontalScrollView) findViewById(R.id.pager_chips_scroll);
         if (chipsRow == null) {
             return;
         }
@@ -574,6 +578,52 @@ public final class PagerActivity extends BaseActivity {
             boolean visible = groupOf(chipPage) == group;
             chip.setVisibility(visible ? View.VISIBLE : View.GONE);
             chip.setChecked(visible && chipPage == page);
+        }
+        // El chip activo no debe quedar cortado: tras el layout se desplaza la
+        // fila lo justo para enseñarlo entero.
+        final Chip active = chipViews.get(Integer.valueOf(page));
+        final HorizontalScrollView chipScroll = chipsScroll;
+        if (active != null && active.getVisibility() == View.VISIBLE
+                && chipScroll != null) {
+            final int margin = Math.round(
+                    4 * getResources().getDisplayMetrics().density);
+            chipScroll.post(new Runnable() {
+                @Override
+                public void run() {
+                    scrollChipIntoView(chipScroll, active, margin);
+                }
+            });
+        }
+    }
+
+    /**
+     * Deja el chip activo completamente visible dentro de su fila horizontal.
+     *
+     * <p>Se ejecuta con el layout terminado. Si el chip ya cabe entero no mueve
+     * la fila; si no, calcula la posición mínima/máxima y usa
+     * {@code smoothScrollTo}.</p>
+     */
+    private static void scrollChipIntoView(HorizontalScrollView scroll, View chip,
+                                           int margin) {
+        if (scroll == null || chip == null || scroll.getWidth() <= 0
+                || chip.getWidth() <= 0) {
+            return;
+        }
+        int width = scroll.getWidth();
+        int minX = scroll.getPaddingLeft() + chip.getRight() + margin
+                + scroll.getPaddingRight() - width;
+        int maxX = chip.getLeft() - margin;
+        int x = scroll.getScrollX();
+        if (x < minX) {
+            x = minX;
+        } else if (x > maxX) {
+            x = maxX;
+        }
+        if (x < 0) {
+            x = 0;
+        }
+        if (x != scroll.getScrollX()) {
+            scroll.smoothScrollTo(x, 0);
         }
     }
 

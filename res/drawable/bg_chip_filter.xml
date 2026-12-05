@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Fondo de los chips de filtro de Operaciones.
+
+    Replica el estado del chip de navegación (chip_section.xml →
+    Widget.Material3.Chip.Filter): superficie oscura con borde fino cuando no
+    está activo y secondary_container sin marca de verificación cuando lo está.
+    El texto y el contador cambian con res/color/chip_filter_text.xml.
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/m3_secondary_container" />
+            <corners android:radius="8dp" />
+            <stroke android:width="1dp" android:color="@android:color/transparent" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/m3_surface" />
+            <corners android:radius="8dp" />
+            <stroke android:width="1dp" android:color="@color/m3_outline" />
+        </shape>
+    </item>
+</selector>

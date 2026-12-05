@@ -17,16 +17,21 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
+import androidx.fragment.app.FragmentActivity;
 
 import com.dsh.albiontracker.AppLog;
 import com.dsh.albiontracker.R;
 import com.dsh.albiontracker.data.Operation;
 import com.dsh.albiontracker.data.Operations;
 import com.dsh.albiontracker.data.Repository;
+import com.dsh.albiontracker.ui.DateDialog;
 import com.dsh.albiontracker.ui.EditOperationSheet;
 import com.dsh.albiontracker.ui.Icons;
 import com.dsh.albiontracker.ui.NewOrderSheet;
 import com.dsh.albiontracker.ui.Ui;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.button.MaterialButtonToggleGroup;
+import com.google.android.material.datepicker.MaterialDatePicker;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.text.SimpleDateFormat;
@@ -42,7 +47,8 @@ import java.util.Locale;
  * <p>Es el libro del mercado: compras y ventas directas (tabla {@code trades}),
  * órdenes de compra ({@code orders}) y órdenes de venta ({@code sell_orders})
  * en una sola lista agrupada por día. La vista se construye en código, como el
- * resto de páginas de datos, y no usa un layout nuevo.</p>
+ * resto de páginas de datos; solo la cabecera del periodo y el chip de dos
+ * líneas usan layouts pequeños.</p>
  *
  * <p>La consulta y el borrado van por {@link Repository} en
  * {@link com.dsh.albiontracker.ui.DataThread}; la vista solo se toca en el hilo
@@ -56,6 +62,11 @@ public final class OperationsPage extends BasePage {
     /** Resolución de descarga del icono de fila (30dp). */
     private static final int ICON_PX = 90;
 
+    /** Peso del texto de los chips: el «label large» de Material 3. */
+    private static final android.graphics.Typeface CHIP_TYPEFACE =
+            android.graphics.Typeface.create("sans-serif-medium",
+                    android.graphics.Typeface.NORMAL);
+
     private Repository repository;
     /** Raíz de la página: los snackbars se muestran sobre ella. */
     private View pageRoot;
@@ -66,6 +77,29 @@ public final class OperationsPage extends BasePage {
 
     /** Filtro activo (uno de los {@code Operations.FILTER_*}). */
     private int filter = Operations.FILTER_ALL;
+
+    /** Día activo (medianoche local) y días de la ventana (1, 7 o 31). */
+    private long selectedDay;
+    private int rangeDays = Operations.RANGE_DAY;
+
+    /** Textos de fecha del día activo y de los grupos de la lista. */
+    private SimpleDateFormat timeFormat;
+    private SimpleDateFormat dayFormat;
+
+    /** Grupo 1D/7D/31D de la cabecera; se recrea en cada pintado. */
+    private MaterialButtonToggleGroup rangeGroup;
+
+    /** Fila horizontal de chips; su posición se conserva entre pintados. */
+    private HorizontalScrollView filtersScroll;
+    private int filtersScrollX;
+
+    /** Calendario abierto: se cierra con la vista. */
+    private MaterialDatePicker<Long> datePicker;
+
+    /** Claves del estado que sobrevive a una recreación de la vista. */
+    private static final String KEY_DAY = "ops_day";
+    private static final String KEY_RANGE = "ops_range";
+    private static final String KEY_FILTER = "ops_filter";
 
     /**
      * Aviso de operaciones nuevas de la captura oculto para esta vista.
@@ -80,9 +114,6 @@ public final class OperationsPage extends BasePage {
 
     /** Confirmación de deshacer abierta (se cierra con la vista). */
     private AlertDialog undoDialog;
-
-    private SimpleDateFormat timeFormat;
-    private SimpleDateFormat dayFormat;
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
@@ -105,8 +136,37 @@ public final class OperationsPage extends BasePage {
 
         timeFormat = new SimpleDateFormat("HH:mm", Locale.getDefault());
         dayFormat = new SimpleDateFormat("EEE d MMM", Locale.getDefault());
+
+        long today = startOfDay(System.currentTimeMillis());
+        selectedDay = today;
+        filtersScrollX = 0;
+        if (savedInstanceState != null) {
+            long savedDay = savedInstanceState.getLong(KEY_DAY, today);
+            if (savedDay > 0L) {
+                selectedDay = startOfDay(savedDay);
+            }
+            // Nunca se abre en un día futuro: no tendría operaciones.
+            if (selectedDay > today) {
+                selectedDay = today;
+            }
+            rangeDays = Operations.normalizeRange(
+                    savedInstanceState.getInt(KEY_RANGE, Operations.RANGE_DAY));
+            int savedFilter = savedInstanceState.getInt(KEY_FILTER, Operations.FILTER_ALL);
+            if (savedFilter >= Operations.FILTER_ALL
+                    && savedFilter <= Operations.FILTER_SELL_ORDERS) {
+                filter = savedFilter;
+            }
+        }
         repository = new Repository(activity);
         return root;
+    }
+
+    @Override
+    public void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putLong(KEY_DAY, selectedDay);
+        outState.putInt(KEY_RANGE, rangeDays);
+        outState.putInt(KEY_FILTER, filter);
     }
 
     @Override
@@ -126,6 +186,16 @@ public final class OperationsPage extends BasePage {
             undoDialog.dismiss();
             undoDialog = null;
         }
+        // El calendario y el segmentado no pueden sobrevivir a la vista.
+        if (datePicker != null) {
+            datePicker.dismissAllowingStateLoss();
+            datePicker = null;
+        }
+        if (rangeGroup != null) {
+            rangeGroup.clearOnButtonCheckedListeners();
+            rangeGroup = null;
+        }
+        filtersScroll = null;
         loaded.clear();
         pageRoot = null;
         content = null;
@@ -185,7 +255,7 @@ public final class OperationsPage extends BasePage {
     // Pintado
     // ------------------------------------------------------------------
 
-    /** Reconstruye la página con los datos y el filtro actuales. */
+    /** Reconstruye la página con los datos, el día/rango y el filtro actuales. */
     private void render() {
         final Activity activity = getActivity();
         if (content == null || activity == null) {
@@ -196,19 +266,40 @@ public final class OperationsPage extends BasePage {
         final long now = System.currentTimeMillis();
         final long todayStart = startOfDay(now);
         final long todayEnd = nextDayStart(todayStart);
-        final long yesterdayStart = previousDayStart(todayStart);
-        final long[] metrics = Operations.metrics(loaded, todayStart, todayEnd);
+        if (selectedDay <= 0L) {
+            selectedDay = todayStart;
+        }
+        // El calendario ya no deja elegir futuro, pero el estado guardado
+        // podría venir de una fecha posterior (cambio de reloj).
+        if (selectedDay > todayStart) {
+            selectedDay = todayStart;
+        }
+        final long selectedEnd = nextDayStart(selectedDay);
+        final long rangeStart = Operations.rangeStart(selectedDay, rangeDays);
+        final long[] metrics = Operations.rangeMetrics(loaded, selectedDay, selectedEnd,
+                rangeDays);
+        // La lista de la ventana se calcula en memoria sobre lo ya cargado.
+        final List<Operation> period = Operations.inRange(loaded, rangeStart, selectedEnd);
 
-        addHeader(activity, now);
-        addCaptureBanner(activity, todayStart, todayEnd);
+        final boolean includesToday = rangeStart <= todayStart && todayStart < selectedEnd;
+        addHeader(activity, rangeStart);
+        // El aviso habla de la captura de hoy: solo tiene sentido si el
+        // periodo elegido incluye el día de hoy.
+        if (includesToday) {
+            addCaptureBanner(activity, todayStart, todayEnd);
+        }
         addMetrics(activity, metrics);
-        addFilters(activity);
+        addFilters(activity, period);
 
-        final List<Operation> shown = Operations.filter(loaded, filter);
+        final List<Operation> shown = Operations.filter(period, filter);
         if (shown.isEmpty()) {
-            addEmpty(activity);
+            // «Nueva orden» crea una fila de hoy: solo se ofrece si el
+            // periodo está vacío y aún incluye hoy; con un filtro sin filas,
+            // la salida es cambiar de filtro.
+            addEmpty(activity, period.isEmpty(), includesToday && period.isEmpty());
             return;
         }
+        final long yesterdayStart = previousDayStart(todayStart);
         long currentDay = Long.MIN_VALUE;
         for (int i = 0; i < shown.size(); i++) {
             Operation operation = shown.get(i);
@@ -224,15 +315,73 @@ public final class OperationsPage extends BasePage {
         }
     }
 
-    private void addHeader(Activity activity, long now) {
-        TextView header = new TextView(activity);
-        header.setText(getString(R.string.ops_today_metrics,
-                formatDay(now).toUpperCase(Locale.getDefault())));
-        header.setTextSize(12f);
-        header.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        header.setLetterSpacing(0.12f);
-        header.setTextColor(getResources().getColor(R.color.text_muted, null));
+    /**
+     * Cabecera del periodo: texto del día/rango, calendario y segmentado.
+     *
+     * <p>Los controles se recrean con la página; el grupo y el picker se
+     * guardan para soltarlos en {@link #onDestroyView()}.</p>
+     */
+    private void addHeader(Activity activity, long rangeStart) {
+        View header = activity.getLayoutInflater().inflate(
+                R.layout.view_operations_header, content, false);
         content.addView(header);
+
+        final TextView period = (TextView) header.findViewById(R.id.ops_period_header);
+        final long todayStart = startOfDay(System.currentTimeMillis());
+        final String selectedText = formatDay(selectedDay).toUpperCase(Locale.getDefault());
+        if (rangeDays == Operations.RANGE_DAY) {
+            period.setText(selectedDay == todayStart
+                    ? getString(R.string.ops_today_metrics, selectedText)
+                    : getString(R.string.ops_header_day, selectedText));
+        } else {
+            period.setText(getString(R.string.ops_header_range,
+                    Integer.valueOf(rangeDays),
+                    formatDay(rangeStart).toUpperCase(Locale.getDefault()),
+                    selectedText));
+        }
+
+        final MaterialButton pick = (MaterialButton) header.findViewById(R.id.ops_pick_day);
+        final String dayText = formatDay(selectedDay);
+        pick.setText(dayText);
+        pick.setContentDescription(getString(R.string.ops_pick_day_desc, dayText));
+        pick.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                openDayPicker();
+            }
+        });
+
+        rangeGroup = (MaterialButtonToggleGroup) header.findViewById(R.id.ops_range_group);
+        if (rangeGroup == null) {
+            return;
+        }
+        rangeGroup.setContentDescription(getString(R.string.ops_range_group));
+        int checked = rangeDays == Operations.RANGE_WEEK ? R.id.ops_range_7d
+                : rangeDays == Operations.RANGE_MONTH ? R.id.ops_range_31d
+                : R.id.ops_range_1d;
+        // Se marca antes de enganchar el escuchador para no repintar dos veces.
+        rangeGroup.check(checked);
+        rangeGroup.addOnButtonCheckedListener(
+                new MaterialButtonToggleGroup.OnButtonCheckedListener() {
+                    @Override
+                    public void onButtonChecked(MaterialButtonToggleGroup source,
+                                                int checkedId, boolean isChecked) {
+                        if (!isChecked) {
+                            return;
+                        }
+                        int days = checkedId == R.id.ops_range_7d
+                                ? Operations.RANGE_WEEK
+                                : checkedId == R.id.ops_range_31d
+                                ? Operations.RANGE_MONTH
+                                : Operations.RANGE_DAY;
+                        if (days == rangeDays) {
+                            return;
+                        }
+                        rangeDays = days;
+                        // Los datos ya están en memoria: solo se repinta.
+                        render();
+                    }
+                });
     }
 
     /**
@@ -358,7 +507,7 @@ public final class OperationsPage extends BasePage {
     }
 
     /** Chips de filtro con scroll horizontal (Todo, Compras, Ventas…). */
-    private void addFilters(Activity activity) {
+    private void addFilters(Activity activity, List<Operation> period) {
         HorizontalScrollView scroll = new ChipsScroll(activity);
         scroll.setHorizontalScrollBarEnabled(false);
         LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
@@ -367,35 +516,41 @@ public final class OperationsPage extends BasePage {
         scrollParams.topMargin = dp(10);
         scrollParams.bottomMargin = dp(4);
         content.addView(scroll, scrollParams);
+        filtersScroll = scroll;
 
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         scroll.addView(row);
 
+        View activeChip = null;
         for (int i = 0; i < Operations.FILTERS.length; i++) {
             final int value = Operations.FILTERS[i];
             boolean active = value == filter;
-            TextView chip = new TextView(activity);
-            // Contador calculado sobre la lista ya cargada: «Todo 12», «Compras 2»…
-            chip.setText(getString(R.string.ops_filter_count, filterLabel(value),
-                    Integer.valueOf(Operations.count(loaded, value))));
-            chip.setTextSize(13f);
-            chip.setGravity(Gravity.CENTER);
-            chip.setTypeface(active
-                    ? android.graphics.Typeface.DEFAULT_BOLD
-                    : android.graphics.Typeface.DEFAULT);
-            int hpad = dp(14);
-            int vpad = dp(8);
-            chip.setPadding(hpad, vpad, hpad, vpad);
-            chip.setBackgroundResource(active
-                    ? R.drawable.bg_chip_selected : R.drawable.bg_chip);
-            chip.setTextColor(getResources().getColor(
-                    active ? R.color.text_primary : R.color.text_secondary, null));
+            // El chip tiene dos líneas: etiqueta arriba y «( N )» debajo. El
+            // contador sale de la lista cargada, no de otra consulta.
+            View chip = activity.getLayoutInflater().inflate(
+                    R.layout.chip_operations_filter, row, false);
+            TextView label = (TextView) chip.findViewById(
+                    R.id.chip_operations_filter_label);
+            TextView count = (TextView) chip.findViewById(
+                    R.id.chip_operations_filter_count);
+            String name = filterLabel(value);
+            int total = Operations.count(period, value);
+            label.setText(name);
+            count.setText(getString(R.string.ops_filter_count, Integer.valueOf(total)));
+            // Mismo peso que el chip de navegación; el activo cambia de color.
+            label.setTypeface(CHIP_TYPEFACE);
+            chip.setSelected(active);
+            chip.setContentDescription(getString(R.string.ops_filter_chip_desc,
+                    name, Integer.valueOf(total)));
             chip.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
                     if (filter == value) {
                         return;
+                    }
+                    if (filtersScroll != null) {
+                        filtersScrollX = filtersScroll.getScrollX();
                     }
                     filter = value;
                     // Los datos ya están en memoria: se repinta sin otra consulta.
@@ -407,7 +562,28 @@ public final class OperationsPage extends BasePage {
                     LinearLayout.LayoutParams.WRAP_CONTENT);
             chipParams.rightMargin = dp(6);
             row.addView(chip, chipParams);
+            if (active) {
+                activeChip = chip;
+            }
         }
+
+        // Tras el layout: conserva la posición de la fila y deja entero a la
+        // vista el chip activo (nunca cortado).
+        final HorizontalScrollView target = scroll;
+        final View selectedChip = activeChip;
+        final int previousX = filtersScrollX;
+        final int margin = dp(4);
+        target.post(new Runnable() {
+            @Override
+            public void run() {
+                if (previousX > 0 && target.getScrollX() != previousX) {
+                    target.scrollTo(previousX, 0);
+                }
+                if (selectedChip != null) {
+                    scrollChipIntoView(target, selectedChip, margin);
+                }
+            }
+        });
     }
 
     private void addDayHeader(Activity activity, String label) {
@@ -504,6 +680,10 @@ public final class OperationsPage extends BasePage {
         amount.setTextSize(15f);
         amount.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         amount.setGravity(Gravity.END);
+        // Una línea y sin elipsis: el importe lleva su «s» completo aunque la
+        // fila tenga lápiz y ↺ (esos van en su propia columna fija).
+        amount.setSingleLine(true);
+        amount.setEllipsize(null);
         amount.setTextColor(getResources().getColor(amountColor(operation.amountKind), null));
         money.addView(amount);
 
@@ -516,6 +696,16 @@ public final class OperationsPage extends BasePage {
                         ? R.color.danger : R.color.text_muted, null));
         money.addView(amountLabel);
 
+        // Columna de acciones con ancho fijo: no comparte medida con el
+        // importe, así el número nunca se recorta por culpa de los iconos.
+        LinearLayout actions = new LinearLayout(activity);
+        actions.setOrientation(LinearLayout.VERTICAL);
+        actions.setGravity(Gravity.CENTER_HORIZONTAL);
+        LinearLayout.LayoutParams actionsParams = new LinearLayout.LayoutParams(
+                dp(44), LinearLayout.LayoutParams.WRAP_CONTENT);
+        actionsParams.leftMargin = dp(4);
+        card.addView(actions, actionsParams);
+
         // Lápiz discreto junto al importe, solo en las filas que la pantalla
         // de edición sabe guardar (compra/venta directa manual). Abre el
         // formulario a pantalla completa con el id y la tabla de origen.
@@ -524,11 +714,9 @@ public final class OperationsPage extends BasePage {
             TextView edit = new TextView(activity);
             edit.setText("✎");
             edit.setTextSize(16f);
-            edit.setGravity(Gravity.END);
+            edit.setGravity(Gravity.CENTER);
             edit.setTextColor(getResources().getColor(R.color.text_secondary, null));
             edit.setContentDescription(getString(R.string.ops_edit_desc));
-            edit.setMinWidth(dp(40));
-            edit.setMinHeight(dp(32));
             edit.setClickable(true);
             edit.setFocusable(true);
             edit.setOnClickListener(new View.OnClickListener() {
@@ -537,11 +725,8 @@ public final class OperationsPage extends BasePage {
                     openEditor(target);
                 }
             });
-            LinearLayout.LayoutParams editParams = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT);
-            editParams.topMargin = dp(2);
-            money.addView(edit, editParams);
+            actions.addView(edit, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(32)));
         }
 
         if (operation.canUndo()) {
@@ -551,8 +736,6 @@ public final class OperationsPage extends BasePage {
             undo.setGravity(Gravity.CENTER);
             undo.setTextColor(getResources().getColor(R.color.text_secondary, null));
             undo.setContentDescription(getString(R.string.ops_undo_desc));
-            undo.setMinWidth(dp(40));
-            undo.setMinHeight(dp(40));
             undo.setClickable(true);
             undo.setFocusable(true);
             undo.setOnClickListener(new View.OnClickListener() {
@@ -561,11 +744,8 @@ public final class OperationsPage extends BasePage {
                     confirmUndo(operation);
                 }
             });
-            LinearLayout.LayoutParams undoParams = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT);
-            undoParams.leftMargin = dp(4);
-            card.addView(undo, undoParams);
+            actions.addView(undo, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(40)));
         }
     }
 
@@ -584,7 +764,8 @@ public final class OperationsPage extends BasePage {
                 });
     }
 
-    private void addEmpty(Activity activity) {
+    /** Estado vacío: sin datos, sin filas en el periodo o sin filas del filtro. */
+    private void addEmpty(Activity activity, boolean periodEmpty, boolean showAction) {
         LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -597,8 +778,14 @@ public final class OperationsPage extends BasePage {
         boxParams.topMargin = dp(10);
         content.addView(box, boxParams);
 
+        int titleRes = loaded.isEmpty() ? R.string.ops_empty
+                : periodEmpty ? R.string.ops_empty_period : R.string.ops_empty_filter;
+        int hintRes = loaded.isEmpty() ? R.string.ops_empty_hint
+                : periodEmpty ? R.string.ops_empty_period_hint
+                : R.string.ops_empty_filter_hint;
+
         TextView title = new TextView(activity);
-        title.setText(getString(R.string.ops_empty));
+        title.setText(getString(titleRes));
         title.setTextSize(15f);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         title.setGravity(Gravity.CENTER);
@@ -606,7 +793,7 @@ public final class OperationsPage extends BasePage {
         box.addView(title);
 
         TextView hint = new TextView(activity);
-        hint.setText(getString(R.string.ops_empty_hint));
+        hint.setText(getString(hintRes));
         hint.setTextSize(13f);
         hint.setGravity(Gravity.CENTER);
         hint.setTextColor(getResources().getColor(R.color.text_muted, null));
@@ -617,7 +804,11 @@ public final class OperationsPage extends BasePage {
         box.addView(hint, hintParams);
 
         // Acción del estado vacío: abre el alta de orden en vez de dejar la
-        // pantalla sin salida.
+        // pantalla sin salida. En un periodo pasado no se ofrece porque la
+        // orden nueva sería de hoy y no aparecería en la lista.
+        if (!showAction) {
+            return;
+        }
         Button action = new Button(activity);
         action.setText(R.string.ops_empty_action);
         action.setTextSize(13f);
@@ -839,6 +1030,75 @@ public final class OperationsPage extends BasePage {
             return value;
         }
         return (int) (activity.getResources().getDisplayMetrics().density * value);
+    }
+
+    // ------------------------------------------------------------------
+    // Calendario y desplazamiento de los chips
+    // ------------------------------------------------------------------
+
+    /** Abre el calendario Material con el día activo ya seleccionado. */
+    private void openDayPicker() {
+        Activity host = getActivity();
+        if (!(host instanceof FragmentActivity)) {
+            return;
+        }
+        if (datePicker != null) {
+            datePicker.dismiss();
+            datePicker = null;
+        }
+        final long today = startOfDay(System.currentTimeMillis());
+        final long initial = selectedDay > 0L ? selectedDay : today;
+        datePicker = DateDialog.show((FragmentActivity) host,
+                R.string.ops_pick_day_title, initial, today,
+                new DateDialog.OnDatePicked() {
+                    @Override
+                    public void onDatePicked(long millis) {
+                        if (!ListRowSupport.alive(OperationsPage.this)) {
+                            return;
+                        }
+                        selectedDay = startOfDay(millis);
+                        // El picker ya trae tope, pero un reloj cambiado
+                        // podría devolver un día futuro.
+                        long todayNow = startOfDay(System.currentTimeMillis());
+                        if (selectedDay > todayNow) {
+                            selectedDay = todayNow;
+                        }
+                        // Cifras y lista se recalculan con los datos en memoria.
+                        render();
+                    }
+                });
+    }
+
+    /**
+     * Deja el chip seleccionado completamente visible en la fila horizontal.
+     *
+     * <p>Hay que llamarlo con el layout ya hecho (desde {@code post}); si el
+     * chip ya se ve entero no mueve la fila.</p>
+     */
+    private static void scrollChipIntoView(HorizontalScrollView scroll, View chip,
+                                           int margin) {
+        if (scroll == null || chip == null || scroll.getWidth() <= 0
+                || chip.getWidth() <= 0) {
+            return;
+        }
+        int width = scroll.getWidth();
+        // Espacio visible en coordenadas del contenido: [scrollX, scrollX+width]
+        // menos los rellenos de la propia fila.
+        int minX = scroll.getPaddingLeft() + chip.getRight() + margin
+                + scroll.getPaddingRight() - width;
+        int maxX = chip.getLeft() - margin;
+        int x = scroll.getScrollX();
+        if (x < minX) {
+            x = minX;
+        } else if (x > maxX) {
+            x = maxX;
+        }
+        if (x < 0) {
+            x = 0;
+        }
+        if (x != scroll.getScrollX()) {
+            scroll.smoothScrollTo(x, 0);
+        }
     }
 
     /**

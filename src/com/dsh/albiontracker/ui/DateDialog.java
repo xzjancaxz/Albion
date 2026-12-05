@@ -3,6 +3,7 @@ package com.dsh.albiontracker.ui;
 import androidx.fragment.app.FragmentActivity;
 
 import com.dsh.albiontracker.R;
+import com.google.android.material.datepicker.CalendarConstraints;
 import com.google.android.material.datepicker.MaterialDatePicker;
 import com.google.android.material.datepicker.MaterialPickerOnPositiveButtonClickListener;
 
@@ -40,6 +41,23 @@ public final class DateDialog {
     public static MaterialDatePicker<Long> show(final FragmentActivity activity,
                                                 int titleRes, long initial,
                                                 final OnDatePicked callback) {
+        return show(activity, titleRes, initial, 0L, callback);
+    }
+
+    /**
+     * Igual que {@link #show(FragmentActivity, int, long, OnDatePicked)} pero
+     * con un día máximo seleccionable.
+     *
+     * <p>Lo usa Operaciones para no dejar elegir un día futuro: las cifras y
+     * la lista de un día que aún no ha llegado estarían siempre vacías.</p>
+     *
+     * @param maxLocalDay medianoche local del último día permitido;
+     *                    {@code <= 0} deja el calendario sin tope
+     */
+    public static MaterialDatePicker<Long> show(final FragmentActivity activity,
+                                                int titleRes, long initial,
+                                                long maxLocalDay,
+                                                final OnDatePicked callback) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
             return null;
         }
@@ -57,6 +75,11 @@ public final class DateDialog {
         }
         // El picker trabaja en UTC: se le pasa el mismo día a medianoche UTC.
         builder.setSelection(toUtcDate(initial));
+        if (maxLocalDay > 0L) {
+            CalendarConstraints.Builder constraints = new CalendarConstraints.Builder();
+            constraints.setEnd(toUtcDate(maxLocalDay));
+            builder.setCalendarConstraints(constraints.build());
+        }
         builder.setPositiveButtonText(R.string.date_picker_accept);
         builder.setNegativeButtonText(R.string.cancel);
         builder.setInputMode(MaterialDatePicker.INPUT_MODE_CALENDAR);

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Chip de filtro de dos líneas: etiqueta arriba y contador «( N )» debajo.
+
+    El Chip de Material dibuja su texto en una sola línea, así que este chip
+    reutiliza sus colores y su forma (chip_section.xml → filtro M3) en una
+    pequeña columna con dos TextView. El estado activo se marca con
+    android:selected, que repinta el fondo y ambos textos.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_chip_filter"
+    android:clickable="true"
+    android:clipToOutline="true"
+    android:focusable="true"
+    android:foreground="?android:attr/selectableItemBackground"
+    android:gravity="center"
+    android:minHeight="52dp"
+    android:orientation="vertical"
+    android:paddingLeft="14dp"
+    android:paddingTop="6dp"
+    android:paddingRight="14dp"
+    android:paddingBottom="6dp">
+
+    <TextView
+        android:id="@+id/chip_operations_filter_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:duplicateParentState="true"
+        android:maxLines="1"
+        android:textColor="@color/chip_filter_text"
+        android:textSize="12sp" />
+
+    <TextView
+        android:id="@+id/chip_operations_filter_count"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:duplicateParentState="true"
+        android:maxLines="1"
+        android:textColor="@color/chip_filter_text"
+        android:textSize="11sp" />
+</LinearLayout>

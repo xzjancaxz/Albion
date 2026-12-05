@@ -253,7 +253,7 @@ final class OperationsTest {
         // Chips con contador y acción en el estado vacío.
         String page = Fs.read(SRC + "/ui/pager/OperationsPage.java");
         Check.ok(page.contains("R.string.ops_filter_count")
-                        && page.contains("Operations.count(loaded, value)"),
+                        && page.contains("Operations.count(period, value)"),
                 "cada chip se pinta con su contador desde la lista cargada");
         Check.ok(page.contains("R.string.ops_empty_action")
                         && page.contains("NewOrderSheet.show("),
