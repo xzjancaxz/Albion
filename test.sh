@@ -16,5 +16,15 @@ if [ -f "$HOME/android-sdk/cacerts.p12" ]; then
   export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -Djavax.net.ssl.trustStore=$HOME/android-sdk/cacerts.p12 -Djavax.net.ssl.trustStorePassword=changeit -Djavax.net.ssl.trustStoreType=PKCS12"
 fi
 
-echo "[tests] Gradle: :app:gateTest"
-gradle --no-daemon -q :app:gateTest
+# Velocidad: daemon y caché en local; en CI se arranca limpio y sin offline.
+GRADLE_FLAGS="--daemon"
+if [ -n "${CI:-}" ]; then
+  GRADLE_FLAGS="--no-daemon"
+elif [ -d "$HOME/.gradle/caches" ]; then
+  GRADLE_FLAGS="--daemon --offline"
+fi
+echo "[tests] Gradle: :app:gateTest (incluye compilación)"
+if ! gradle $GRADLE_FLAGS -q :app:gateTest; then
+  echo "[tests] reintento sin --offline"
+  gradle --daemon -q :app:gateTest
+fi

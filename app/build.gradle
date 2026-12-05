@@ -79,8 +79,10 @@ android {
         release {
             // R8: sin esto el APK pesa 1,34 MB en vez de ~0,7 MB porque
             // conserva toda la información de depuración.
-            minifyEnabled true
-            shrinkResources true
+            // -PnoMinify genera un APK de verificación sin R8 (más rápido).
+            // El APK publicado (CI y gradle.sh normal) sigue con R8.
+            minifyEnabled !project.hasProperty("noMinify")
+            shrinkResources !project.hasProperty("noMinify")
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
                     'proguard-rules.pro'
             signingConfig signingConfigs.albion

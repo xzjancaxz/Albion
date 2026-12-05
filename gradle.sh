@@ -26,6 +26,12 @@ if [ ! -f "$HOME/android-sdk/cacerts.p12" ]; then
 fi
 
 TASK="assembleRelease"
+RAPIDO=0
+for arg in "$@"; do
+  [ "$arg" = "--rapido" ] && RAPIDO=1
+done
+RAPID_FLAGS=""
+[ "$RAPIDO" = "1" ] && RAPID_FLAGS="-PnoMinify"
 VARIANT="release"
 if [ "${1:-}" = "debug" ]; then
   TASK="assembleDebug"
@@ -70,8 +76,18 @@ fi
 sed -i "s/^        versionCode .*/        versionCode $VERSION_CODE/" app/build.gradle
 sed -i "s/^        versionName .*/        versionName \"$VERSION_NAME\"/" app/build.gradle
 
+# Velocidad: daemon y caché en local; en CI se arranca limpio y sin offline.
+GRADLE_FLAGS="--daemon"
+if [ -n "${CI:-}" ]; then
+  GRADLE_FLAGS="--no-daemon"
+elif [ -d "$HOME/.gradle/caches" ]; then
+  GRADLE_FLAGS="--daemon --offline"
+fi
 echo "[gradle] $TASK (versión $VERSION_NAME, código $VERSION_CODE)"
-gradle --no-daemon -q ":app:$TASK"
+if ! gradle $GRADLE_FLAGS -q ":app:$TASK" $RAPID_FLAGS; then
+  echo "[gradle] reintento sin --offline"
+  gradle --daemon -q ":app:$TASK" $RAPID_FLAGS
+fi
 
 OUT="app/build/outputs/apk/$VARIANT/app-$VARIANT.apk"
 if [ ! -f "$OUT" ]; then
