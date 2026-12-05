@@ -24,6 +24,7 @@ import com.dsh.albiontracker.R;
 import com.dsh.albiontracker.data.Operation;
 import com.dsh.albiontracker.data.Operations;
 import com.dsh.albiontracker.data.Repository;
+import com.dsh.albiontracker.ui.EditOperationActivity;
 import com.dsh.albiontracker.ui.Icons;
 import com.dsh.albiontracker.ui.NewOrderActivity;
 import com.dsh.albiontracker.ui.Ui;
@@ -516,6 +517,34 @@ public final class OperationsPage extends BasePage {
                         ? R.color.danger : R.color.text_muted, null));
         money.addView(amountLabel);
 
+        // Lápiz discreto junto al importe, solo en las filas que la pantalla
+        // de edición sabe guardar (compra/venta directa manual). Abre el
+        // formulario a pantalla completa con el id y la tabla de origen.
+        if (operation.canEdit()) {
+            final Operation target = operation;
+            TextView edit = new TextView(activity);
+            edit.setText("✎");
+            edit.setTextSize(16f);
+            edit.setGravity(Gravity.END);
+            edit.setTextColor(getResources().getColor(R.color.text_secondary, null));
+            edit.setContentDescription(getString(R.string.ops_edit_desc));
+            edit.setMinWidth(dp(40));
+            edit.setMinHeight(dp(32));
+            edit.setClickable(true);
+            edit.setFocusable(true);
+            edit.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    openEditor(target);
+                }
+            });
+            LinearLayout.LayoutParams editParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT);
+            editParams.topMargin = dp(2);
+            money.addView(edit, editParams);
+        }
+
         if (operation.canUndo()) {
             TextView undo = new TextView(activity);
             undo.setText("↺");
@@ -539,6 +568,18 @@ public final class OperationsPage extends BasePage {
             undoParams.leftMargin = dp(4);
             card.addView(undo, undoParams);
         }
+    }
+
+    /** Abre la pantalla de edición con el id y la tabla de la fila. */
+    private void openEditor(Operation operation) {
+        Activity activity = getActivity();
+        if (activity == null || operation == null || !operation.canEdit()) {
+            return;
+        }
+        Intent intent = new Intent(activity, EditOperationActivity.class);
+        intent.putExtra(EditOperationActivity.EXTRA_REF_TYPE, operation.refType);
+        intent.putExtra(EditOperationActivity.EXTRA_ID, operation.id);
+        activity.startActivity(intent);
     }
 
     private void addEmpty(Activity activity) {

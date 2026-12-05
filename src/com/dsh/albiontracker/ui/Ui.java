@@ -215,6 +215,27 @@ public final class Ui {
         bar.show();
     }
 
+    /**
+     * Snackbar de error (rojo de Material) para un formulario que no debe
+     * cerrarse: el usuario corrige y vuelve a intentarlo.
+     *
+     * <p>Se comprueba que la vista siga enganchada, igual que el snackbar
+     * normal, para que una respuesta lenta no abra un aviso sobre una pantalla
+     * ya destruida.</p>
+     */
+    public static void errorSnackbar(View root, CharSequence message) {
+        if (root == null || message == null
+                || root.getWindowToken() == null || !root.isAttachedToWindow()) {
+            return;
+        }
+        dismissSnackbar();
+        Snackbar bar = Snackbar.make(root, message, Snackbar.LENGTH_LONG);
+        bar.setBackgroundTint(root.getContext().getColor(R.color.m3_error_container));
+        bar.setTextColor(root.getContext().getColor(R.color.m3_on_error_container));
+        currentSnackbar = new WeakReference<Snackbar>(bar);
+        bar.show();
+    }
+
     /** Cierra el snackbar abierto, si queda alguno. */
     private static void dismissSnackbar() {
         Snackbar bar = currentSnackbar == null ? null : currentSnackbar.get();

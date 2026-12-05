@@ -233,6 +233,28 @@ public final class Operation {
     }
 
     /**
+     * True si la fila se puede editar a pantalla completa (fase D).
+     *
+     * <p>Solo las operaciones manuales directas: una compra directa vive en
+     * {@code trades} y una venta directa en {@code sales}. Las órdenes, las
+     * filas capturadas y los trades sueltos de venta que no pasaron por el
+     * Almacén no se editan desde aquí, porque sus métodos transaccionales
+     * esperan exactamente esas tablas.</p>
+     */
+    public boolean canEdit() {
+        if (!isManual()) {
+            return false;
+        }
+        if (KIND_PURCHASE.equals(kind)) {
+            return TABLE_TRADE.equals(refType);
+        }
+        if (KIND_SALE.equals(kind)) {
+            return TABLE_SALE.equals(refType);
+        }
+        return false;
+    }
+
+    /**
      * True si la fila se puede deshacer desde Operaciones.
      *
      * <p>Solo las compras directas manuales: la app instalada no ofrece

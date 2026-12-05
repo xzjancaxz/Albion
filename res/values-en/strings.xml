@@ -597,6 +597,27 @@
     <string name="ops_money_received">received</string>
     <string name="ops_purchase_ok">Direct purchase recorded</string>
 
+    <!-- Phase D: full-screen edit of a manual direct purchase/sale. -->
+    <string name="ops_edit_desc">Edit operation</string>
+    <string name="ops_edit_ok">Operation updated</string>
+    <string name="edit_op_title">Edit operation</string>
+    <string name="edit_op_close">Close</string>
+    <string name="edit_op_save">Save</string>
+    <string name="edit_op_save_changes">Save changes</string>
+    <string name="edit_op_market">Market</string>
+    <string name="edit_op_quantity">Quantity</string>
+    <string name="edit_op_price">Unit price</string>
+    <string name="edit_op_storage">Storage city</string>
+    <string name="edit_op_total">Total</string>
+    <string name="edit_op_warehouse">Going into the Warehouse</string>
+    <string name="edit_op_item_meta">q%1$d · %2$s</string>
+    <string name="edit_op_loading">Loading operation…</string>
+    <string name="edit_op_not_editable">This operation cannot be edited</string>
+    <string name="edit_op_err_quantity">Quantity must be greater than 0</string>
+    <string name="edit_op_err_price">Price must be greater than 0</string>
+    <string name="edit_op_err_market">Choose a market</string>
+    <string name="edit_op_err_stock">Not enough units in the Warehouse: they were already sold</string>
+
     <!-- Dialog mockups: shared steppers, quick chips and live summaries. -->
     <string name="unit_silver">s</string>
     <string name="qty_units">%1$d units</string>

@@ -29,6 +29,7 @@ import com.dsh.albiontracker.ui.Pager;
 import com.dsh.albiontracker.ui.SelectionState;
 import com.dsh.albiontracker.ui.TreePicker;
 import com.dsh.albiontracker.ui.Ui;
+import com.google.android.material.progressindicator.LinearProgressIndicator;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -133,6 +134,12 @@ public final class MarketPage extends BasePage {
     private TextView fieldEnchant;
     private EditText searchInput;
     private TextView syncButton;
+    /**
+     * Barra determinada del panel de sincronización (0..100 %). Se pinta solo
+     * mientras dura una descarga y se oculta al terminar o al cancelar; nunca
+     * queda una barra colgada sobre la lista.
+     */
+    private LinearProgressIndicator syncProgress;
     private RecyclerView listView;
     private View emptyState;
     private LinearLayout pagerBar;
@@ -429,6 +436,7 @@ public final class MarketPage extends BasePage {
         fieldEnchant = null;
         searchInput = null;
         syncButton = null;
+        syncProgress = null;
         listView = null;
         emptyState = null;
         pagerBar = null;
@@ -534,6 +542,7 @@ public final class MarketPage extends BasePage {
         searchInput = (EditText) root.findViewById(R.id.market_search);
         com.dsh.albiontracker.ui.ClientUi.clearButton(getActivity(), searchInput);
         syncButton = (TextView) root.findViewById(R.id.market_sync);
+        syncProgress = (LinearProgressIndicator) root.findViewById(R.id.market_sync_progress);
         listView = (RecyclerView) root.findViewById(R.id.market_list);
         emptyState = root.findViewById(R.id.market_empty);
         pagerBar = (LinearLayout) root.findViewById(R.id.market_pager);
@@ -1338,6 +1347,12 @@ public final class MarketPage extends BasePage {
         syncButton.setEnabled(true);
         syncButton.setText(busy ? R.string.mk_sync_stop : R.string.mk_sync);
         syncButton.setAlpha(1f);
+        // La barra pertenece a la sincronización: sin descarga no se pinta, y
+        // al terminar se oculta y vuelve a 0 para la siguiente pasada.
+        if (syncProgress != null) {
+            syncProgress.setProgress(0);
+            syncProgress.setVisibility(busy ? View.VISIBLE : View.GONE);
+        }
     }
 
     // ------------------------------------------------------------------
@@ -1731,6 +1746,24 @@ public final class MarketPage extends BasePage {
 
         @Override
         public void showProgress(int done, int total) {
+            if (syncProgress != null) {
+                // 0..100 %: la barra se actualiza con los lotes completados y
+                // se queda visible mientras dure la sincronización (el
+                // setBusy(false) final la oculta).
+                int percent = 0;
+                if (total > 0) {
+                    long value = (long) done * 100L / (long) total;
+                    if (value < 0L) {
+                        value = 0L;
+                    } else if (value > 100L) {
+                        value = 100L;
+                    }
+                    percent = (int) value;
+                }
+                syncProgress.setMax(100);
+                syncProgress.setProgress(percent);
+                syncProgress.setVisibility(View.VISIBLE);
+            }
             if (syncButton == null) {
                 return;
             }

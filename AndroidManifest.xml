@@ -43,6 +43,15 @@
             android:label="@string/tab_orders"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- Edición a pantalla completa de una compra/venta directa manual
+             (fase D de la maqueta). La abre Operaciones con el id y la tabla. -->
+        <activity
+            android:name=".ui.EditOperationActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="false"
+            android:label="@string/edit_op_title"
+            android:windowSoftInputMode="adjustResize" />
+
         <activity
             android:name=".ui.pager.PagerActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"

@@ -20,6 +20,7 @@ import com.dsh.albiontracker.R;
 import com.dsh.albiontracker.data.CaptureControl;
 import com.dsh.albiontracker.data.CaptureReceiver;
 import com.dsh.albiontracker.data.Settings;
+import com.google.android.material.progressindicator.LinearProgressIndicator;
 
 /** Página Resumen dentro del pager de Datos. */
 public final class DataMainPage extends Fragment
@@ -108,6 +109,24 @@ public final class DataMainPage extends Fragment
         body.setTextColor(getResources().getColor(R.color.text_secondary, null));
         body.setPadding(0, ClientUi.dp(getActivity(), 8), 0, ClientUi.dp(getActivity(), 10));
         head.addView(body);
+
+        // Maqueta E3: mientras la captura está activa y llega tráfico del
+        // juego se pinta una barra indeterminada; apagada o esperando no hay
+        // barra, para no simular trabajo que no existe.
+        if (traffic) {
+            LinearProgressIndicator progress = new LinearProgressIndicator(getActivity());
+            progress.setIndeterminate(true);
+            progress.setIndicatorColor(getResources().getColor(R.color.m3_primary, null));
+            progress.setTrackColor(getResources().getColor(
+                    R.color.m3_surface_container_high, null));
+            progress.setTrackThickness(ClientUi.dp(getActivity(), 6));
+            progress.setTrackCornerRadius(ClientUi.dp(getActivity(), 3));
+            LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT);
+            progressParams.bottomMargin = ClientUi.dp(getActivity(), 10);
+            head.addView(progress, progressParams);
+        }
 
         TextView action = new TextView(getActivity());
         action.setGravity(Gravity.CENTER);

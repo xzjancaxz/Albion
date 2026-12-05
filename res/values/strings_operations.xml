@@ -96,4 +96,25 @@
     <string name="ops_wh_move_search">Buscar ciudad…</string>
     <string name="ops_wh_move_after">Después del movimiento</string>
     <string name="ops_wh_move_after_value">%1$s · %2$d uds</string>
+
+    <!-- Fase D: edición a pantalla completa de una compra/venta directa. -->
+    <string name="ops_edit_desc">Editar operación</string>
+    <string name="ops_edit_ok">Operación actualizada</string>
+    <string name="edit_op_title">Editar operación</string>
+    <string name="edit_op_close">Cerrar</string>
+    <string name="edit_op_save">Guardar</string>
+    <string name="edit_op_save_changes">Guardar cambios</string>
+    <string name="edit_op_market">Mercado</string>
+    <string name="edit_op_quantity">Cantidad</string>
+    <string name="edit_op_price">Precio unitario</string>
+    <string name="edit_op_storage">Ciudad de almacenamiento</string>
+    <string name="edit_op_total">Total</string>
+    <string name="edit_op_warehouse">Entra en el Almacén</string>
+    <string name="edit_op_item_meta">q%1$d · %2$s</string>
+    <string name="edit_op_loading">Cargando operación…</string>
+    <string name="edit_op_not_editable">Esta operación no se puede editar</string>
+    <string name="edit_op_err_quantity">La cantidad debe ser mayor que 0</string>
+    <string name="edit_op_err_price">El precio debe ser mayor que 0</string>
+    <string name="edit_op_err_market">Elige un mercado</string>
+    <string name="edit_op_err_stock">No hay unidades suficientes en el Almacén: ya se vendieron</string>
 </resources>

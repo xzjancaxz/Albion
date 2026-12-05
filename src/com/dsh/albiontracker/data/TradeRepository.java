@@ -603,6 +603,63 @@ final class TradeRepository {
         return out;
     }
 
+    /**
+     * Lee una única operación para la pantalla de edición.
+     *
+     * <p>Solo se aceptan las dos fuentes editables: una compra directa en
+     * {@code trades} y una venta directa en {@code sales}. Cualquier otra
+     * tabla o id desconocido devuelve {@code null}; la pantalla comprueba
+     * además {@link Operation#canEdit()} antes de pintar el formulario.</p>
+     *
+     * @param refType {@link Operation#TABLE_TRADE} o {@link Operation#TABLE_SALE}
+     * @param id      id de la fila
+     * @return la operación, o {@code null} si no existe o no es editable
+     */
+    public Operation operationForEdit(final String refType, final long id) {
+        if (id <= 0L) {
+            return null;
+        }
+        final boolean trade = Operation.TABLE_TRADE.equals(refType);
+        final boolean sale = Operation.TABLE_SALE.equals(refType);
+        if (!trade && !sale) {
+            return null;
+        }
+        repository.acquireReader();
+        Cursor c = null;
+        try {
+            SQLiteDatabase db = db();
+            if (trade) {
+                c = db.rawQuery("SELECT _id, item_id, item_name, market, kind, mode,"
+                        + " CASE WHEN dedupe IS NOT NULL THEN 'capture' ELSE source END,"
+                        + " quality, price, quantity, at FROM trades WHERE _id = ? LIMIT 1",
+                        Repository.idArgs(id));
+                if (c.moveToFirst()) {
+                    return Operation.fromTrade(
+                            c.getLong(0), c.getString(1), c.getString(2), c.getString(3),
+                            c.getString(4), c.getString(5), c.getString(6), c.getInt(7),
+                            c.getLong(8), c.getInt(9), c.getLong(10));
+                }
+                return null;
+            }
+            c = db.rawQuery("SELECT _id, item_id, item_name, market, quality, sale_price,"
+                    + " quantity, tax_bp, source, at FROM sales WHERE _id = ? LIMIT 1",
+                    Repository.idArgs(id));
+            if (c.moveToFirst()) {
+                return Operation.fromSale(
+                        c.getLong(0), c.getString(1), c.getString(2), c.getString(3),
+                        c.getInt(4), c.getLong(5), c.getInt(6), c.getInt(7),
+                        c.getString(8), c.getLong(9));
+            }
+            return null;
+        } catch (RuntimeException error) {
+            AppLog.failure("Repository", "Repository#operationForEdit", error);
+            return null;
+        } finally {
+            Repository.closeQuietly(c);
+            repository.releaseReader();
+        }
+    }
+
     private static void readTradeOperations(SQLiteDatabase db, List<Operation> out) {
         Cursor c = null;
         try {
@@ -969,6 +1026,327 @@ final class TradeRepository {
             return id.longValue();
         } finally {
             repository.releaseReader();
+        }
+    }
+
+    /**
+     * Edita una compra directa manual y mueve su contribución al Almacén.
+     *
+     * <p>En <b>una sola transacción</b>: se valida que la fila sea una compra
+     * directa con {@code source='manual'} (y sin {@code dedupe}, para no tocar
+     * una capturada), se restan del Almacén las unidades antiguas con su
+     * mercado, calidad y coste, y se suman las nuevas en {@code storageCity}
+     * con {@code base_price = unitPrice} y {@code price_with_tax} al 2,5 %,
+     * igual que {@link #recordManualPurchase}. Después se actualizan
+     * {@code market}, {@code quality}, {@code price} y {@code quantity} del
+     * trade.</p>
+     *
+     * <p>Si al restar no quedan unidades suficientes —porque la compra ya se
+     * vendió— se lanza {@link IllegalArgumentException} con un mensaje claro
+     * <b>antes de modificar nada</b>; la transacción hace rollback.</p>
+     *
+     * @param tradeId     id de la fila de {@code trades}
+     * @param market      mercado nuevo de la operación
+     * @param quality     calidad nueva (1..5)
+     * @param unitPrice   precio unitario nuevo (mayor que 0)
+     * @param quantity    unidades nuevas (1 o más)
+     * @param storageCity ciudad donde entran las unidades nuevas
+     * @throws IllegalArgumentException si la fila no es editable o el stock no
+     *         alcanza para restar la compra antigua
+     */
+    public void updateManualPurchase(final long tradeId, final String market,
+                                     final int quality, final long unitPrice,
+                                     final int quantity, final String storageCity) {
+        final String newMarket = Repository.textOrNull(market);
+        if (newMarket == null) {
+            throw new IllegalArgumentException("market vacío");
+        }
+        final String newCity = Repository.textOrNull(storageCity);
+        if (newCity == null) {
+            throw new IllegalArgumentException("storageCity vacía");
+        }
+        if (quality < 1 || quality > 5) {
+            throw new IllegalArgumentException("quality fuera de 1..5: " + quality);
+        }
+        if (!ManualOperationEdit.validQuantity(quantity)) {
+            throw new IllegalArgumentException("quantity < 1: " + quantity);
+        }
+        if (!ManualOperationEdit.validPrice(unitPrice)) {
+            throw new IllegalArgumentException("unitPrice <= 0: " + unitPrice);
+        }
+        if (tradeId <= 0L) {
+            throw new IllegalArgumentException("tradeId inválido: " + tradeId);
+        }
+        repository.acquireReader();
+        try {
+            write(new Write<Void>() {
+                @Override
+                public Void run(SQLiteDatabase database) {
+                    database.beginTransaction();
+                    try {
+                        Cursor c = null;
+                        final String itemId;
+                        final String itemName;
+                        final String oldMarket;
+                        final int oldQuality;
+                        final long oldPrice;
+                        final int oldQuantity;
+                        try {
+                            c = database.query("trades",
+                                    new String[]{"item_id", "item_name", "market", "kind",
+                                            "mode", "quality", "price", "quantity",
+                                            "source", "dedupe"},
+                                    "_id = ?", Repository.idArgs(tradeId),
+                                    null, null, null, "1");
+                            if (!c.moveToFirst()) {
+                                throw new IllegalArgumentException(
+                                        "operación inexistente: " + tradeId);
+                            }
+                            itemId = c.getString(0);
+                            itemName = c.getString(1);
+                            oldMarket = c.getString(2);
+                            String kind = c.getString(3);
+                            String mode = c.getString(4);
+                            oldQuality = c.getInt(5);
+                            oldPrice = c.getLong(6);
+                            oldQuantity = c.getInt(7);
+                            String source = c.getString(8);
+                            String dedupe = c.getString(9);
+                            if (!Operation.SOURCE_MANUAL.equals(source)) {
+                                throw new IllegalArgumentException(
+                                        "solo se editan operaciones manuales");
+                            }
+                            if (!ManualPurchase.KIND_BUY.equals(kind)) {
+                                throw new IllegalArgumentException(
+                                        "la fila no es una compra: " + kind);
+                            }
+                            if (mode != null && mode.length() > 0
+                                    && !ManualPurchase.MODE_DIRECT.equals(mode)) {
+                                throw new IllegalArgumentException(
+                                        "la fila no es una compra directa: " + mode);
+                            }
+                            if (dedupe != null && dedupe.length() > 0) {
+                                throw new IllegalArgumentException(
+                                        "una operación capturada no se edita");
+                            }
+                        } finally {
+                            Repository.closeQuietly(c);
+                        }
+                        if (itemId == null || itemId.length() == 0) {
+                            throw new IllegalArgumentException(
+                                    "la compra no tiene objeto de catálogo");
+                        }
+                        if (oldQuantity < 1) {
+                            throw new IllegalArgumentException(
+                                    "la compra no tiene unidades: " + oldQuantity);
+                        }
+                        // Restar la contribución antigua (mercado, calidad y
+                        // coste con el 2,5 % de la compra directa).
+                        subtractFromStock(database, oldMarket, itemId, oldQuality,
+                                oldPrice, ManualOperationEdit.stockPriceWithTax(oldPrice),
+                                oldQuantity);
+                        // Sumar la nueva en la ciudad elegida, con la misma
+                        // fusión del almacén y el 2,5 % de la compra directa.
+                        addToStock(database, newCity, itemId, itemName, quality, quantity,
+                                unitPrice, ManualOperationEdit.stockPriceWithTax(unitPrice));
+
+                        ContentValues values = new ContentValues();
+                        values.put("market", newMarket);
+                        values.put("quality", quality);
+                        values.put("price", unitPrice);
+                        values.put("quantity", quantity);
+                        int rows = database.update("trades", values,
+                                "_id = ? AND source = 'manual'",
+                                Repository.idArgs(tradeId));
+                        if (rows != 1) {
+                            throw new IllegalArgumentException(
+                                    "no se pudo actualizar la compra: " + tradeId);
+                        }
+                        database.setTransactionSuccessful();
+                        return null;
+                    } finally {
+                        database.endTransaction();
+                    }
+                }
+            });
+        } finally {
+            repository.releaseReader();
+        }
+    }
+
+    /**
+     * Edita una venta directa manual (fila de {@code sales}).
+     *
+     * <p>Actualiza mercado, calidad, precio y cantidad. El stock no se toca:
+     * las unidades ya salieron cuando se registró la venta. {@code tax_bp} se
+     * conserva tal cual, y el impuesto que enseña Operaciones se vuelve a
+     * calcular al leer la fila ({@link Operation#fromSale}) con el total nuevo;
+     * la tabla no guarda un importe de impuesto aparte. El beneficio
+     * ({@code net_profit}) sí se recalcula con
+     * {@link ManualOperationEdit#saleNetProfit} para que los resúmenes de
+     * Inicio no se queden con la cifra anterior.</p>
+     *
+     * @param saleId    id de la fila de {@code sales}
+     * @param market    mercado nuevo
+     * @param quality   calidad nueva (1..5)
+     * @param unitPrice precio unitario nuevo (mayor que 0)
+     * @param quantity  unidades nuevas (1 o más)
+     * @throws IllegalArgumentException si la fila no es una venta directa
+     *         manual o los valores no son válidos
+     */
+    public void updateManualSale(final long saleId, final String market,
+                                 final int quality, final long unitPrice,
+                                 final int quantity) {
+        final String newMarket = Repository.textOrNull(market);
+        if (newMarket == null) {
+            throw new IllegalArgumentException("market vacío");
+        }
+        if (quality < 1 || quality > 5) {
+            throw new IllegalArgumentException("quality fuera de 1..5: " + quality);
+        }
+        if (!ManualOperationEdit.validQuantity(quantity)) {
+            throw new IllegalArgumentException("quantity < 1: " + quantity);
+        }
+        if (!ManualOperationEdit.validPrice(unitPrice)) {
+            throw new IllegalArgumentException("unitPrice <= 0: " + unitPrice);
+        }
+        if (saleId <= 0L) {
+            throw new IllegalArgumentException("saleId inválido: " + saleId);
+        }
+        repository.acquireReader();
+        try {
+            write(new Write<Void>() {
+                @Override
+                public Void run(SQLiteDatabase database) {
+                    database.beginTransaction();
+                    try {
+                        Cursor c = null;
+                        final int oldQuantity;
+                        final long oldPrice;
+                        final long oldNetProfit;
+                        final int taxBp;
+                        try {
+                            c = database.query(Db.T_SALES,
+                                    new String[]{"kind", "source", "quantity",
+                                            "sale_price", "net_profit", "tax_bp"},
+                                    "_id = ?", Repository.idArgs(saleId),
+                                    null, null, null, "1");
+                            if (!c.moveToFirst()) {
+                                throw new IllegalArgumentException(
+                                        "venta inexistente: " + saleId);
+                            }
+                            String kind = c.getString(0);
+                            String source = c.getString(1);
+                            oldQuantity = c.getInt(2);
+                            oldPrice = c.getLong(3);
+                            oldNetProfit = c.getLong(4);
+                            taxBp = c.getInt(5);
+                            if (!Operation.SOURCE_MANUAL.equals(source)) {
+                                throw new IllegalArgumentException(
+                                        "solo se editan operaciones manuales");
+                            }
+                            if (kind != null && kind.length() > 0
+                                    && !"direct".equals(kind)) {
+                                throw new IllegalArgumentException(
+                                        "la fila no es una venta directa: " + kind);
+                            }
+                        } finally {
+                            Repository.closeQuietly(c);
+                        }
+                        ContentValues values = new ContentValues();
+                        values.put("market", newMarket);
+                        values.put("quality", quality);
+                        values.put("sale_price", unitPrice);
+                        values.put("quantity", quantity);
+                        // El impuesto no tiene columna propia: se recalcula al
+                        // leer con el mismo tax_bp. El beneficio sí se guarda,
+                        // así que se ajusta con el coste implícito de la fila.
+                        if (taxBp > 0) {
+                            values.put("net_profit", ManualOperationEdit.saleNetProfit(
+                                    oldNetProfit, oldQuantity, oldPrice, unitPrice,
+                                    quantity, taxBp));
+                        }
+                        int rows = database.update(Db.T_SALES, values,
+                                "_id = ? AND source = 'manual'",
+                                Repository.idArgs(saleId));
+                        if (rows != 1) {
+                            throw new IllegalArgumentException(
+                                    "no se pudo actualizar la venta: " + saleId);
+                        }
+                        database.setTransactionSuccessful();
+                        return null;
+                    } finally {
+                        database.endTransaction();
+                    }
+                }
+            });
+        } finally {
+            repository.releaseReader();
+        }
+    }
+
+    /**
+     * Resta del Almacén las unidades de una compra antigua.
+     *
+     * <p>Busca las filas con la misma firma de fusión que usa
+     * {@link #addToStock} (mercado, objeto, calidad, {@code order_sale = 0} y
+     * coste) y descuenta de la más antigua a la más nueva. Si entre todas no
+     * hay unidades suficientes, lanza {@link IllegalArgumentException} con el
+     * mensaje de {@link ManualOperationEdit#INSUFFICIENT_STOCK} <b>antes</b> de
+     * modificar ninguna fila; el llamador ya está dentro de una transacción,
+     * así que el rollback deja todo como estaba.</p>
+     */
+    private static void subtractFromStock(SQLiteDatabase db, String market, String itemId,
+                                          int quality, long basePrice, long priceWithTax,
+                                          int quantity) {
+        if (market == null || itemId == null || quantity < 1) {
+            throw new IllegalArgumentException(
+                    "no se puede restar stock: " + market + "/" + itemId + " x" + quantity);
+        }
+        ArrayList<long[]> rows = new ArrayList<long[]>();
+        long available = 0L;
+        Cursor c = null;
+        try {
+            c = db.query(Db.T_STOCK, new String[]{"_id", "quantity"},
+                    "market = ? AND item_id = ? AND quality = ? AND order_sale = 0"
+                            + " AND base_price = ? AND price_with_tax = ?",
+                    new String[]{market, itemId, Integer.toString(quality),
+                            Long.toString(basePrice), Long.toString(priceWithTax)},
+                    null, null, "_id ASC", null);
+            while (c.moveToNext()) {
+                long id = c.getLong(0);
+                long units = c.getLong(1);
+                rows.add(new long[]{id, units});
+                available += units;
+            }
+        } finally {
+            Repository.closeQuietly(c);
+        }
+        if (available < quantity) {
+            throw new IllegalArgumentException(ManualOperationEdit.INSUFFICIENT_STOCK);
+        }
+        int remaining = quantity;
+        for (int i = 0; i < rows.size() && remaining > 0; i++) {
+            long id = rows.get(i)[0];
+            long units = rows.get(i)[1];
+            if (units <= 0L) {
+                continue;
+            }
+            long take = Math.min(units, remaining);
+            long left = units - take;
+            if (left <= 0L) {
+                db.delete(Db.T_STOCK, "_id = ?", Repository.idArgs(id));
+            } else {
+                ContentValues values = new ContentValues();
+                values.put("quantity", left);
+                db.update(Db.T_STOCK, values, "_id = ?", Repository.idArgs(id));
+            }
+            remaining -= (int) take;
+        }
+        if (remaining > 0) {
+            // Defensa: la suma ya se comprobó, pero si una fila cambió entre
+            // las dos pasadas no se deja el stock a medias.
+            throw new IllegalArgumentException(ManualOperationEdit.INSUFFICIENT_STOCK);
         }
     }
 

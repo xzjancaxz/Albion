@@ -1095,6 +1095,38 @@ public final class Repository {
     }
 
     /**
+     * Lee una operación concreta para la pantalla de edición.
+     *
+     * @param refType {@link Operation#TABLE_TRADE} o {@link Operation#TABLE_SALE}
+     * @param id      id de la fila
+     * @return la operación, o {@code null} si no existe o no es editable
+     */
+    public Operation operationForEdit(String refType, long id) {
+        return trades.operationForEdit(refType, id);
+    }
+
+    /**
+     * Edita una compra directa manual y mueve sus unidades en el Almacén.
+     *
+     * @see TradeRepository#updateManualPurchase(long, String, int, long, int, String)
+     */
+    public void updateManualPurchase(long tradeId, String market, int quality,
+                                     long unitPrice, int quantity, String storageCity) {
+        trades.updateManualPurchase(tradeId, market, quality, unitPrice, quantity,
+                storageCity);
+    }
+
+    /**
+     * Edita una venta directa manual; el stock no cambia.
+     *
+     * @see TradeRepository#updateManualSale(long, String, int, long, int)
+     */
+    public void updateManualSale(long saleId, String market, int quality,
+                                 long unitPrice, int quantity) {
+        trades.updateManualSale(saleId, market, quality, unitPrice, quantity);
+    }
+
+    /**
      * Deshace una operación manual (solo filas con {@code source='manual'}) y
      * borra sus cargos del libro.
      *

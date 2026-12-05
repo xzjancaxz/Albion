@@ -41,6 +41,7 @@ public final class TestMain {
             OrdersTest.run();
             ManualPurchaseTest.run();
             MockupPhaseCTest.run();
+            MockupPhaseDTest.run();
             UploadsLogTest.run();
             AlertRepositoryTest.run();
             ReaderGateTest.run();
