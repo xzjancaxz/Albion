@@ -57,6 +57,8 @@ public final class TestMain {
             SettingsMockupTest.run();
             AdaptiveLayoutTest.run();
             UpdateCheckerTest.run();
+            UpdateBannerTest.run();
+            ServerDataTest.run();
             ArchitectureTest.run();
         } catch (Exception failure) {
             System.out.println();

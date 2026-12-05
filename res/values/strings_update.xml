@@ -23,4 +23,6 @@
     <string name="upd_install_error">No se pudo abrir el instalador</string>
     <string name="upd_install_no_installer">No hay un instalador del sistema disponible para abrir el APK</string>
     <string name="upd_install_permission">Permite instalar apps de esta fuente y vuelve a intentar la actualización</string>
+    <!-- Recuadro compacto de Inicio, junto al contador de días. -->
+    <string name="main_update_available">Actualización disponible · v%1$s</string>
 </resources>

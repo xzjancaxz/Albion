@@ -58,8 +58,12 @@ public final class UpdateChecker {
         /** Tamaño del APK en bytes, o {@code 0} si la release no lo publica. */
         public final long size;
 
-        Update(String version, String notes, String downloadUrl, String htmlUrl,
-               boolean hasApk, String sha256, long size) {
+        /**
+         * Construye una actualización. Público también para reconstruir la
+         * última versión guardada en preferencias entre arranques.
+         */
+        public Update(String version, String notes, String downloadUrl, String htmlUrl,
+                      boolean hasApk, String sha256, long size) {
             this.version = version;
             this.notes = notes == null ? "" : notes;
             this.downloadUrl = downloadUrl == null ? "" : downloadUrl;
@@ -254,6 +258,25 @@ public final class UpdateChecker {
             }
         }
         return false;
+    }
+
+    /**
+     * ¿Hay que avisar de una actualización disponible?
+     *
+     * <p>Es la misma regla que usa el aviso, separada para poder probarla sin
+     * {@code Context}: una versión vacía o ausente nunca cuenta como
+     * actualización, y la instalada no se anuncia a sí misma.</p>
+     *
+     * @param current   versión instalada, p. ej. {@code 9.4.1}
+     * @param candidate versión publicada, p. ej. {@code 9.4.2} o {@code ""}
+     * @return {@code true} solo si {@code candidate} supera a {@code current}
+     */
+    public static boolean isAvailable(String current, String candidate) {
+        if (candidate == null) {
+            return false;
+        }
+        String normalized = normalize(candidate);
+        return normalized.length() > 0 && isNewer(current, normalized);
     }
 
     private static int[] parts(String value) {

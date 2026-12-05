@@ -24,9 +24,17 @@ import com.dsh.albiontracker.R;
 import com.dsh.albiontracker.data.UpdateChecker;
 import com.dsh.albiontracker.data.UpdateDownloader;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
- * Aviso de actualización: consulta GitHub una vez al día y, si hay una versión
- * nueva, enseña el recuadro con las novedades y el botón para descargarla.
+ * Aviso de actualización: consulta GitHub una vez al día y guarda la versión
+ * nueva (versión, notas y URL) para que Inicio enseñe un recuadro compacto.
+ *
+ * <p>La comprobación de arranque <b>no abre ningún diálogo</b>: solo actualiza
+ * el estado y avisa a las pantallas enganchadas. El diálogo con las novedades
+ * se abre al pulsar el recuadro de Inicio o al usar la comprobación manual de
+ * Ajustes, que sigue mostrándolo directamente.</p>
  *
  * <p>La comprobación no manda datos del usuario: solo pide el JSON público de
  * la última release. La instalación la confirma Android (misma firma, los
@@ -36,15 +44,44 @@ public final class UpdatePrompt {
 
     private static final String PREFS = "update_state";
 
+    /** Claves con la última actualización guardada entre arranques. */
+    private static final String K_VERSION = "available_version";
+    private static final String K_NOTES = "available_notes";
+    private static final String K_DOWNLOAD = "available_download";
+    private static final String K_HTML = "available_html";
+    private static final String K_HAS_APK = "available_has_apk";
+    private static final String K_SHA256 = "available_sha256";
+    private static final String K_SIZE = "available_size";
+
     /** Una comprobación al día: GitHub da 60 consultas/hora por IP. */
-    private static final long CHECK_MS = 24L * 60L * 60L * 1000L;
 
     private static boolean checking;
+
+    /**
+     * Última actualización disponible, o {@code null} si no hay ninguna.
+     *
+     * <p>Se guarda aquí para que el recuadro de Inicio pueda abrir el diálogo
+     * sin volver a pedir la release a GitHub. Tras instalar la versión nueva,
+     * la siguiente comprobación no la encuentra y se limpia sola.</p>
+     */
+    private static volatile UpdateChecker.Update available;
+
+    /** Pantallas que quieren enterarse de que el estado cambió (Inicio). */
+    private static final List<Listener> LISTENERS = new ArrayList<Listener>();
 
     /** Diálogo abierto ahora mismo (uno como mucho): se cierra al destruir. */
     private static AlertDialog open;
     private static Activity openHost;
     private static boolean watching;
+
+    /** Aviso a una pantalla de que cambió la actualización disponible. */
+    public interface Listener {
+        /**
+         * @param update la actualización disponible, o {@code null} si ya no
+         *               hay ninguna
+         */
+        void onUpdateStateChanged(UpdateChecker.Update update);
+    }
 
     /**
      * Descarta el aviso en cuanto su Activity se destruye: los callbacks de la
@@ -118,25 +155,167 @@ public final class UpdatePrompt {
         }
     }
 
+    /**
+     * Engancha una pantalla al estado del aviso.
+     *
+     * <p>Se llama desde el hilo principal y se quita en
+     * {@code onDestroyView()}; así una comprobación en segundo plano nunca
+     * toca una vista que ya no existe.</p>
+     */
+    public static void addListener(Listener listener) {
+        if (listener == null) {
+            return;
+        }
+        synchronized (LISTENERS) {
+            if (!LISTENERS.contains(listener)) {
+                LISTENERS.add(listener);
+            }
+        }
+    }
+
+    /** Quita una pantalla del aviso; no falla si ya no estaba. */
+    public static void removeListener(Listener listener) {
+        if (listener == null) {
+            return;
+        }
+        synchronized (LISTENERS) {
+            LISTENERS.remove(listener);
+        }
+    }
+
+    /** Actualización disponible ahora mismo, o {@code null} si no hay. */
+    public static UpdateChecker.Update available(Activity activity) {
+        if (available != null) {
+            return available;
+        }
+        if (activity == null) {
+            return null;
+        }
+        SharedPreferences prefs = activity.getSharedPreferences(PREFS, 0);
+        UpdateChecker.Update stored = storedAvailable(prefs);
+        if (stored == null) {
+            return null;
+        }
+        // Tras instalar la versión nueva, la copia guardada deja de valer: se
+        // descarta sola para que el recuadro no reaparezca.
+        if (!UpdateChecker.isAvailable(versionName(activity), stored.version)) {
+            saveAvailable(prefs, null);
+            return null;
+        }
+        available = stored;
+        return stored;
+    }
+
+    /**
+     * Abre el diálogo de actualización con lo que ya se guardó.
+     *
+     * <p>Es la acción del recuadro de Inicio. Si la versión guardada ya no
+     * supera a la instalada (por ejemplo, tras actualizar), se descarta y no se
+     * muestra nada.</p>
+     */
+    public static void showAvailable(Activity activity) {
+        if (!alive(activity)) {
+            return;
+        }
+        UpdateChecker.Update update = available(activity);
+        String current = versionName(activity);
+        if (update == null || !UpdateChecker.isAvailable(current, update.version)) {
+            if (update != null) {
+                setAvailable(null, activity.getSharedPreferences(PREFS, 0));
+            }
+            return;
+        }
+        show(activity, current, update, activity.getSharedPreferences(PREFS, 0));
+    }
+
+    /** Guarda el estado (también en preferencias) y avisa a las pantallas. */
+    private static void setAvailable(UpdateChecker.Update update, SharedPreferences prefs) {
+        available = update;
+        saveAvailable(prefs, update);
+        List<Listener> snapshot;
+        synchronized (LISTENERS) {
+            snapshot = new ArrayList<Listener>(LISTENERS);
+        }
+        for (int i = 0; i < snapshot.size(); i++) {
+            try {
+                snapshot.get(i).onUpdateStateChanged(update);
+            } catch (RuntimeException error) {
+                com.dsh.albiontracker.AppLog.failure(
+                        "Update", "UpdatePrompt#notify", error);
+            }
+        }
+    }
+
+    /** Guarda versión, notas y URL para poder enseñarlas tras reiniciar. */
+    private static void saveAvailable(SharedPreferences prefs, UpdateChecker.Update update) {
+        if (prefs == null) {
+            return;
+        }
+        SharedPreferences.Editor editor = prefs.edit();
+        if (update == null) {
+            editor.remove(K_VERSION);
+            editor.remove(K_NOTES);
+            editor.remove(K_DOWNLOAD);
+            editor.remove(K_HTML);
+            editor.remove(K_HAS_APK);
+            editor.remove(K_SHA256);
+            editor.remove(K_SIZE);
+        } else {
+            editor.putString(K_VERSION, update.version);
+            editor.putString(K_NOTES, update.notes);
+            editor.putString(K_DOWNLOAD, update.downloadUrl);
+            editor.putString(K_HTML, update.htmlUrl);
+            editor.putBoolean(K_HAS_APK, update.hasApk);
+            editor.putString(K_SHA256, update.sha256);
+            editor.putLong(K_SIZE, update.size);
+        }
+        editor.apply();
+    }
+
+    /** Reconstruye la actualización guardada, o {@code null} si no hay. */
+    private static UpdateChecker.Update storedAvailable(SharedPreferences prefs) {
+        if (prefs == null) {
+            return null;
+        }
+        String version = prefs.getString(K_VERSION, "");
+        if (version == null || version.length() == 0) {
+            return null;
+        }
+        return new UpdateChecker.Update(version,
+                prefs.getString(K_NOTES, ""),
+                prefs.getString(K_DOWNLOAD, ""),
+                prefs.getString(K_HTML, ""),
+                prefs.getBoolean(K_HAS_APK, false),
+                prefs.getString(K_SHA256, ""),
+                prefs.getLong(K_SIZE, 0L));
+    }
+
     /** Lanza la comprobación en segundo plano (si toca). */
     public static void check(final Activity activity) {
         check(activity, false);
     }
 
-    /** Comprobación manual desde Ajustes: ignora la ventana y el «Ahora no». */
+    /** Comprobación manual desde Ajustes: abre el diálogo directamente. */
     public static void checkNow(final Activity activity) {
         check(activity, true);
     }
 
     private static void check(final Activity activity, final boolean manual) {
-        if (activity == null || checking) {
+        if (activity == null) {
+            return;
+        }
+        if (checking) {
+            if (manual) {
+                // Ya hay una comprobación en marcha: se avisa en vez de dejar
+                // el botón sin respuesta.
+                Ui.toast(activity, R.string.upd_checking);
+            }
             return;
         }
         final SharedPreferences prefs = activity.getSharedPreferences(PREFS, 0);
         final long now = System.currentTimeMillis();
-        if (!manual && now - prefs.getLong("last_check", 0L) < CHECK_MS) {
-            return;
-        }
+        // Se comprueba en cada apertura (decisión del usuario): sin ventana de
+        // espera. La marca last_check se conserva solo como información.
         if (manual) {
             Ui.toast(activity, R.string.upd_checking);
         }
@@ -159,27 +338,40 @@ public final class UpdatePrompt {
                     public void run() {
                         checking = false;
                         prefs.edit().putLong("last_check", now).apply();
-                        if (!alive(activity)) {
-                            return;
-                        }
                         if (ready == null) {
-                            if (manual) {
+                            // Sin red o sin release: el estado anterior se
+                            // conserva; un fallo de red no demuestra que ya no
+                            // haya actualización.
+                            if (manual && alive(activity)) {
                                 Ui.toast(activity, R.string.upd_error);
                             }
                             return;
                         }
                         String current = versionName(activity);
-                        if (!UpdateChecker.isNewer(current, ready.version)) {
+                        boolean newer = UpdateChecker.isAvailable(current, ready.version);
+                        if (!alive(activity)) {
+                            // La pantalla ya no está: se guarda el estado sin
+                            // tocar oyentes ni mostrar ninguna ventana.
+                            available = newer ? ready : null;
+                            saveAvailable(prefs, available);
+                            return;
+                        }
+                        // El estado se actualiza siempre: si la comprobación ya
+                        // no encuentra versión nueva, el recuadro de Inicio
+                        // desaparece solo.
+                        setAvailable(newer ? ready : null, prefs);
+                        if (!newer) {
                             if (manual) {
                                 Ui.toast(activity, activity.getString(
                                         R.string.upd_latest, current));
                             }
                             return;
                         }
-                        if (!manual && ready.version.equals(prefs.getString("dismissed", ""))) {
-                            return;
+                        // La comprobación automática NO abre el diálogo: solo
+                        // guarda la versión y avisa a la pantalla.
+                        if (manual) {
+                            show(activity, current, ready, prefs);
                         }
-                        show(activity, current, ready, prefs);
                     }
                 });
             }
@@ -188,8 +380,9 @@ public final class UpdatePrompt {
 
     private static String versionName(Activity activity) {
         try {
-            return activity.getPackageManager()
+            String name = activity.getPackageManager()
                     .getPackageInfo(activity.getPackageName(), 0).versionName;
+            return name == null ? "0" : name;
         } catch (PackageManager.NameNotFoundException wrong) {
             return "0";
         }
@@ -214,6 +407,12 @@ public final class UpdatePrompt {
     private static void show(final Activity activity, String current,
                              final UpdateChecker.Update update,
                              final SharedPreferences prefs) {
+        // Ninguna ventana sobre una Activity destruida: los dos caminos que
+        // llegan aquí (manual y recuadro) ya lo comprueban, pero el guardia se
+        // queda también en el punto que crea el diálogo.
+        if (!alive(activity) || update == null) {
+            return;
+        }
         int pad = dp(activity, 20);
         LinearLayout body = new LinearLayout(activity);
         body.setOrientation(LinearLayout.VERTICAL);

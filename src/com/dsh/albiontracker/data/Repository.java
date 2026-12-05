@@ -1778,10 +1778,11 @@ public final class Repository {
      * trades, sesiones de captura, precios, historial de precios, favoritos y
      * avisos) a un único objeto JSON.
      *
-     * <p>Las claves son exactas y estables: {@code version}, {@code exportedAt},
-     * {@code orders}, {@code stock}, {@code sales}, {@code trades},
-     * {@code captures}, {@code prices}, {@code priceLog}, {@code favorites} y
-     * {@code alerts}. El catálogo de objetos no se exporta (viene con la app).
+     * <p>Las claves son exactas y estables: {@code version}, {@code server},
+     * {@code exportedAt}, {@code orders}, {@code stock}, {@code sales},
+     * {@code trades}, {@code captures}, {@code prices}, {@code priceLog},
+     * {@code favorites} y {@code alerts}. El catálogo de objetos no se exporta
+     * (viene con la app).
      * Los ids internos no se exportan; el orden de las filas conserva el que
      * tenían al leerlas.</p>
      *
@@ -1813,6 +1814,10 @@ public final class Repository {
                 JSONObject root = new JSONObject();
                 root.put("version", EXPORT_VERSION);
                 root.put("exportedAt", System.currentTimeMillis());
+                // Servidor del que sale la copia. Los respaldos antiguos no
+                // traen esta clave y se importan como siempre (tolerante).
+                String activeServer = server();
+                root.put("server", activeServer == null ? "" : activeServer);
                 root.put("orders", exportOrders(db));
                 root.put("stock", exportStock(db));
                 root.put("sales", exportSales(db));
@@ -1847,8 +1852,28 @@ public final class Repository {
      *
      * @return cuántas filas se escribieron por colección
      * @throws JSONException si el texto no es un objeto JSON válido
+     * @throws BackupServerMismatchException si la copia declara otro servidor
+     *         y no se autorizó explícitamente mezclarla
      */
     public ImportSummary importJson(String json) throws JSONException {
+        return importJson(json, false);
+    }
+
+    /**
+     * Importa una copia que declara un servidor distinto del activo, solo
+     * cuando el usuario ya lo confirmó.
+     *
+     * <p>La comprobación se hace <b>antes</b> de reservar la conexión y de
+     * abrir la transacción: un archivo de otro servidor no toca ni una fila
+     * mientras no haya confirmación. Los respaldos sin clave {@code server}
+     * (anteriores a la separación de bases) se aceptan en el servidor activo
+     * como siempre.</p>
+     *
+     * @param json            volcado completo
+     * @param allowOtherServer {@code true} solo tras confirmación explícita
+     */
+    public ImportSummary importJson(String json, boolean allowOtherServer)
+            throws JSONException {
         if (json == null) {
             throw new JSONException("JSON nulo");
         }
@@ -1860,6 +1885,14 @@ public final class Repository {
         int version = root.optInt("version", -1);
         if (version > EXPORT_VERSION) {
             throw new JSONException("copia de una versión más nueva (" + version + ")");
+        }
+        String backupServer = root.optString("server", "").trim();
+        String activeServer = server();
+        if (!allowOtherServer && backupServer.length() > 0 && activeServer != null
+                && !backupServer.equals(activeServer)) {
+            // Sin mezclar en silencio: la UI enseña el aviso y, si el usuario
+            // acepta, reintenta con allowOtherServer = true.
+            throw new BackupServerMismatchException(backupServer, activeServer);
         }
         acquireReader();
         try {

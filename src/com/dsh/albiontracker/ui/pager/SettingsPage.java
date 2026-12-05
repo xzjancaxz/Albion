@@ -9,7 +9,6 @@ import androidx.fragment.app.Fragment;
 import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
 import android.content.DialogInterface;
-import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
@@ -364,15 +363,29 @@ public class SettingsPage extends BasePage {
             }, new Dropdown.OnPick() {
                 @Override
                 public void pick(int which) {
-                    settingsData.setServer(values[which]);
-                    com.dsh.albiontracker.AppLog.log("Ajustes", "servidor=" + values[which]);
-                    com.dsh.albiontracker.data.PriceApi.setHost(settingsData.host());
-                    // Cada servidor tiene su propia base: se reconstruye la app.
-                    final Intent restart = new Intent(getActivity(), PagerActivity.class);
-                    restart.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                            | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                    getActivity().startActivity(restart);
-                    getActivity().finishAffinity();
+                    final String target = values[which];
+                    if (target.equals(settingsData.server())) {
+                        // Mismo servidor: no hay nada que cambiar ni confirmar.
+                        return;
+                    }
+                    final Activity host = getActivity();
+                    if (host == null || !alive()) {
+                        return;
+                    }
+                    final AlertDialog dialog = new MaterialAlertDialogBuilder(host)
+                            .setTitle(R.string.settings_server_confirm_title)
+                            .setMessage(R.string.settings_server_confirm_message)
+                            .setNegativeButton(R.string.cancel, null)
+                            .setPositiveButton(R.string.settings_server_change,
+                                    new DialogInterface.OnClickListener() {
+                                        @Override
+                                        public void onClick(DialogInterface d, int id) {
+                                            applyServerChange(settingsData, target);
+                                        }
+                                    })
+                            .create();
+                    visibleDialog = dialog;
+                    dialog.show();
                 }
             });
         }
@@ -932,6 +945,54 @@ public class SettingsPage extends BasePage {
 
     // ---------------------------------------------------------------- carga
 
+    /**
+     * Aplica el cambio de servidor con la confirmación ya aceptada.
+     *
+     * <p>Cada servidor conserva su propia base y su fichero no se toca: aquí
+     * solo se guarda la elección, se cierran las conexiones de esta página y se
+     * recrea <b>la misma Activity</b> para que todas las páginas y repositorios
+     * abran el fichero del servidor nuevo. No se borra ningún precio ni dato.</p>
+     */
+    private void applyServerChange(final Settings settingsData, final String target) {
+        if (settingsData == null || target == null || target.length() == 0) {
+            return;
+        }
+        final Activity activity = getActivity();
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            return;
+        }
+        settingsData.setServer(target);
+        AppLog.log("Ajustes", "servidor=" + target);
+        com.dsh.albiontracker.data.PriceApi.setHost(settingsData.host());
+        // Primero se cierran las conexiones abiertas de esta pantalla; las de
+        // las demás páginas las cierra su ciclo de vida al recrear la Activity
+        // (onDestroyView/onDestroy de cada Fragment).
+        closeAlertsRepo();
+        final Repository repo = repository;
+        repository = null;
+        if (repo != null) {
+            try {
+                repo.close();
+            } catch (RuntimeException error) {
+                AppLog.failure("SettingsPage", "SettingsPage#applyServerChange", error);
+                // La conexión ya estaba cerrada: se sigue con la recreación.
+            }
+        }
+        final AlertDialog dialog = visibleDialog;
+        visibleDialog = null;
+        if (dialog != null) {
+            try {
+                dialog.dismiss();
+            } catch (RuntimeException error) {
+                AppLog.failure("SettingsPage", "SettingsPage#applyServerChange", error);
+                // La ventana ya no existe: no queda nada que cerrar.
+            }
+        }
+        // Misma Activity: el FragmentManager vuelve a crear las páginas (y sus
+        // repositorios) con el servidor ya guardado. No se toca ningún fichero.
+        activity.recreate();
+    }
+
     /** Al volver a Ajustes se releen los valores (pudieron cambiar fuera). */
     @Override
     protected void onPageEnter() {
@@ -1393,40 +1454,110 @@ public class SettingsPage extends BasePage {
                     postImportFailure(activity, R.string.err_storage);
                     return;
                 }
-
                 final String name = displayName(resolver, uri, fileNameOf(uri));
-                final ImportSummary summary;
-                try {
-                    summary = repo.importJson(text);
-                } catch (JSONException error) {
-                    postImportFailure(activity, R.string.settings_backup_import_invalid);
-                    return;
-                } catch (RuntimeException error) {
-                    postImportFailure(activity, R.string.err_storage);
-                    return;
-                }
-                if (summary == null) {
-                    postImportFailure(activity, R.string.settings_backup_import_invalid);
-                    return;
-                }
-
-                activity.runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        setBackupBusy(false);
-                        if (!alive()) {
-                            return;
-                        }
-                        rememberBackup(name);
-                        // El texto se compone en el hilo de la interfaz: getString
-                        // necesita el fragmento todavía enganchado a su Activity.
-                        Toast.makeText(activity, importSummary(summary), Toast.LENGTH_LONG).show();
-                        load();
-                    }
-                });
-
+                importBackupText(activity, repo, text, name, false);
             }
         });
+    }
+
+    /**
+     * Importa el texto ya leído. La primera pasada ({@code allowOtherServer =
+     * false}) comprueba el servidor del respaldo antes de tocar la base; si es
+     * de otro servidor, la interfaz pide confirmación y se repite con
+     * {@code true}. El trabajo pesado sigue en el hilo de datos.
+     */
+    private void importBackupText(final Activity activity, final Repository repo,
+                                  final String text, final String name,
+                                  final boolean allowOtherServer) {
+        final ImportSummary summary;
+        try {
+            summary = repo.importJson(text, allowOtherServer);
+        } catch (final com.dsh.albiontracker.data.BackupServerMismatchException mismatch) {
+            // No se ha tocado ninguna fila: la comprobación va antes de la
+            // transacción. Se pide confirmación explícita.
+            activity.runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    setBackupBusy(false);
+                    if (!alive()) {
+                        return;
+                    }
+                    askOtherServerImport(activity, repo, text, name, mismatch);
+                }
+            });
+            return;
+        } catch (JSONException error) {
+            postImportFailure(activity, R.string.settings_backup_import_invalid);
+            return;
+        } catch (RuntimeException error) {
+            postImportFailure(activity, R.string.err_storage);
+            return;
+        }
+        if (summary == null) {
+            postImportFailure(activity, R.string.settings_backup_import_invalid);
+            return;
+        }
+
+        activity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                setBackupBusy(false);
+                if (!alive()) {
+                    return;
+                }
+                rememberBackup(name);
+                // El texto se compone en el hilo de la interfaz: getString
+                // necesita el fragmento todavía enganchado a su Activity.
+                Toast.makeText(activity, importSummary(summary), Toast.LENGTH_LONG).show();
+                load();
+            }
+        });
+    }
+
+    /**
+     * Aviso claro de que la copia es de otro servidor.
+     *
+     * <p>No se mezcla nada en silencio: el usuario ve el servidor de origen y
+     * el activo; solo si confirma se importa en la base actual.</p>
+     */
+    private void askOtherServerImport(final Activity activity, final Repository repo,
+                                      final String text, final String name,
+                                      com.dsh.albiontracker.data.BackupServerMismatchException mismatch) {
+        final String backupLabel = serverLabel(activity, mismatch.backupServer);
+        final String activeLabel = serverLabel(activity, mismatch.currentServer);
+        final AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
+                .setTitle(R.string.settings_backup_server_title)
+                .setMessage(activity.getString(R.string.settings_backup_server_message,
+                        backupLabel, activeLabel))
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.settings_backup_server_import,
+                        new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface d, int which) {
+                                setBackupBusy(true);
+                                com.dsh.albiontracker.ui.DataThread.run(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        importBackupText(activity, repo, text, name, true);
+                                    }
+                                });
+                            }
+                        })
+                .create();
+        visibleDialog = dialog;
+        dialog.show();
+    }
+
+    /** Nombre legible de un servidor ("west"/"east"/"europe"). */
+    private static String serverLabel(Activity activity, String value) {
+        final String[] labels = activity.getResources().getStringArray(R.array.servers);
+        final String[] values = {"west", "east", "europe"};
+        for (int i = 0; i < values.length; i++) {
+            if (values[i].equals(value)) {
+                return labels[i];
+            }
+        }
+        return value == null ? "" : value;
     }
 
     /** Total y desglose legible de lo que dejó la importación. */

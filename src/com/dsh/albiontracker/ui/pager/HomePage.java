@@ -17,10 +17,12 @@ import com.dsh.albiontracker.data.Repository;
 import com.dsh.albiontracker.data.Settings;
 import com.dsh.albiontracker.data.Stats;
 import com.dsh.albiontracker.data.Tax;
+import com.dsh.albiontracker.data.UpdateChecker;
 import com.dsh.albiontracker.ui.CalculatorActivity;
 import com.dsh.albiontracker.ui.Ui;
 import com.dsh.albiontracker.ui.DateDialog;
 import com.dsh.albiontracker.ui.GoldChart;
+import com.dsh.albiontracker.ui.UpdatePrompt;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.datepicker.MaterialDatePicker;
@@ -53,6 +55,10 @@ public class HomePage extends BasePage {
     private MaterialDatePicker<Long> dateDialog;
 
     private TextView dayPill;
+    /** Recuadro compacto «Actualización disponible · vX.Y.Z» de la fila del día. */
+    private TextView updateBanner;
+    /** Aviso de actualización: se quita en {@link #onDestroyView()}. */
+    private UpdatePrompt.Listener updateListener;
     private TextView kpiMarket;
     private TextView kpiWarehouse;
     private TextView kpiEstimated;
@@ -100,6 +106,28 @@ public class HomePage extends BasePage {
         settings = new Settings(activity);
 
         dayPill = (TextView) root.findViewById(R.id.main_day_pill);
+        updateBanner = (TextView) root.findViewById(R.id.main_update_banner);
+        if (updateBanner != null) {
+            updateBanner.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    final Activity host = getActivity();
+                    if (host != null) {
+                        UpdatePrompt.showAvailable(host);
+                    }
+                }
+            });
+        }
+        // La comprobación de arranque es en segundo plano: cuando termina
+        // avisa aquí, y si la vista ya no está el oyente se quitó antes.
+        updateListener = new UpdatePrompt.Listener() {
+            @Override
+            public void onUpdateStateChanged(UpdateChecker.Update update) {
+                bindUpdateBanner();
+            }
+        };
+        UpdatePrompt.addListener(updateListener);
+        bindUpdateBanner();
         kpiMarket = (TextView) root.findViewById(R.id.main_kpi_market);
         kpiWarehouse = (TextView) root.findViewById(R.id.main_kpi_warehouse);
         kpiEstimated = (TextView) root.findViewById(R.id.main_kpi_estimated);
@@ -142,6 +170,10 @@ public class HomePage extends BasePage {
 
     @Override
     public void onDestroyView() {
+        // Primero se desengancha el aviso: una comprobación que termine ahora
+        // no puede tocar un TextView de una vista destruida.
+        UpdatePrompt.removeListener(updateListener);
+        updateListener = null;
         if (repository != null) {
             try {
                 repository.close();
@@ -157,6 +189,7 @@ public class HomePage extends BasePage {
             dateDialog = null;
         }
         dayPill = null;
+        updateBanner = null;
         kpiMarket = null;
         kpiWarehouse = null;
         kpiEstimated = null;
@@ -382,9 +415,42 @@ public class HomePage extends BasePage {
     @Override
     protected void onPageEnter() {
         reload();
+        bindUpdateBanner();
         // El oro se refresca al volver a Inicio, pero sin abusar de la API.
         if (System.currentTimeMillis() - goldLoadedAt > 5L * 60L * 1000L) {
             loadGold(goldCount, goldScale);
+        }
+    }
+
+    /**
+     * Pinta el recuadro de actualización: visible solo si hay una versión nueva
+     * guardada y la vista sigue viva. Si la comprobación deja de encontrar
+     * actualización, {@link UpdatePrompt} avisa con {@code null} y se oculta.
+     */
+    private void bindUpdateBanner() {
+        final TextView banner = updateBanner;
+        final Activity activity = getActivity();
+        if (banner == null || activity == null || !alive()) {
+            return;
+        }
+        UpdateChecker.Update update = UpdatePrompt.available(activity);
+        if (update == null
+                || !UpdateChecker.isAvailable(versionName(activity), update.version)) {
+            banner.setVisibility(View.GONE);
+            return;
+        }
+        banner.setText(getString(R.string.main_update_available, update.version));
+        banner.setVisibility(View.VISIBLE);
+    }
+
+    /** Versión instalada, leída del paquete (nunca inventada). */
+    private static String versionName(Activity activity) {
+        try {
+            String name = activity.getPackageManager()
+                    .getPackageInfo(activity.getPackageName(), 0).versionName;
+            return name == null ? "0" : name;
+        } catch (android.content.pm.PackageManager.NameNotFoundException wrong) {
+            return "0";
         }
     }
 
