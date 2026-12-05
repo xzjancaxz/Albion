@@ -3,10 +3,8 @@ package com.dsh.albiontracker.ui.pager;
 import com.dsh.albiontracker.AppLog;
 
 import android.app.Activity;
-import androidx.appcompat.app.AlertDialog;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import android.app.Dialog;
 import android.content.DialogInterface;
-import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -22,10 +20,11 @@ import com.dsh.albiontracker.R;
 import com.dsh.albiontracker.data.Operation;
 import com.dsh.albiontracker.data.OrderCycle;
 import com.dsh.albiontracker.data.Repository;
-import com.dsh.albiontracker.ui.ChoiceSheet;
+import com.dsh.albiontracker.ui.Dropdown;
 import com.dsh.albiontracker.ui.Icons;
-import com.dsh.albiontracker.ui.NewOrderActivity;
+import com.dsh.albiontracker.ui.NewOrderSheet;
 import com.dsh.albiontracker.ui.Ui;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButtonToggleGroup;
 
 import java.util.ArrayList;
@@ -37,7 +36,7 @@ import java.util.List;
  * <p>Tiene el segmentado <b>Compras | Ventas</b> y la acción <b>Nueva</b>. Compras enseña las
  * órdenes de compra abiertas ({@code orders.status='open'}) y Ventas las
  * órdenes de venta en cualquiera de sus estados (abiertas, completadas y
- * canceladas). «Nueva» abre {@link NewOrderActivity}.</p>
+ * canceladas). «Nueva» abre la hoja {@link NewOrderSheet}.</p>
  *
  * <p>La fila copia la de la app instalada: icono, nombre con su etiqueta
  * {@code qN}, «item_id · calidad · ciudad · precio c/u», el importe total con
@@ -99,11 +98,11 @@ public class OrdersPage extends BasePage {
     /** Pestaña activa: {@link #TAB_BUY} o {@link #TAB_SELL}. */
     private int tab = TAB_BUY;
 
-    /** Diálogo de una orden abierto (se cierra con la vista). */
-    private AlertDialog orderDialog;
+    /** Hoja de una orden abierta (se cierra con la vista). */
+    private Dialog orderDialog;
 
     /** Confirmación de cancelación abierta (se cierra con la vista). */
-    private AlertDialog confirmDialog;
+    private Dialog confirmDialog;
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
@@ -159,10 +158,7 @@ public class OrdersPage extends BasePage {
             newButton.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
-                    final Activity host = getActivity();
-                    if (host != null) {
-                        host.startActivity(new Intent(host, NewOrderActivity.class));
-                    }
+                    openNewOrder();
                 }
             });
         }
@@ -174,10 +170,7 @@ public class OrdersPage extends BasePage {
             emptyAction.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
-                    final Activity host = getActivity();
-                    if (host != null) {
-                        host.startActivity(new Intent(host, NewOrderActivity.class));
-                    }
+                    openNewOrder();
                 }
             });
         }
@@ -281,26 +274,49 @@ public class OrdersPage extends BasePage {
                 ? getString(R.string.all) : marketLabel(currentMarket));
     }
 
-    /** Abre el menú de mercado como hoja inferior, sin buscador. */
+    /** Abre el filtro de mercado en el menú anclado, sin buscador. */
     private void showMarketMenu(View field) {
         if (filterOptions == null || filterOptions.length == 0) {
             return;
         }
-        ChoiceSheet.show(field, R.string.orders_filter_label, filterOptions, null,
-                marketFilterIndex(), new ChoiceSheet.OnPick() {
-                    @Override
-                    public void pick(int index) {
-                        String next = index <= 0 || index > marketKeys.length
-                                ? null : marketKeys[index - 1];
-                        if (next == null ? currentMarket == null
-                                : next.equals(currentMarket)) {
-                            return;
-                        }
-                        currentMarket = next;
-                        updateFilterLabel();
-                        reload();
-                    }
-                });
+        Dropdown.attachAndOpen(field, new Dropdown.Items() {
+            @Override
+            public String[] get() {
+                return filterOptions;
+            }
+        }, new Dropdown.CurrentIndex() {
+            @Override
+            public int get() {
+                return marketFilterIndex();
+            }
+        }, new Dropdown.OnPick() {
+            @Override
+            public void pick(int index) {
+                String next = index <= 0 || index > marketKeys.length
+                        ? null : marketKeys[index - 1];
+                if (next == null ? currentMarket == null
+                        : next.equals(currentMarket)) {
+                    return;
+                }
+                currentMarket = next;
+                updateFilterLabel();
+                reload();
+            }
+        });
+    }
+
+    /** Abre la hoja reutilizable de Nueva orden sobre esta página. */
+    private void openNewOrder() {
+        final Activity activity = getActivity();
+        if (activity == null) {
+            return;
+        }
+        NewOrderSheet.show(activity, pageRoot, new Runnable() {
+            @Override
+            public void run() {
+                reload();
+            }
+        });
     }
 
     /** Índice de «Todos»/mercado activo dentro de {@link #filterOptions}. */
@@ -442,9 +458,7 @@ public class OrdersPage extends BasePage {
         FormKit.setValue(priceInput, order.unitPrice);
         FormKit.setValue(requestedInput, order.target);
 
-        final AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
-                .setView(content)
-                .create();
+        final Dialog dialog = new BottomSheetDialog(activity);
         orderDialog = dialog;
         dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
             @Override
@@ -503,6 +517,7 @@ public class OrdersPage extends BasePage {
 
         refreshModifySummary(priceInput, requestedInput, totalValue, feeValue,
                 priceChips, chipPrices);
+        dialog.setContentView(content);
         dialog.show();
     }
 
@@ -535,7 +550,7 @@ public class OrdersPage extends BasePage {
      * Guarda la modificación: precio y/o cantidad. El repositorio cobra la
      * tasa completa del valor nuevo (2,5 %) y la acumula en {@code fee_paid}.
      */
-    private void modifyOrder(final AlertDialog dialog, final Operation order,
+    private void modifyOrder(final Dialog dialog, final Operation order,
                              EditText priceInput, EditText requestedInput,
                              final Button saveButton, final View cancelButton) {
         final Activity activity = getActivity();
@@ -641,9 +656,7 @@ public class OrdersPage extends BasePage {
         FormKit.setValue(quantityInput, remaining);
         quantityInput.setHint(getString(R.string.ord_receive_hint, remaining));
 
-        final AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
-                .setView(content)
-                .create();
+        final Dialog dialog = new BottomSheetDialog(activity);
         orderDialog = dialog;
         dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
             @Override
@@ -699,6 +712,7 @@ public class OrdersPage extends BasePage {
 
         refreshReceiveSummary(quantityInput, remaining, order, receiveButton,
                 unitsValue, costValue, quantityChips, chipValues);
+        dialog.setContentView(content);
         dialog.show();
     }
 
@@ -730,7 +744,7 @@ public class OrdersPage extends BasePage {
         FormKit.markChips(chips, chipValues, quantity);
     }
 
-    private void receiveOrder(final AlertDialog dialog, final Operation order,
+    private void receiveOrder(final Dialog dialog, final Operation order,
                               EditText quantityInput, int remaining,
                               final Button receiveButton, final View cancelButton) {
         final Activity activity = getActivity();
@@ -836,9 +850,7 @@ public class OrdersPage extends BasePage {
         actionButton.setText(sell
                 ? R.string.ord_cancel_offer : R.string.ord_cancel_order_action);
 
-        final AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
-                .setView(content)
-                .create();
+        final Dialog dialog = new BottomSheetDialog(activity);
         confirmDialog = dialog;
         dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
             @Override
@@ -865,6 +877,7 @@ public class OrdersPage extends BasePage {
                 }
             }
         });
+        dialog.setContentView(content);
         dialog.show();
     }
 

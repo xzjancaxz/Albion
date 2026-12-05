@@ -61,7 +61,7 @@
     <string name="ord_summary_buy">Abiertas: %1$d</string>
     <string name="ord_summary_sell">Abiertas: %1$d</string>
 
-    <!-- Pantalla de alta de orden (NewOrderActivity). -->
+    <!-- Hoja de alta de orden (NewOrderSheet). -->
     <string name="new_order_title">Nueva orden</string>
     <string name="new_order_market">Mercado</string>
     <string name="new_order_purchase_tax">Impuesto de compra</string>

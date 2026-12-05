@@ -1,45 +1,40 @@
 package com.dsh.albiontracker.ui;
 
 import android.app.Activity;
-import android.content.Intent;
-import android.os.Bundle;
+import android.content.DialogInterface;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.TextView;
-
-import androidx.activity.OnBackPressedCallback;
-import androidx.activity.result.ActivityResult;
-import androidx.activity.result.ActivityResultCallback;
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 
 import com.dsh.albiontracker.R;
 import com.dsh.albiontracker.data.Item;
 import com.dsh.albiontracker.data.Order;
 import com.dsh.albiontracker.data.Repository;
 import com.dsh.albiontracker.data.Tax;
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
+
+import java.lang.ref.WeakReference;
 
 /**
- * Alta de una operación de compra: objeto elegido con el selector de iconos,
- * mercado, impuesto de compra, paso de los botones -/+, precio autorrellenado
- * y cantidad. Muestra el total estimado con impuesto.
+ * Hoja inferior reutilizable «Nueva orden».
  *
- * <p>La hoja de impuesto elige el modo, igual que en la 9.4.0:
- * «Orden de compra (2,5 %)» crea una orden con su tasa de publicación y
- * «Compra directa (0 %)» registra una compra directa manual en Operaciones y
- * suma las unidades al Almacén, sin orden ni cargo.</p>
+ * <p>Sustituye a la antigua pantalla completa: se abre sobre la pantalla
+ * actual desde el cajón, el botón «Nueva» de Órdenes, «Registrar compra» del
+ * Almacén y el estado vacío de Operaciones. Conserva objeto, mercado,
+ * impuesto, precio, cantidad, paso, total estimado y «Colocar orden», además
+ * de los avisos de éxito.</p>
  *
- * <p>Mercado e impuesto son campos {@code TextView} con fondo de campo que
- * abren una {@link ChoiceSheet} (hoja inferior) con el mismo lenguaje visual
- * que el resto de la app; la calidad se hereda del objeto elegido en el
- * selector.</p>
+ * <p>El objeto se elige en la pantalla de catálogo de siempre. El resultado lo
+ * recibe la Activity anfitriona ({@link BaseActivity#pickCatalogItem}) y esta
+ * hoja lo aplica al formulario: no se abre una segunda Nueva orden.</p>
  */
-public class NewOrderActivity extends BaseActivity {
-
-    /** Selector de objetos con la API moderna de resultados. */
-    private ActivityResultLauncher<Intent> pickCatalogLauncher;
+public final class NewOrderSheet {
 
     /** Paso aplicado por los botones - / +. */
     private static final long[] STEP_VALUES = new long[] {
@@ -49,22 +44,17 @@ public class NewOrderActivity extends BaseActivity {
     /** Resolución de descarga del icono de la tarjeta (56dp). */
     private static final int ICON_PX = 112;
 
-    /** Claves del formulario al rotar la pantalla. */
-    private static final String STATE_ITEM_ID = "new_order_item_id";
-    private static final String STATE_ITEM_NAME = "new_order_item_name";
-    private static final String STATE_MARKET = "new_order_market";
-    private static final String STATE_TAX = "new_order_tax";
-    private static final String STATE_QUALITY = "new_order_quality";
-    private static final String STATE_STEP = "new_order_step";
-    private static final String STATE_PRICE = "new_order_price";
-    private static final String STATE_QUANTITY = "new_order_quantity";
-    private static final String STATE_PRICE_TOUCHED = "new_order_price_touched";
-    private static final String STATE_ROUTE = "new_order_route";
-    private static final String STATE_FILTERS = "new_order_filters";
+    private final BaseActivity host;
+    private final View anchor;
+    private final Runnable onCreated;
 
     private Repository repository;
+    private BottomSheetDialog dialog;
 
-    private View screenRoot;
+    /** Hoja viva y su pantalla, para cerrarla si la pantalla se destruye. */
+    private static WeakReference<BaseActivity> liveOwner;
+    private static WeakReference<BottomSheetDialog> liveDialog;
+
     private TextView marketField;
     private TextView taxField;
     private EditText priceInput;
@@ -76,7 +66,6 @@ public class NewOrderActivity extends BaseActivity {
     private Button placeButton;
     private final Button[] stepButtons = new Button[STEP_VALUES.length];
 
-    /** Objeto elegido; {@code null} mientras no haya selección. */
     private String itemId;
     private String itemName;
 
@@ -91,7 +80,6 @@ public class NewOrderActivity extends BaseActivity {
     private int taxBp = Tax.ORDER_TAX_BP;
     private long step = STEP_VALUES[0];
 
-    /** Posición del paso activo en {@link #STEP_VALUES}. */
     private int stepIndex;
 
     /** Descarta autorrellenos de precio ya obsoletos. */
@@ -101,74 +89,66 @@ public class NewOrderActivity extends BaseActivity {
     /** El texto del precio lo está escribiendo la propia pantalla. */
     private boolean applyingPrice;
 
-    /** Ruta de categorías propia de esta pantalla (selector de objetos). */
     private String[] ownRoute;
-
-    /** Filtros (tier, encantamiento, calidad) del selector de objetos. */
     private int[] ownFilters = new int[]{-1, -1, -1};
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        pickCatalogLauncher = registerForActivityResult(
-                new ActivityResultContracts.StartActivityForResult(),
-                new ActivityResultCallback<ActivityResult>() {
-                    @Override
-                    public void onActivityResult(ActivityResult result) {
-                        // La ruta que se haya quedado en el selector es la de
-                        // esta pantalla, incluso si el usuario cancela.
-                        ownRoute = TradeFormSupport.ownRoute();
-                        ownFilters = TradeFormSupport.ownFilters();
-                        if (result == null
-                                || result.getResultCode() != RESULT_OK) {
-                            return;
-                        }
-                        Intent data = result.getData();
-                        if (data == null) {
-                            return;
-                        }
-                        String id = data.getStringExtra(CatalogActivity.EXTRA_ITEM_ID);
-                        if (id == null || id.length() == 0) {
-                            return;
-                        }
-                        String name = data.getStringExtra(CatalogActivity.EXTRA_ITEM_NAME);
-                        int pickedQuality = Math.max(1, Math.min(5,
-                                data.getIntExtra(CatalogActivity.EXTRA_ITEM_QUALITY, 0)));
-                        qualityIndex = pickedQuality - 1;
-                        applySelection(id, name);
-                    }
-                });
-        // Retroceso: primero decide el shell; si no lo consume, este callback
-        // se desactiva y el despachador continúa su curso normal (finish o la
-        // pantalla que haya debajo).
-        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
-            @Override
-            public void handleOnBackPressed() {
-                if (AppShell.onBackPressed(NewOrderActivity.this)) {
-                    return;
-                }
-                setEnabled(false);
-                getOnBackPressedDispatcher().onBackPressed();
-            }
-        });
-        setContentView(R.layout.activity_new_order);
-        screenRoot = findViewById(android.R.id.content);
-        AppShell.install(this, R.string.new_order_title, AppShell.TAB_ORDERS);
-        AppShell.backNavigation(this);
+    private NewOrderSheet(BaseActivity host, View anchor, Runnable onCreated) {
+        this.host = host;
+        this.anchor = anchor;
+        this.onCreated = onCreated;
+    }
 
-        repository = new Repository(this);
+    /**
+     * Abre la hoja sobre la pantalla actual.
+     *
+     * @param activity pantalla anfitriona (tiene que ser {@link BaseActivity})
+     * @param anchor   vista sobre la que se muestra el snackbar de éxito; si es
+     *                 {@code null} se usa el contenido de la pantalla
+     * @param onCreated aviso opcional para recargar la lista de origen
+     */
+    public static void show(Activity activity, View anchor, Runnable onCreated) {
+        if (!(activity instanceof BaseActivity)) {
+            return;
+        }
+        final BaseActivity host = (BaseActivity) activity;
+        if (host.isFinishing() || host.isDestroyed()) {
+            return;
+        }
+        BottomSheetDialog existing = liveDialog == null ? null : liveDialog.get();
+        if (existing != null && existing.isShowing()
+                && liveOwner != null && liveOwner.get() == host) {
+            return;
+        }
+        new NewOrderSheet(host, anchor, onCreated).open();
+    }
 
-        marketField = (TextView) findViewById(R.id.new_market);
-        taxField = (TextView) findViewById(R.id.new_tax);
-        priceInput = (EditText) findViewById(R.id.new_price);
-        quantityInput = (EditText) findViewById(R.id.new_qty);
-        iconView = (ImageView) findViewById(R.id.new_order_icon);
-        itemNameView = (TextView) findViewById(R.id.new_order_item_name);
-        itemMetaView = (TextView) findViewById(R.id.new_order_item_meta);
-        totalView = (TextView) findViewById(R.id.new_order_total);
-        placeButton = (Button) findViewById(R.id.new_place);
+    private void open() {
+        repository = new Repository(host);
+        markets = host.getResources().getStringArray(R.array.markets);
+        qualityLabels = host.getResources().getStringArray(R.array.qualities);
+        taxLabels = new String[] {
+                host.getString(R.string.tax_order_25), host.getString(R.string.tax_direct_0)
+        };
 
-        View pick = findViewById(R.id.new_order_pick);
+        final View content = LayoutInflater.from(host)
+                .inflate(R.layout.activity_new_order, null);
+        // La hoja ocupa el alto disponible menos un pequeño margen superior:
+        // así el formulario se desplaza dentro cuando aparece el teclado.
+        content.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+
+        marketField = (TextView) content.findViewById(R.id.new_market);
+        taxField = (TextView) content.findViewById(R.id.new_tax);
+        priceInput = (EditText) content.findViewById(R.id.new_price);
+        quantityInput = (EditText) content.findViewById(R.id.new_qty);
+        iconView = (ImageView) content.findViewById(R.id.new_order_icon);
+        itemNameView = (TextView) content.findViewById(R.id.new_order_item_name);
+        itemMetaView = (TextView) content.findViewById(R.id.new_order_item_meta);
+        totalView = (TextView) content.findViewById(R.id.new_order_total);
+        placeButton = (Button) content.findViewById(R.id.new_place);
+
+        View pick = content.findViewById(R.id.new_order_pick);
         if (pick != null) {
             pick.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -177,12 +157,6 @@ public class NewOrderActivity extends BaseActivity {
                 }
             });
         }
-
-        markets = getResources().getStringArray(R.array.markets);
-        qualityLabels = getResources().getStringArray(R.array.qualities);
-        taxLabels = new String[] {
-                getString(R.string.tax_order_25), getString(R.string.tax_direct_0)
-        };
 
         if (marketField != null) {
             marketField.setOnClickListener(new View.OnClickListener() {
@@ -209,7 +183,7 @@ public class NewOrderActivity extends BaseActivity {
         };
         for (int i = 0; i < stepIds.length; i++) {
             final int index = i;
-            stepButtons[i] = (Button) findViewById(stepIds[i]);
+            stepButtons[i] = (Button) content.findViewById(stepIds[i]);
             if (stepButtons[i] != null) {
                 stepButtons[i].setOnClickListener(new View.OnClickListener() {
                     @Override
@@ -221,7 +195,6 @@ public class NewOrderActivity extends BaseActivity {
         }
         selectStep(0);
 
-        // Valores iniciales antes de enganchar los vigilantes de texto.
         if (priceInput != null) {
             priceInput.setText(Ui.number(0L));
         }
@@ -238,7 +211,6 @@ public class NewOrderActivity extends BaseActivity {
                 updateTotal();
             }
         });
-
         TradeFormSupport.watch(quantityInput, new Runnable() {
             @Override
             public void run() {
@@ -246,7 +218,7 @@ public class NewOrderActivity extends BaseActivity {
             }
         });
 
-        View priceMinus = findViewById(R.id.new_price_minus);
+        View priceMinus = content.findViewById(R.id.new_price_minus);
         if (priceMinus != null) {
             priceMinus.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -255,7 +227,7 @@ public class NewOrderActivity extends BaseActivity {
                 }
             });
         }
-        View pricePlus = findViewById(R.id.new_price_plus);
+        View pricePlus = content.findViewById(R.id.new_price_plus);
         if (pricePlus != null) {
             pricePlus.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -264,7 +236,7 @@ public class NewOrderActivity extends BaseActivity {
                 }
             });
         }
-        View qtyMinus = findViewById(R.id.new_qty_minus);
+        View qtyMinus = content.findViewById(R.id.new_qty_minus);
         if (qtyMinus != null) {
             qtyMinus.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -273,7 +245,7 @@ public class NewOrderActivity extends BaseActivity {
                 }
             });
         }
-        View qtyPlus = findViewById(R.id.new_qty_plus);
+        View qtyPlus = content.findViewById(R.id.new_qty_plus);
         if (qtyPlus != null) {
             qtyPlus.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -294,90 +266,77 @@ public class NewOrderActivity extends BaseActivity {
 
         showEmptySelection();
         updateTotal();
-        restoreState(savedInstanceState);
+
+        dialog = new BottomSheetDialog(host);
+        liveOwner = new WeakReference<BaseActivity>(host);
+        liveDialog = new WeakReference<BottomSheetDialog>(dialog);
+        dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
+            @Override
+            public void onDismiss(DialogInterface dismissed) {
+                Dropdown.dismissFor(host);
+                closeRepository();
+                if (liveDialog != null && liveDialog.get() == dialog) {
+                    liveOwner = null;
+                    liveDialog = null;
+                }
+                dialog = null;
+            }
+        });
+        dialog.setContentView(content);
+        resizeForKeyboard(dialog);
+        dialog.show();
+        BottomSheetBehavior<?> behavior = dialog.getBehavior();
+        behavior.setFitToContents(false);
+        behavior.setSkipCollapsed(true);
+        behavior.setExpandedOffset(swipeDp(32));
+        behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
     }
 
-    @Override
-    protected void onSaveInstanceState(Bundle outState) {
-        super.onSaveInstanceState(outState);
-        outState.putString(STATE_ITEM_ID, itemId);
-        outState.putString(STATE_ITEM_NAME, itemName);
-        outState.putInt(STATE_MARKET, marketIndex);
-        outState.putInt(STATE_TAX, taxIndex);
-        outState.putInt(STATE_QUALITY, qualityIndex);
-        outState.putInt(STATE_STEP, stepIndex);
-        outState.putString(STATE_PRICE, textOf(priceInput));
-        outState.putString(STATE_QUANTITY, textOf(quantityInput));
-        outState.putBoolean(STATE_PRICE_TOUCHED, priceTouched);
-        outState.putStringArray(STATE_ROUTE, ownRoute);
-        outState.putIntArray(STATE_FILTERS, ownFilters);
-    }
-
-    /**
-     * Devuelve el formulario al estado anterior a la rotación (objeto, nombre,
-     * precios, cantidad, calidad, mercado e impuesto). Sin esto, girar la
-     * pantalla dejaba el formulario vacío.
-     */
-    private void restoreState(Bundle state) {
-        if (state == null) {
+    /** Cierra la hoja si sigue abierta en esa pantalla (al destruirla). */
+    public static void dismissFor(BaseActivity activity) {
+        if (activity == null || liveOwner == null || liveOwner.get() != activity) {
             return;
         }
-        marketIndex = state.getInt(STATE_MARKET, marketIndex);
-        if (marketIndex < 0 || marketIndex >= markets.length) {
-            marketIndex = 0;
+        BottomSheetDialog current = liveDialog == null ? null : liveDialog.get();
+        liveOwner = null;
+        liveDialog = null;
+        if (current != null && current.isShowing()) {
+            current.dismiss();
         }
-        taxIndex = state.getInt(STATE_TAX, taxIndex) == 1 ? 1 : 0;
-        taxBp = taxIndex == 1 ? Tax.DIRECT_TAX_BP : Tax.ORDER_TAX_BP;
-        int quality = state.getInt(STATE_QUALITY, qualityIndex);
-        qualityIndex = Math.max(0, Math.min(Math.max(0, qualityLabels.length - 1), quality));
-        int savedStep = state.getInt(STATE_STEP, stepIndex);
-        selectStep(Math.max(0, Math.min(STEP_VALUES.length - 1, savedStep)));
-        renderFields();
-
-        String id = state.getString(STATE_ITEM_ID);
-        if (id != null && id.length() > 0) {
-            applySelection(id, state.getString(STATE_ITEM_NAME));
-        }
-        // Los textos van después de applySelection: al restaurar el objeto se
-        // resetea el autorrelleno y pisaría el importe escrito por el usuario.
-        String price = state.getString(STATE_PRICE);
-        if (price != null) {
-            priceInput.setText(price);
-            priceInput.setSelection(priceInput.getText().length());
-        }
-        String quantity = state.getString(STATE_QUANTITY);
-        if (quantity != null) {
-            quantityInput.setText(quantity);
-            quantityInput.setSelection(quantityInput.getText().length());
-        }
-        priceTouched = state.getBoolean(STATE_PRICE_TOUCHED, priceTouched);
-        ownRoute = state.getStringArray(STATE_ROUTE);
-        int[] filters = state.getIntArray(STATE_FILTERS);
-        if (filters != null && filters.length >= 3) {
-            ownFilters = filters;
-        }
-        updateTotal();
     }
 
-    /** Texto del campo, o {@code null} si no existe. */
-    private static String textOf(EditText input) {
-        return input == null ? null : input.getText().toString();
-    }
-
-    @Override
-    protected void onDestroy() {
-        screenRoot = null;
+    private void closeRepository() {
         if (repository != null) {
             repository.close();
             repository = null;
         }
-        super.onDestroy();
     }
 
-    /** Abre el selector de objetos esperando el resultado. */
     private void openPicker() {
-        TradeFormSupport.openItemPicker(this, pickCatalogLauncher,
-                R.string.new_order_pick_failed, ownRoute, ownFilters);
+        // Se usa la ruta propia de esta hoja (no la última que dejara otra
+        // pantalla): al abrir por primera vez se parte de la raíz del catálogo.
+        host.pickCatalogItem(R.string.new_order_pick_failed, ownRoute, ownFilters,
+                new BaseActivity.ItemPickCallback() {
+                    @Override
+                    public void onItemPicked(String id, String name, int quality) {
+                        if (dialog == null) {
+                            return;
+                        }
+                        ownRoute = TradeFormSupport.ownRoute();
+                        ownFilters = TradeFormSupport.ownFilters();
+                        qualityIndex = Math.max(0, Math.min(qualityLabels.length - 1,
+                                quality - 1));
+                        applySelection(id, name);
+                    }
+
+                    @Override
+                    public void onItemPickCancelled() {
+                        // La ruta que haya quedado en el selector es la de esta
+                        // pantalla, aunque el usuario cancele.
+                        ownRoute = TradeFormSupport.ownRoute();
+                        ownFilters = TradeFormSupport.ownFilters();
+                    }
+                });
     }
 
     // ------------------------------------------------------------------
@@ -385,31 +344,42 @@ public class NewOrderActivity extends BaseActivity {
     // ------------------------------------------------------------------
 
     private void showEmptySelection() {
-        itemNameView.setText(R.string.new_order_choose_item);
-        itemMetaView.setText("");
-        itemMetaView.setVisibility(View.GONE);
-        iconView.setVisibility(View.GONE);
-        iconView.setImageDrawable(null);
+        if (itemNameView != null) {
+            itemNameView.setText(R.string.new_order_choose_item);
+        }
+        if (itemMetaView != null) {
+            itemMetaView.setText("");
+            itemMetaView.setVisibility(View.GONE);
+        }
+        if (iconView != null) {
+            iconView.setVisibility(View.GONE);
+            iconView.setImageDrawable(null);
+        }
     }
 
     private void applySelection(String id, String name) {
+        if (id == null || id.length() == 0) {
+            return;
+        }
         itemId = id;
         itemName = name;
-        itemNameView.setText(TradeFormSupport.safe(itemName));
-        itemMetaView.setText("");
-        itemMetaView.setVisibility(View.GONE);
-        iconView.setVisibility(View.VISIBLE);
-        iconView.setImageDrawable(null);
-        Icons.load(iconView, itemId, ICON_PX, currentQuality());
+        if (itemNameView != null) {
+            itemNameView.setText(TradeFormSupport.safe(itemName));
+        }
+        if (itemMetaView != null) {
+            itemMetaView.setText("");
+            itemMetaView.setVisibility(View.GONE);
+        }
+        if (iconView != null) {
+            iconView.setVisibility(View.VISIBLE);
+            iconView.setImageDrawable(null);
+            Icons.load(iconView, itemId, ICON_PX, currentQuality());
+        }
         // Nueva selección: el autorrelleno vuelve a mandar sobre el precio.
         priceTouched = false;
         refreshItemAndPrice();
     }
 
-    /**
-     * Cambiar mercado o calidad invalida el autorrelleno anterior: se resetea
-     * {@code priceTouched} y se vuelve a proponer el precio de mercado.
-     */
     private void onPriceSourceChanged() {
         if (itemId == null) {
             updateTotal();
@@ -419,7 +389,6 @@ public class NewOrderActivity extends BaseActivity {
         refreshItemAndPrice();
     }
 
-    /** Carga metadatos del objeto y precio de referencia fuera del hilo principal. */
     private void refreshItemAndPrice() {
         final Repository repo = repository;
         final String id = itemId;
@@ -432,16 +401,17 @@ public class NewOrderActivity extends BaseActivity {
         }
         final int quality = currentQuality();
         final int token = ++priceToken;
-        com.dsh.albiontracker.ui.DataThread.run(new Runnable() {
+        DataThread.run(new Runnable() {
             @Override
             public void run() {
                 try {
                     final Item item = repo.item(id);
                     final long price = repo.price(market, id, quality);
-                    runOnUiThread(new Runnable() {
+                    host.runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
-                            if (isFinishing() || isDestroyed() || token != priceToken) {
+                            if (dialog == null || host.isFinishing()
+                                    || host.isDestroyed() || token != priceToken) {
                                 return;
                             }
                             showItemMeta(item);
@@ -451,26 +421,28 @@ public class NewOrderActivity extends BaseActivity {
                             updateTotal();
                         }
                     });
-                } catch (RuntimeException e) {
-                    TradeFormSupport.toastStorage(NewOrderActivity.this);
+                } catch (RuntimeException error) {
+                    TradeFormSupport.toastStorage(host);
                 }
             }
         });
     }
 
     private void showItemMeta(Item item) {
-        if (item == null) {
+        if (item == null || itemMetaView == null) {
             return;
         }
-        String[] qualities = getResources().getStringArray(R.array.qualities);
+        String[] qualities = host.getResources().getStringArray(R.array.qualities);
         int q = Math.max(1, Math.min(qualities.length, currentQuality()));
-        itemMetaView.setText(getString(R.string.new_order_item_meta,
+        itemMetaView.setText(host.getString(R.string.new_order_item_meta,
                 TradeFormSupport.safe(item.tierLabel()), qualities[q - 1],
                 TradeFormSupport.safe(item.category())));
         itemMetaView.setVisibility(View.VISIBLE);
         if (itemName == null || itemName.length() == 0) {
             itemName = TradeFormSupport.safe(item.name());
-            itemNameView.setText(itemName);
+            if (itemNameView != null) {
+                itemNameView.setText(itemName);
+            }
         }
     }
 
@@ -479,6 +451,9 @@ public class NewOrderActivity extends BaseActivity {
     // ------------------------------------------------------------------
 
     private void setPrice(long value) {
+        if (priceInput == null) {
+            return;
+        }
         applyingPrice = true;
         priceInput.setText(Ui.number(value));
         priceInput.setSelection(priceInput.getText().length());
@@ -511,12 +486,13 @@ public class NewOrderActivity extends BaseActivity {
         if (current > Integer.MAX_VALUE) {
             current = Integer.MAX_VALUE;
         }
-        quantityInput.setText(Ui.number(current));
-        quantityInput.setSelection(quantityInput.getText().length());
+        if (quantityInput != null) {
+            quantityInput.setText(Ui.number(current));
+            quantityInput.setSelection(quantityInput.getText().length());
+        }
         updateTotal();
     }
 
-    /** Total estimado: precio con impuesto por cantidad, con guarda de desbordamiento. */
     private void updateTotal() {
         if (totalView == null) {
             return;
@@ -536,7 +512,7 @@ public class NewOrderActivity extends BaseActivity {
             return;
         }
         total = unit * quantity;
-        totalView.setText(getString(R.string.new_order_total, Ui.money(total)));
+        totalView.setText(host.getString(R.string.new_order_total, Ui.money(total)));
     }
 
     private void selectStep(int index) {
@@ -549,10 +525,10 @@ public class NewOrderActivity extends BaseActivity {
             }
             if (i == index) {
                 button.setBackgroundResource(R.drawable.bg_btn_primary);
-                button.setTextColor(getColor(R.color.white));
+                button.setTextColor(host.getColor(R.color.white));
             } else {
                 button.setBackgroundResource(R.drawable.bg_chip);
-                button.setTextColor(getColor(R.color.text_secondary));
+                button.setTextColor(host.getColor(R.color.text_secondary));
             }
         }
     }
@@ -563,33 +539,31 @@ public class NewOrderActivity extends BaseActivity {
 
     private void placeOrder() {
         if (itemId == null) {
-            Ui.toast(this, R.string.new_order_err_item);
+            Ui.toast(host, R.string.new_order_err_item);
             return;
         }
         final String market = currentMarket();
         if (market == null) {
-            Ui.toast(this, R.string.new_order_err_market);
+            Ui.toast(host, R.string.new_order_err_market);
             return;
         }
         long price = TradeFormSupport.parseAmount(priceInput);
         if (price <= 0L) {
-            Ui.toast(this, R.string.new_order_err_price);
+            Ui.toast(host, R.string.new_order_err_price);
             return;
         }
         long quantity = TradeFormSupport.parseAmount(quantityInput);
         if (quantity < 1L || quantity > Integer.MAX_VALUE) {
-            Ui.toast(this, R.string.new_order_err_quantity);
+            Ui.toast(host, R.string.new_order_err_quantity);
             return;
         }
 
         final Repository repo = repository;
         if (repo == null) {
-            Ui.toast(this, R.string.err_storage);
+            Ui.toast(host, R.string.err_storage);
             return;
         }
 
-        // El modo lo decide el impuesto elegido, igual que en la 9.4.0:
-        // «Orden de compra (2,5 %)» → orden; «Compra directa (0 %)» → directa.
         final boolean direct = taxBp == Tax.DIRECT_TAX_BP;
         final String name = TradeFormSupport.safe(itemName);
         final int quality = currentQuality();
@@ -597,36 +571,39 @@ public class NewOrderActivity extends BaseActivity {
         final long now = System.currentTimeMillis();
         final Order order = direct ? null
                 : new Order(market, itemId, name, quality, price, taxBp, units);
-        placeButton.setEnabled(false);
-        com.dsh.albiontracker.ui.DataThread.run(new Runnable() {
+        if (placeButton != null) {
+            placeButton.setEnabled(false);
+        }
+        DataThread.run(new Runnable() {
             @Override
             public void run() {
                 boolean ok;
                 try {
                     if (direct) {
-                        // Compra directa: trade + almacén, sin orden ni tasa.
                         repo.recordManualPurchase(itemId, name, market, quality,
                                 price, units, now);
                     } else {
                         repo.placeBuyOrder(order);
                     }
                     ok = true;
-                } catch (RuntimeException e) {
+                } catch (RuntimeException error) {
                     ok = false;
                 }
                 final boolean success = ok;
-                runOnUiThread(new Runnable() {
+                host.runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
-                        if (isFinishing() || isDestroyed()) {
+                        if (dialog == null || host.isFinishing() || host.isDestroyed()) {
                             return;
                         }
                         if (success) {
                             finishWithSnackbar(direct
                                     ? R.string.ops_purchase_ok : R.string.new_order_ok);
                         } else {
-                            placeButton.setEnabled(true);
-                            Ui.toast(NewOrderActivity.this, R.string.err_storage);
+                            if (placeButton != null) {
+                                placeButton.setEnabled(true);
+                            }
+                            Ui.toast(host, R.string.err_storage);
                         }
                     }
                 });
@@ -635,7 +612,7 @@ public class NewOrderActivity extends BaseActivity {
     }
 
     // ------------------------------------------------------------------
-    // Campos con hoja inferior
+    // Campos con menú anclado
     // ------------------------------------------------------------------
 
     /** Menú de mercado: 7 ciudades de almacenamiento, sin buscador. */
@@ -643,34 +620,43 @@ public class NewOrderActivity extends BaseActivity {
         if (markets.length == 0) {
             return;
         }
-        ChoiceSheet.show(field, R.string.orders_filter_label, markets, null, marketIndex,
-                new ChoiceSheet.OnPick() {
-                    @Override
-                    public void pick(int index) {
-                        if (index < 0 || index >= markets.length || index == marketIndex) {
-                            return;
-                        }
-                        marketIndex = index;
-                        renderFields();
-                        onPriceSourceChanged();
-                    }
-                });
+        Dropdown.attachAndOpen(field, new Dropdown.Items() {
+            @Override
+            public String[] get() {
+                return markets;
+            }
+        }, new Dropdown.CurrentIndex() {
+            @Override
+            public int get() {
+                return marketIndex;
+            }
+        }, new Dropdown.OnPick() {
+            @Override
+            public void pick(int index) {
+                if (index < 0 || index >= markets.length || index == marketIndex) {
+                    return;
+                }
+                marketIndex = index;
+                renderFields();
+                onPriceSourceChanged();
+            }
+        });
     }
 
     /**
-     * Hoja de impuesto: las dos opciones explican su efecto. La elegida decide
+     * Menú de impuesto: las dos opciones explican su efecto. La elegida decide
      * el modo y se refleja en el total al instante.
      */
     private void showTaxMenu(View field) {
         if (taxLabels.length == 0) {
             return;
         }
-        String[] details = new String[] {
-                getString(R.string.tax_order_25_desc),
-                getString(R.string.tax_direct_0_desc)
+        final String[] details = new String[] {
+                host.getString(R.string.tax_order_25_desc),
+                host.getString(R.string.tax_direct_0_desc)
         };
-        ChoiceSheet.show(field, R.string.new_order_tax_title, taxLabels, details, taxIndex,
-                new ChoiceSheet.OnPick() {
+        Dropdown.attachAndOpen(field, taxLabels, details, taxIndex,
+                new Dropdown.OnPick() {
                     @Override
                     public void pick(int index) {
                         if (index == taxIndex) {
@@ -685,41 +671,41 @@ public class NewOrderActivity extends BaseActivity {
     }
 
     /**
-     * Confirmación de éxito con snackbar sobre esta pantalla y cierre algo
-     * después, para que el aviso llegue a verse. La vista y la Activity se
-     * comprueban antes de tocar nada.
+     * Confirma el alta con snackbar sobre la pantalla de origen y cierra la
+     * hoja. La vista y la Activity se comprueban antes de tocar nada.
      */
     private void finishWithSnackbar(int messageRes) {
-        final View root = screenRoot;
-        if (root == null || isFinishing() || isDestroyed()) {
-            finish();
-            return;
+        View target = anchor;
+        if (target == null) {
+            target = host.findViewById(android.R.id.content);
         }
-        Ui.snackbar(root, messageRes, 0, null);
-        root.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                if (!isFinishing() && !isDestroyed()) {
-                    finish();
-                }
-            }
-        }, 1200L);
+        if (dialog != null) {
+            dialog.dismiss();
+        }
+        if (target != null && target.isAttachedToWindow()
+                && !host.isFinishing() && !host.isDestroyed()) {
+            Ui.snackbar(target, messageRes, 0, null);
+        } else {
+            Ui.toast(host, messageRes);
+        }
+        if (onCreated != null) {
+            onCreated.run();
+        }
     }
 
     /** Pinta "Mercado: … ▾" y "Impuesto: … ▾". */
     private void renderFields() {
         if (marketField != null) {
             String market = currentMarket();
-            marketField.setText(getString(R.string.new_order_field_market,
+            marketField.setText(host.getString(R.string.new_order_field_market,
                     market == null ? "" : market));
         }
         if (taxField != null) {
-            taxField.setText(getString(R.string.new_order_field_tax,
+            taxField.setText(host.getString(R.string.new_order_field_tax,
                     labelAt(taxLabels, taxIndex)));
         }
     }
 
-    /** Mercado activo, o {@code null} si no hay mercados. */
     private String currentMarket() {
         if (markets.length == 0) {
             return null;
@@ -731,9 +717,12 @@ public class NewOrderActivity extends BaseActivity {
         return markets[index];
     }
 
-    /** {@code @array/qualities} está en orden: la posición 0 es la calidad 1. */
     private int currentQuality() {
-        return com.dsh.albiontracker.ui.QualityOf.clamp(qualityIndex + 1);
+        return QualityOf.clamp(qualityIndex + 1);
+    }
+
+    private int swipeDp(int value) {
+        return Math.round(host.getResources().getDisplayMetrics().density * value);
     }
 
     private static String labelAt(String[] values, int index) {
@@ -745,5 +734,17 @@ public class NewOrderActivity extends BaseActivity {
             position = values.length - 1;
         }
         return values[position];
+    }
+
+    /**
+     * La ventana del diálogo no hereda el adjustResize de la Activity: se fija
+     * aquí para que el formulario se desplace con el teclado abierto.
+     */
+    @SuppressWarnings("deprecation")
+    private static void resizeForKeyboard(BottomSheetDialog dialog) {
+        if (dialog != null && dialog.getWindow() != null) {
+            dialog.getWindow().setSoftInputMode(
+                    WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        }
     }
 }

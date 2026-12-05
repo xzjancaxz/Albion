@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Sección Datos (pestañas Resumen, Actividad, Trades, Captura y Ajustes).
+    Sección Datos (pestañas Captura, Actividad, Trades, Resumen y Ajustes).
     Español: textos tal como estaban en el código, sin cambios de redacción.
     Las claves llevan prefijo dt_ para no chocar con el resto de strings_*.xml.
 -->
@@ -8,7 +8,7 @@
     <!-- Botones compartidos por los diálogos de la sección. -->
     <string name="dt_clear">Borrar</string>
 
-    <!-- ==================== Resumen (DataMainPage) ==================== -->
+    <!-- ================ Captura · control (DataMainPage) ================ -->
     <string name="dt_main_missing_title">Falta PCAPdroid</string>
     <string name="dt_main_missing_body">Instala PCAPdroid para poder capturar los datos del juego.</string>
     <string name="dt_main_off_title">La captura está desactivada</string>
@@ -119,7 +119,7 @@
     <string name="dt_uploads_partial">Parcial</string>
     <string name="dt_uploads_skipped">Omitido</string>
 
-    <!-- =================== Captura (DataCapturePage) ===================== -->
+    <!-- ============ Resumen · sesiones y precios (DataCapturePage) ======== -->
     <!-- Primer bloque: las sesiones de captura (una tarjeta por bloque). -->
     <string name="dt_capture_sessions_title">Sesiones de captura</string>
     <string name="dt_capture_sessions_empty_title">Sin sesiones todavía</string>
@@ -192,6 +192,7 @@
     <string name="dt_settings_log_info">Información y superiores</string>
     <string name="dt_settings_log_debug">Depuración</string>
     <string name="dt_settings_log_level">Nivel de registro</string>
+    <string name="dt_settings_log_field">Nivel de registro: %1$s ▾</string>
     <string name="dt_settings_logs">Registros</string>
     <string name="dt_settings_crashes">Fallos</string>
 

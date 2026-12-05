@@ -22,7 +22,7 @@ import com.dsh.albiontracker.data.CaptureReceiver;
 import com.dsh.albiontracker.data.Settings;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 
-/** Página Resumen dentro del pager de Datos. */
+/** Página Captura (control de captura) dentro del pager de Datos. */
 public final class DataMainPage extends Fragment
         implements com.dsh.albiontracker.ui.pager.PageShown {
 

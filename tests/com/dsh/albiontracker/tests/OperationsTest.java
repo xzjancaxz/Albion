@@ -256,8 +256,8 @@ final class OperationsTest {
                         && page.contains("Operations.count(loaded, value)"),
                 "cada chip se pinta con su contador desde la lista cargada");
         Check.ok(page.contains("R.string.ops_empty_action")
-                        && page.contains("NewOrderActivity.class"),
-                "la página vacía ofrece la acción que abre el alta de orden");
+                        && page.contains("NewOrderSheet.show("),
+                "la página vacía ofrece la acción que abre la hoja de alta de orden");
         Check.ok(es.contains("ops_filter_count") && en.contains("ops_filter_count")
                         && es.contains("ops_empty_action") && en.contains("ops_empty_action"),
                 "los textos nuevos de los chips y del vacío existen en ES y EN");

@@ -6,9 +6,9 @@ import java.io.IOException;
  * Fase C de la maqueta aprobada (secciones C, D y E).
  *
  * <p>Comprueba, sobre los fuentes, las cuatro piezas nuevas: el selector de
- * impuesto como hoja inferior, los menús de mercado/ciudad sin buscador con
- * las siete ciudades de almacenamiento, el helper de snackbar y los
- * segmentados de Órdenes e Inicio.</p>
+ * impuesto como menú anclado con explicaciones, los menús de mercado/ciudad
+ * sin buscador con las siete ciudades de almacenamiento, el helper de
+ * snackbar y los segmentados de Órdenes e Inicio.</p>
  */
 final class MockupPhaseCTest {
 
@@ -31,25 +31,33 @@ final class MockupPhaseCTest {
     // ------------------------------------------------------------------
 
     private static void taxSheet() throws IOException {
-        String activity = Fs.read(SRC + "/ui/NewOrderActivity.java");
-        String sheet = Fs.read(SRC + "/ui/ChoiceSheet.java");
+        String activity = Fs.read(SRC + "/ui/NewOrderSheet.java");
+        String menu = Fs.read(SRC + "/ui/Dropdown.java");
 
         String taxMenu = between(activity, "private void showTaxMenu(",
                 "private void finishWithSnackbar(");
-        Check.ok(taxMenu.contains("ChoiceSheet.show("),
-                "el impuesto de compra se elige en una hoja inferior");
-        Check.ok(taxMenu.contains("R.string.new_order_tax_title"),
-                "la hoja de impuesto lleva su título");
+        Check.ok(taxMenu.contains("Dropdown.attachAndOpen("),
+                "el impuesto de compra se elige en el menú anclado");
         Check.ok(taxMenu.contains("R.string.tax_order_25_desc")
                         && taxMenu.contains("R.string.tax_direct_0_desc"),
                 "las dos opciones de impuesto explican su efecto");
-        Check.ok(!taxMenu.contains("EditText") && !sheet.contains("EditText"),
-                "la hoja de impuesto no lleva buscador");
-        Check.ok(sheet.contains("BottomSheetDialog"),
-                "la hoja de impuesto es un BottomSheetDialog de Material");
-        Check.ok(sheet.contains("R.drawable.bg_option_selected")
-                        && sheet.contains("CHECK"),
-                "la opción activa se marca con ✓ y fila resaltada");
+        Check.ok(!taxMenu.contains("EditText"),
+                "el menú de impuesto no lleva buscador");
+        Check.ok(menu.contains("String[] details")
+                        && menu.contains("public interface Details"),
+                "el menú anclado admite una segunda línea de explicación");
+        Check.ok(menu.contains("R.drawable.bg_option_selected")
+                        && menu.contains("R.color.m3_primary")
+                        && menu.contains("MARK_WIDTH_DP"),
+                "la opción activa se marca con barra lila y fondo resaltado");
+        Check.ok(!menu.contains("CHECK") && !menu.contains("✓"),
+                "el menú anclado no usa ✓");
+        Check.ok(menu.contains("bg_input_open") && menu.contains("▴")
+                        && menu.contains("lastIndexOf('▾')"),
+                "el campo se resalta y la flecha pasa de ▾ a ▴");
+        Check.ok(menu.contains("MAX_HEIGHT_DP") && menu.contains("dropUp")
+                        && menu.contains("ScrollView"),
+                "el menú limita su alto con scroll y se abre hacia arriba si no cabe");
     }
 
     // ------------------------------------------------------------------
@@ -57,24 +65,23 @@ final class MockupPhaseCTest {
     // ------------------------------------------------------------------
 
     private static void marketSheets() throws IOException {
-        String activity = Fs.read(SRC + "/ui/NewOrderActivity.java");
+        String activity = Fs.read(SRC + "/ui/NewOrderSheet.java");
         String orders = Fs.read(SRC + "/ui/pager/OrdersPage.java");
         String warehouse = Fs.read(SRC + "/ui/pager/WarehousePage.java");
-        String sheet = Fs.read(SRC + "/ui/ChoiceSheet.java");
 
-        Check.ok(activity.contains("ChoiceSheet.show(field, R.string.orders_filter_label, markets"),
-                "Nueva orden abre el mercado en la hoja compartida");
-        Check.ok(orders.contains("ChoiceSheet.show(field, R.string.orders_filter_label, filterOptions"),
-                "Órdenes abre el filtro de mercado en la hoja compartida");
-        Check.ok(warehouse.contains("ChoiceSheet.show(field, R.string.orders_filter_label, options"),
-                "Almacén abre el filtro de ciudad en la hoja compartida");
-        Check.ok(warehouse.contains("showCityMenu("),
-                "Cambiar ciudad reutiliza la misma hoja");
-        Check.ok(!activity.contains("Dropdown.") && !orders.contains("Dropdown.")
-                        && !warehouse.contains("Dropdown."),
-                "los menús de mercado ya no usan el desplegable");
-        Check.ok(!sheet.contains("EditText"),
-                "la hoja de mercado/ciudad no tiene buscador");
+        Check.ok(activity.contains("Dropdown.attachAndOpen(field, new Dropdown.Items()"),
+                "Nueva orden abre el mercado en el menú anclado");
+        Check.ok(orders.contains("Dropdown.attachAndOpen(field, new Dropdown.Items()"),
+                "Órdenes abre el filtro de mercado en el menú anclado");
+        Check.ok(warehouse.contains("Dropdown.attachAndOpen(field, new Dropdown.Items()"),
+                "Almacén abre el filtro de ciudad en el menú anclado");
+        Check.ok(warehouse.contains("showCityMenu(")
+                        && warehouse.contains("Dropdown.attachAndOpen(field, options"),
+                "Cambiar ciudad reutiliza el mismo menú anclado");
+        String marketMenu = between(activity, "private void showMarketMenu(",
+                "private void showTaxMenu(");
+        Check.ok(!marketMenu.contains("EditText"),
+                "el menú de mercado no tiene buscador");
 
         String esArray = arrayBlock(Fs.read("res/values/base.xml"), "markets");
         String enArray = arrayBlock(Fs.read("res/values-en/strings.xml"), "markets");
@@ -95,7 +102,7 @@ final class MockupPhaseCTest {
 
     private static void snackbars() throws IOException {
         String ui = Fs.read(SRC + "/ui/Ui.java");
-        String activity = Fs.read(SRC + "/ui/NewOrderActivity.java");
+        String activity = Fs.read(SRC + "/ui/NewOrderSheet.java");
         String warehouse = Fs.read(SRC + "/ui/pager/WarehousePage.java");
         String orders = Fs.read(SRC + "/ui/pager/OrdersPage.java");
         String operations = Fs.read(SRC + "/ui/pager/OperationsPage.java");
@@ -109,7 +116,7 @@ final class MockupPhaseCTest {
         Check.ok(ui.contains("actionRes") && ui.contains("SnackAction"),
                 "el helper admite una acción opcional");
 
-        Check.ok(activity.contains("Ui.snackbar(root, messageRes, 0, null)"),
+        Check.ok(activity.contains("Ui.snackbar(target, messageRes, 0, null)"),
                 "Nueva orden confirma con snackbar");
         Check.ok(warehouse.contains("Ui.snackbar(pageRoot, R.string.wh_sold, 0, null)"),
                 "Almacén confirma la venta con snackbar");

@@ -354,10 +354,8 @@ final class OrdersTest {
         Check.ok(page.contains("MaterialButtonToggleGroup")
                         && page.contains("R.id.orders_tabs_group"),
                 "la página enlaza el segmentado Compras/Ventas");
-        Check.ok(page.contains("ChoiceSheet.show(field, R.string.orders_filter_label"),
-                "el filtro de mercado abre una hoja inferior");
-        Check.ok(!page.contains("Dropdown."),
-                "el filtro de mercado ya no usa el desplegable");
+        Check.ok(page.contains("Dropdown.attachAndOpen(field, new Dropdown.Items()"),
+                "el filtro de mercado abre el menú anclado");
         Check.ok(page.contains("Ui.snackbar(pageRoot, R.string.ord_cancelled"),
                 "cancelar una compra confirma con snackbar");
         Check.ok(page.contains("Ui.snackbar(pageRoot, R.string.ord_offer_cancelled"),
@@ -484,7 +482,7 @@ final class OrdersTest {
         Check.ok(layout.contains("@+id/orders_empty_action")
                         && layout.contains("@string/ord_empty_action")
                         && page.contains("R.id.orders_empty_action")
-                        && page.contains("NewOrderActivity.class"),
+                        && page.contains("NewOrderSheet.show("),
                 "Órdenes vacía ofrece la acción «Nueva»");
 
         // Resumen y campos en vivo.

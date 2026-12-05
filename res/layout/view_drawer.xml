@@ -3,11 +3,9 @@
     Cajón lateral agrupado (overlay que AppShell añade sobre android.R.id.content).
 
     La raíz es el fondo oscuro: tocarla cierra el cajón. El panel consume sus
-    toques. Cada fila lleva título y una línea de descripción (la calculadora,
-    que no tiene cadena shell_drawer_calc_desc, va solo con el título), y las
-    pantallas van por grupos: OPERAR (lo de cada día), CONSULTAR, DATOS y
-    AYUDA. Los ids drawer_item_* / drawer_data_* / drawer_help_* los cablea
-    AppShell.install().
+    toques. Cada fila lleva solo su título, y las pantallas van por grupos:
+    OPERAR (lo de cada día), CONSULTAR, DATOS y AYUDA. Los ids drawer_item_* /
+    drawer_data_* / drawer_help_* los cablea AppShell.install().
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/drawer_overlay"
@@ -116,14 +114,6 @@
                 android:textColor="@color/m3_on_surface"
                 android:textSize="14sp" />
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/shell_drawer_home_desc"
-                android:textColor="@color/m3_on_surface_variant"
-                android:textSize="10sp" />
-
         </LinearLayout>
         <LinearLayout
             android:id="@+id/drawer_item_orders"
@@ -145,14 +135,6 @@
                 android:text="@string/shell_drawer_orders"
                 android:textColor="@color/m3_on_surface"
                 android:textSize="14sp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/shell_drawer_orders_desc"
-                android:textColor="@color/m3_on_surface_variant"
-                android:textSize="10sp" />
 
         </LinearLayout>
         <LinearLayout
@@ -176,14 +158,6 @@
                 android:textColor="@color/m3_on_surface"
                 android:textSize="14sp" />
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/shell_drawer_warehouse_desc"
-                android:textColor="@color/m3_on_surface_variant"
-                android:textSize="10sp" />
-
         </LinearLayout>
         <LinearLayout
             android:id="@+id/drawer_item_new_order"
@@ -205,14 +179,6 @@
                 android:text="@string/shell_drawer_new_order"
                 android:textColor="@color/m3_on_surface"
                 android:textSize="14sp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/shell_drawer_new_order_desc"
-                android:textColor="@color/m3_on_surface_variant"
-                android:textSize="10sp" />
 
         </LinearLayout>
         <TextView
@@ -246,14 +212,6 @@
                 android:text="@string/shell_drawer_market"
                 android:textColor="@color/m3_on_surface"
                 android:textSize="14sp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/shell_drawer_market_desc"
-                android:textColor="@color/m3_on_surface_variant"
-                android:textSize="10sp" />
 
         </LinearLayout>
 
@@ -299,14 +257,6 @@
                 android:textColor="@color/m3_on_surface"
                 android:textSize="14sp" />
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/shell_drawer_catalog_desc"
-                android:textColor="@color/m3_on_surface_variant"
-                android:textSize="10sp" />
-
         </LinearLayout>
         <TextView
             android:layout_width="match_parent"
@@ -340,14 +290,6 @@
                 android:textColor="@color/m3_on_surface"
                 android:textSize="14sp" />
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/shell_drawer_data_main_desc"
-                android:textColor="@color/m3_on_surface_variant"
-                android:textSize="10sp" />
-
         </LinearLayout>
         <LinearLayout
             android:id="@+id/drawer_data_activity"
@@ -369,14 +311,6 @@
                 android:text="@string/tab_data_activity"
                 android:textColor="@color/m3_on_surface"
                 android:textSize="14sp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/shell_drawer_data_activity_desc"
-                android:textColor="@color/m3_on_surface_variant"
-                android:textSize="10sp" />
 
         </LinearLayout>
         <LinearLayout
@@ -400,14 +334,6 @@
                 android:textColor="@color/m3_on_surface"
                 android:textSize="14sp" />
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/shell_drawer_data_trades_desc"
-                android:textColor="@color/m3_on_surface_variant"
-                android:textSize="10sp" />
-
         </LinearLayout>
         <LinearLayout
             android:id="@+id/drawer_data_capture"
@@ -430,14 +356,6 @@
                 android:textColor="@color/m3_on_surface"
                 android:textSize="14sp" />
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/shell_drawer_data_capture_desc"
-                android:textColor="@color/m3_on_surface_variant"
-                android:textSize="10sp" />
-
         </LinearLayout>
         <LinearLayout
             android:id="@+id/drawer_data_settings"
@@ -459,14 +377,6 @@
                 android:text="@string/shell_drawer_data_settings"
                 android:textColor="@color/m3_on_surface"
                 android:textSize="14sp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/shell_drawer_data_settings_desc"
-                android:textColor="@color/m3_on_surface_variant"
-                android:textSize="10sp" />
 
         </LinearLayout>
         <TextView
@@ -501,14 +411,6 @@
                 android:textColor="@color/m3_on_surface"
                 android:textSize="14sp" />
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/shell_drawer_help_tutorial_desc"
-                android:textColor="@color/m3_on_surface_variant"
-                android:textSize="10sp" />
-
         </LinearLayout>
         <LinearLayout
             android:id="@+id/drawer_help_logs"
@@ -530,14 +432,6 @@
                 android:text="@string/shell_drawer_help_logs"
                 android:textColor="@color/m3_on_surface"
                 android:textSize="14sp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/shell_drawer_help_logs_desc"
-                android:textColor="@color/m3_on_surface_variant"
-                android:textSize="10sp" />
 
         </LinearLayout>
         <LinearLayout
@@ -561,14 +455,6 @@
                 android:textColor="@color/m3_on_surface"
                 android:textSize="14sp" />
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/shell_drawer_help_crashes_desc"
-                android:textColor="@color/m3_on_surface_variant"
-                android:textSize="10sp" />
-
         </LinearLayout>
         <LinearLayout
             android:id="@+id/drawer_help_selftest"
@@ -591,14 +477,6 @@
                 android:textColor="@color/m3_on_surface"
                 android:textSize="14sp" />
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/shell_drawer_help_selftest_desc"
-                android:textColor="@color/m3_on_surface_variant"
-                android:textSize="10sp" />
-
         </LinearLayout>
         <LinearLayout
             android:id="@+id/drawer_item_settings"
@@ -620,14 +498,6 @@
                 android:text="@string/shell_drawer_settings"
                 android:textColor="@color/m3_on_surface"
                 android:textSize="14sp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/shell_drawer_settings_desc"
-                android:textColor="@color/m3_on_surface_variant"
-                android:textSize="10sp" />
 
         </LinearLayout>
 

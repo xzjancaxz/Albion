@@ -170,20 +170,31 @@ public final class DataSettingsPage extends Fragment {
                 getString(R.string.dt_settings_log_info),
                 getString(R.string.dt_settings_log_debug)
         };
-        level.setText(levelLabels[levelIndexOf(getActivity().getSharedPreferences("logs", 0)
-                .getString("level", "info"))]);
+        final int currentLevel = levelIndexOf(getActivity().getSharedPreferences("logs", 0)
+                .getString("level", "info"));
+        // Mismo aspecto que Servidor/Idioma/Avisos: valor actual, flecha ▾ y
+        // campo pulsable, para que se vea que es un selector.
+        level.setText(getString(R.string.dt_settings_log_field, levelLabels[currentLevel]));
         level.setTextSize(14f);
-        level.setTextColor(getResources().getColor(R.color.text_secondary, null));
-        level.setPadding(0, ClientUi.dp(getActivity(), 6), 0, ClientUi.dp(getActivity(), 10));
+        level.setTextColor(getResources().getColor(R.color.text_primary, null));
+        level.setBackgroundResource(R.drawable.bg_input);
+        level.setClickable(true);
+        level.setFocusable(true);
+        level.setGravity(Gravity.CENTER_VERTICAL);
+        level.setMinHeight(ClientUi.dp(getActivity(), 44));
+        level.setSingleLine(true);
+        level.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        level.setPadding(ClientUi.dp(getActivity(), 12), 0,
+                ClientUi.dp(getActivity(), 12), 0);
+        level.setContentDescription(getString(R.string.dt_settings_log_level));
         logs.addView(level);
         final TextView levelView = level;
-        Dropdown.attach(level, levelLabels,
-                levelIndexOf(getActivity().getSharedPreferences("logs", 0)
-                        .getString("level", "info")),
+        Dropdown.attach(level, levelLabels, currentLevel,
                 new Dropdown.OnPick() {
                     @Override
                     public void pick(int which) {
-                        levelView.setText(levelLabels[which]);
+                        levelView.setText(getString(R.string.dt_settings_log_field,
+                                levelLabels[which]));
                         getActivity().getSharedPreferences("logs", 0).edit()
                                 .putString("level", levelKeys[which]).apply();
                         // El registro empieza a filtrar con el nivel nuevo sin

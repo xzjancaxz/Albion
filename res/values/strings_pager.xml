@@ -18,10 +18,10 @@
     <string name="self_test_running">Comprobando la base de datos…</string>
     <string name="self_test_title">Autopruebas</string>
     <string name="section_help">AYUDA</string>
-    <string name="section_data">DATOS</string><string name="tab_data_main">Resumen</string>
+    <string name="section_data">DATOS</string><string name="tab_data_main">Captura</string>
     <string name="tab_data_activity">Actividad</string>
     <string name="tab_data_trades">Trades</string>
-    <string name="tab_data_capture">Captura</string>
+    <string name="tab_data_capture">Resumen</string>
     <string name="tab_data_settings">Ajustes del cliente</string>
     <string name="tab_divider"></string>
 </resources>

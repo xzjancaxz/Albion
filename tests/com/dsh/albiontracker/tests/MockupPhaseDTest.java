@@ -9,8 +9,8 @@ import java.io.IOException;
  * Fase D de la maqueta aprobada (secciones E y F).
  *
  * <p>Comprueba el progreso determinado de la sincronización de precios, la
- * barra indeterminada de la captura, la edición a pantalla completa de compras
- * y ventas directas manuales y los métodos transaccionales del repositorio.</p>
+ * barra indeterminada de la captura, la edición en hoja inferior de compras y
+ * ventas directas manuales y los métodos transaccionales del repositorio.</p>
  *
  * <p>La parte de SQLite no existe en la JVM de pruebas: las reglas de cantidad,
  * precio, coste y resta de stock se prueban con {@link ManualOperationEdit},
@@ -265,22 +265,21 @@ final class MockupPhaseDTest {
                 "Operaciones dibuja el lápiz solo si canEdit()");
         Check.ok(operations.contains("ops_edit_desc"),
                 "el lápiz lleva descripción accesible");
-        Check.ok(operations.contains("EditOperationActivity.class"),
-                "el lápiz abre EditOperationActivity");
-        Check.ok(operations.contains("EditOperationActivity.EXTRA_ID")
-                        && operations.contains("EditOperationActivity.EXTRA_REF_TYPE"),
-                "la pantalla recibe el id y la tabla de la fila");
+        Check.ok(operations.contains("EditOperationSheet.show(activity, operation.refType, operation.id"),
+                "el lápiz abre la hoja EditOperationSheet");
+        Check.ok(operations.contains("operation.refType") && operations.contains("operation.id"),
+                "la hoja recibe el id y la tabla de la fila");
         Check.ok(operations.contains("\"✎\""),
                 "el indicador es un lápiz discreto");
 
-        String edit = Fs.read(SRC + "/ui/EditOperationActivity.java");
-        Check.ok(edit.contains("\"✕\""), "la barra superior tiene ✕ para cerrar");
+        String edit = Fs.read(SRC + "/ui/EditOperationSheet.java");
+        Check.ok(edit.contains("\"✕\""), "la cabecera tiene ✕ para cerrar");
         Check.ok(edit.contains("R.string.edit_op_save"),
-                "la barra superior tiene Guardar");
+                "la cabecera tiene Guardar");
         Check.ok(edit.contains("R.string.edit_op_save_changes"),
                 "el pie tiene Guardar cambios");
-        Check.ok(edit.contains("ChoiceSheet.show("),
-                "mercado y ciudad se eligen con ChoiceSheet");
+        Check.ok(edit.contains("Dropdown.attachAndOpen(anchorView, options, selected"),
+                "mercado y ciudad se eligen con el menú anclado");
         Check.ok(edit.contains("R.string.edit_op_storage") && edit.contains("if (purchase)"),
                 "la ciudad de almacenamiento solo sale en compras");
         Check.ok(edit.contains("ManualOperationEdit.validQuantity")
@@ -294,7 +293,7 @@ final class MockupPhaseDTest {
                 "guardar llama al repositorio fuera del hilo principal");
         Check.ok(edit.contains("updateManualPurchase(")
                         && edit.contains("updateManualSale("),
-                "la pantalla usa los dos métodos del repositorio");
+                "la hoja usa los dos métodos del repositorio");
         Check.ok(edit.contains("R.string.ops_edit_ok")
                         && edit.contains("Ui.snackbar("),
                 "el éxito se confirma con snackbar «Operación actualizada»");
@@ -302,14 +301,16 @@ final class MockupPhaseDTest {
                 "los errores se muestran en snackbar rojo sin cerrar");
         Check.ok(edit.contains("setSaving(false)"),
                 "un error vuelve a habilitar el formulario");
-        Check.ok(edit.contains("}, 1200L);"),
-                "solo se cierra después del snackbar de éxito");
+        Check.ok(edit.contains("BottomSheetDialog")
+                        && edit.contains("dialog.dismiss()")
+                        && edit.contains("onSaved.run()"),
+                "el éxito cierra la hoja y avisa a la lista");
 
         String manifest = Fs.read("AndroidManifest.xml");
-        Check.ok(manifest.contains("android:name=\".ui.EditOperationActivity\""),
-                "EditOperationActivity está registrada en el manifiesto");
+        Check.ok(!manifest.contains("android:name=\".ui.EditOperationActivity\""),
+                "EditOperationActivity ya no está registrada en el manifiesto");
         Check.ok(manifest.contains("android:windowSoftInputMode=\"adjustResize\""),
-                "la pantalla de edición ajusta el tamaño con el teclado");
+                "la pantalla anfitriona sigue ajustándose con el teclado");
     }
 
     private static void wiring() throws IOException {

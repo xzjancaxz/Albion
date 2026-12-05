@@ -293,6 +293,9 @@ public final class TreePicker {
         activeRef = new WeakReference<TreePicker>(picker);
         Dropdown.markAnchor(anchor);
         root.addView(overlay);
+        // Mismo lenguaje visual que los demás selectores: el campo se resalta
+        // y su flecha ▾ pasa a ▴ mientras el árbol está abierto.
+        Dropdown.highlight(anchor);
         picker.loadTree();
     }
 
@@ -362,6 +365,7 @@ public final class TreePicker {
         if (activeRef.get() == this) {
             activeRef = new WeakReference<TreePicker>(null);
         }
+        Dropdown.restoreHighlight();
         if (current == null) {
             return;
         }

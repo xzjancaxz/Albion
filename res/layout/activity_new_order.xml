@@ -2,14 +2,31 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/m3_surface"
+    android:background="@android:color/transparent"
     android:orientation="vertical">
 
-    <include layout="@layout/view_appbar" />
+    <View
+        android:layout_width="34dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_handle" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="20dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginRight="20dp"
+        android:layout_marginBottom="10dp"
+        android:text="@string/new_order_title"
+        android:textColor="@color/m3_on_surface"
+        android:textSize="20sp"
+        android:textStyle="bold" />
 
     <!-- Panel único: el formulario se desplaza DENTRO de esta superficie
-         redondeada; la fila de volver queda fuera, como la cabecera del
-         paginador, y el panel termina 8dp antes de la barra del sistema. -->
+         redondeada. La hoja añade arriba el asa y el título, y deja el botón
+         «Colocar orden» fijo al pie, fuera del scroll. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -341,14 +358,19 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/new_place"
-                style="@style/Widget.Material3.Button"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="52dp"
-                android:text="@string/new_order_place" />
         </LinearLayout>
     </ScrollView>
     </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/new_place"
+        style="@style/Widget.Material3.Button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="20dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginRight="20dp"
+        android:layout_marginBottom="16dp"
+        android:minHeight="52dp"
+        android:text="@string/new_order_place" />
 </LinearLayout>

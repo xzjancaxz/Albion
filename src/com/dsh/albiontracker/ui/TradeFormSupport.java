@@ -72,12 +72,16 @@ public final class TradeFormSupport {
         if (activity == null || launcher == null) {
             return;
         }
+        final int[] filters = ownFilters != null && ownFilters.length >= 3
+                ? ownFilters : new int[]{-1, -1, -1};
         if (ownRoute == null) {
             SelectionState.clear();
-        } else {
+        } else if (ownRoute.length >= 4) {
             SelectionState.set(ownRoute[0], ownRoute[1], ownRoute[2], ownRoute[3]);
+        } else {
+            SelectionState.clear();
         }
-        SelectionState.setFilters(ownFilters[0], ownFilters[1], ownFilters[2]);
+        SelectionState.setFilters(filters[0], filters[1], filters[2]);
         try {
             Intent intent = new Intent(activity, CatalogActivity.class);
             intent.putExtra(CatalogActivity.EXTRA_PICK, true);

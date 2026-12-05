@@ -95,8 +95,10 @@ final class ModernizationTest {
             Check.ok(settings.contains("ActivityResultContracts.CreateDocument")
                             && settings.contains("ActivityResultContracts.OpenDocument"),
                     "las copias de seguridad usan Activity Result");
-            Check.ok(Fs.read(SRC + "/ui/NewOrderActivity.java")
-                            .contains("ActivityResultContracts.StartActivityForResult"),
+            Check.ok(Fs.read(SRC + "/ui/BaseActivity.java")
+                            .contains("ActivityResultContracts.StartActivityForResult")
+                            && Fs.read(SRC + "/ui/NewOrderSheet.java")
+                            .contains("pickCatalogItem("),
                     "el selector de objetos de Nueva orden usa Activity Result");
             Check.ok(Fs.read(SRC + "/ui/CalculatorActivity.java")
                             .contains("ActivityResultContracts.StartActivityForResult"),

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Data section (Summary, Activity, Trades, Capture and Settings tabs).
+    Data section (Capture, Activity, Trades, Summary and Settings tabs).
     Same names, same order and same format markers as res/values/strings_datos.xml.
     Albion proper nouns, in-game item ids and stored preference values are not translated.
 -->
@@ -192,6 +192,7 @@
     <string name="dt_settings_log_info">Information and above</string>
     <string name="dt_settings_log_debug">Debug</string>
     <string name="dt_settings_log_level">Log level</string>
+    <string name="dt_settings_log_field">Log level: %1$s ▾</string>
     <string name="dt_settings_logs">Logs</string>
     <string name="dt_settings_crashes">Crashes</string>
 

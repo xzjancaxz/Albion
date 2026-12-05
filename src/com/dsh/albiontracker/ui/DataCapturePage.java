@@ -26,7 +26,7 @@ import java.util.List;
 import java.util.TimeZone;
 
 /**
- * Página Captura dentro del pager de Datos.
+ * Página Resumen (sesiones y precios) dentro del pager de Datos.
  *
  * <p>Todo se lee de la base local y va en dos bloques dentro de un ÚNICO panel
  * redondeado: primero las <b>sesiones de captura</b> y después los <b>precios

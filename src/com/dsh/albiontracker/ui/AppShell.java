@@ -484,8 +484,7 @@ public final class AppShell {
 
         bindDrawerItem(view, R.id.drawer_item_home, TAB_MAIN, PagerActivity.class);
         bindDrawerItem(view, R.id.drawer_item_orders, TAB_ORDERS, PagerActivity.class);
-        bindDrawerAction(view, R.id.drawer_item_new_order,
-                new android.content.Intent(activity, NewOrderActivity.class));
+        bindDrawerNewOrder(view);
         bindDrawerAction(view, R.id.drawer_item_calc,
                 new android.content.Intent(activity, CalculatorActivity.class));
         bindDrawerItem(view, R.id.drawer_item_warehouse, TAB_WAREHOUSE, PagerActivity.class);
@@ -633,6 +632,34 @@ public final class AppShell {
                         });
                     }
                 });
+            }
+        });
+    }
+
+    /** Cablea «Nueva orden»: abre la hoja sobre la pantalla actual. */
+    private void bindDrawerNewOrder(View root) {
+        final View row = root.findViewById(R.id.drawer_item_new_order);
+        TextView item = drawerTitle(root, R.id.drawer_item_new_order);
+        if (row == null || item == null) {
+            return;
+        }
+        item.setTextColor(activity.getColor(R.color.m3_on_surface));
+        row.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                closePanel();
+                final int tab = currentTab;
+                Runnable refresh = null;
+                if (activity instanceof PagerActivity) {
+                    refresh = new Runnable() {
+                        @Override
+                        public void run() {
+                            ((PagerActivity) activity).showSection(tab);
+                        }
+                    };
+                }
+                NewOrderSheet.show(activity,
+                        activity.findViewById(android.R.id.content), refresh);
             }
         });
     }

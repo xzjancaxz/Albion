@@ -18,7 +18,6 @@ import com.dsh.albiontracker.data.Settings;
 import com.dsh.albiontracker.data.Stats;
 import com.dsh.albiontracker.data.Tax;
 import com.dsh.albiontracker.ui.CalculatorActivity;
-import com.dsh.albiontracker.ui.NewOrderActivity;
 import com.dsh.albiontracker.ui.Ui;
 import com.dsh.albiontracker.ui.DateDialog;
 import com.dsh.albiontracker.ui.GoldChart;

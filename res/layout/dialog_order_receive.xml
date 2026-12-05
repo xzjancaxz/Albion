@@ -17,6 +17,13 @@
         android:orientation="vertical"
         android:padding="18dp">
 
+        <View
+            android:layout_width="34dp"
+            android:layout_height="4dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_handle" />
+
         <TextView
             android:id="@+id/dlg_receive_icon"
             android:layout_width="42dp"

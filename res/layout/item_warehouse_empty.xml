@@ -3,7 +3,7 @@
     Estado vacío del Almacén (maqueta de diálogos): icono, título,
     explicación y acción. Es una fila del RecyclerView que el adaptador
     incluye solo cuando no hay existencias; el botón abre el alta de orden
-    (NewOrderActivity) para registrar una compra.
+    (NewOrderSheet) para registrar una compra.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"

@@ -214,25 +214,24 @@ final class ManualPurchaseTest {
     private static void screen() {
         String activity;
         try {
-            activity = Fs.read(SRC + "/ui/NewOrderActivity.java");
+            activity = Fs.read(SRC + "/ui/NewOrderSheet.java");
         } catch (IOException error) {
-            Check.ok(false, "no se pudo leer NewOrderActivity.java: " + error.getMessage());
+            Check.ok(false, "no se pudo leer NewOrderSheet.java: " + error.getMessage());
             return;
         }
 
         String taxMenu = between(activity, "private void showTaxMenu(",
                 "private void finishWithSnackbar(");
-        Check.ok(taxMenu.contains("ChoiceSheet.show("),
-                "el selector de impuesto es una hoja inferior");
-        Check.ok(taxMenu.contains("R.string.new_order_tax_title")
-                        && taxMenu.contains("R.string.tax_order_25_desc")
+        Check.ok(taxMenu.contains("Dropdown.attachAndOpen("),
+                "el selector de impuesto usa el menú anclado");
+        Check.ok(taxMenu.contains("R.string.tax_order_25_desc")
                         && taxMenu.contains("R.string.tax_direct_0_desc"),
-                "la hoja de impuesto explica cada opción");
+                "el menú de impuesto explica cada opción");
         Check.ok(!taxMenu.contains("EditText"),
-                "la hoja de impuesto no lleva buscador");
+                "el menú de impuesto no lleva buscador");
         Check.ok(taxMenu.contains("taxBp = index == 1 ? Tax.DIRECT_TAX_BP : Tax.ORDER_TAX_BP"),
                 "el selector de impuesto cambia el modo (directo 0 / orden 250)");
-        Check.ok(activity.contains("getString(R.string.tax_order_25), getString(R.string.tax_direct_0)"),
+        Check.ok(activity.contains("host.getString(R.string.tax_order_25), host.getString(R.string.tax_direct_0)"),
                 "el desplegable conserva las dos etiquetas de la 9.4.0");
 
         String total = between(activity, "private void updateTotal()",
@@ -254,7 +253,7 @@ final class ManualPurchaseTest {
                 "la compra directa avisa con ops_purchase_ok");
         Check.ok(place.contains("R.string.new_order_ok"),
                 "la orden avisa con new_order_ok");
-        Check.ok(activity.contains("Ui.snackbar(root, messageRes, 0, null)"),
+        Check.ok(activity.contains("Ui.snackbar(target, messageRes, 0, null)"),
                 "la confirmación de Nueva orden usa snackbar, no toast");
         Check.ok(!place.contains("addTrade("),
                 "la compra directa no usa el alta de trade genérica");

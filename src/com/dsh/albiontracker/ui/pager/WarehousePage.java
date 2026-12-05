@@ -8,7 +8,6 @@ import androidx.appcompat.app.AlertDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import android.content.DialogInterface;
-import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -33,9 +32,9 @@ import com.dsh.albiontracker.data.Settings;
 import com.dsh.albiontracker.data.Stock;
 import com.dsh.albiontracker.data.Tax;
 import com.dsh.albiontracker.ui.AppShell;
-import com.dsh.albiontracker.ui.ChoiceSheet;
+import com.dsh.albiontracker.ui.Dropdown;
 import com.dsh.albiontracker.ui.Icons;
-import com.dsh.albiontracker.ui.NewOrderActivity;
+import com.dsh.albiontracker.ui.NewOrderSheet;
 import com.dsh.albiontracker.ui.Ui;
 
 import java.util.ArrayList;
@@ -269,22 +268,31 @@ public final class WarehousePage extends BasePage {
         if (options == null || options.length == 0) {
             return;
         }
-        ChoiceSheet.show(field, R.string.orders_filter_label, options, null,
-                filterIndex(), new ChoiceSheet.OnPick() {
-                    @Override
-                    public void pick(int index) {
-                        String next = index <= 0 || marketKeys == null
-                                || index > marketKeys.length
-                                ? null : marketKeys[index - 1];
-                        if (next == null ? marketFilter == null
-                                : next.equals(marketFilter)) {
-                            return;
-                        }
-                        marketFilter = next;
-                        reload();
-                        bindHeader();
-                    }
-                });
+        Dropdown.attachAndOpen(field, new Dropdown.Items() {
+            @Override
+            public String[] get() {
+                return options;
+            }
+        }, new Dropdown.CurrentIndex() {
+            @Override
+            public int get() {
+                return filterIndex();
+            }
+        }, new Dropdown.OnPick() {
+            @Override
+            public void pick(int index) {
+                String next = index <= 0 || marketKeys == null
+                        || index > marketKeys.length
+                        ? null : marketKeys[index - 1];
+                if (next == null ? marketFilter == null
+                        : next.equals(marketFilter)) {
+                    return;
+                }
+                marketFilter = next;
+                reload();
+                bindHeader();
+            }
+        });
     }
 
     /** Menú de la ciudad de referencia, sin Mercado Negro. */
@@ -293,8 +301,8 @@ public final class WarehousePage extends BasePage {
         if (options.length == 0) {
             return;
         }
-        ChoiceSheet.show(field, R.string.ops_wh_city, options, null,
-                cityIndex(referenceCity), new ChoiceSheet.OnPick() {
+        Dropdown.attachAndOpen(field, options, cityIndex(referenceCity),
+                new Dropdown.OnPick() {
                     @Override
                     public void pick(int index) {
                         if (marketKeys == null || index < 0
@@ -310,6 +318,20 @@ public final class WarehousePage extends BasePage {
                         reload();
                     }
                 });
+    }
+
+    /** Abre la hoja reutilizable de Nueva orden sobre esta página. */
+    private void openNewOrder() {
+        final Activity activity = getActivity();
+        if (activity == null) {
+            return;
+        }
+        NewOrderSheet.show(activity, pageRoot, new Runnable() {
+            @Override
+            public void run() {
+                reload();
+            }
+        });
     }
 
     /** Índice de «Todas»/mercado activo dentro de {@link #marketOptions}. */
@@ -1551,11 +1573,7 @@ public final class WarehousePage extends BasePage {
             action.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View clicked) {
-                    final Activity activity = getActivity();
-                    if (activity == null) {
-                        return;
-                    }
-                    activity.startActivity(new Intent(activity, NewOrderActivity.class));
+                    openNewOrder();
                 }
             });
         }

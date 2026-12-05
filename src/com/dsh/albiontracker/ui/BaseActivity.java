@@ -1,6 +1,7 @@
 package com.dsh.albiontracker.ui;
 
 import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
@@ -12,6 +13,10 @@ import androidx.core.view.OnApplyWindowInsetsListener;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.activity.result.ActivityResult;
+import androidx.activity.result.ActivityResultCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 
 /**
@@ -50,6 +55,19 @@ public class BaseActivity extends AppCompatActivity {
         void onSwipe(boolean toRight);
     }
 
+    /** Resultado del selector de objetos que abrió una hoja. */
+    public interface ItemPickCallback {
+        void onItemPicked(String id, String name, int quality);
+
+        void onItemPickCancelled();
+    }
+
+    /** Lanzador del catálogo en modo selección, registrado una vez por pantalla. */
+    private ActivityResultLauncher<Intent> itemPickLauncher;
+
+    /** Quién espera el objeto elegido; se limpia al recibir el resultado. */
+    private ItemPickCallback pendingItemPick;
+
     protected GestureDetector swipeDetector;
     private SwipeListener swipeListener;
 
@@ -68,6 +86,30 @@ public class BaseActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        itemPickLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(),
+                new ActivityResultCallback<ActivityResult>() {
+                    @Override
+                    public void onActivityResult(ActivityResult result) {
+                        ItemPickCallback callback = pendingItemPick;
+                        pendingItemPick = null;
+                        if (callback == null) {
+                            return;
+                        }
+                        Intent data = result == null ? null : result.getData();
+                        String id = data == null ? null
+                                : data.getStringExtra(CatalogActivity.EXTRA_ITEM_ID);
+                        if (result == null || result.getResultCode() != RESULT_OK
+                                || id == null || id.length() == 0) {
+                            callback.onItemPickCancelled();
+                            return;
+                        }
+                        String name = data.getStringExtra(CatalogActivity.EXTRA_ITEM_NAME);
+                        int quality = Math.max(1, Math.min(5,
+                                data.getIntExtra(CatalogActivity.EXTRA_ITEM_QUALITY, 0)));
+                        callback.onItemPicked(id, name, quality);
+                    }
+                });
         swipeDetector = new GestureDetector(this, new SwipeGesture());
         // El gesto es solo un fling: mantener pulsado sigue siendo de las vistas.
         swipeDetector.setIsLongpressEnabled(false);
@@ -284,6 +326,34 @@ public class BaseActivity extends AppCompatActivity {
             }
         });
         animator.start();
+    }
+
+    /**
+     * Abre el catálogo en modo selección y devuelve el objeto elegido a la
+     * hoja que lo pidió. El lanzador vive en la Activity anfitriona porque es
+     * la única que puede registrar Activity Result antes de arrancar; así el
+     * selector sigue siendo una pantalla completa y no se abre una segunda
+     * hoja de Nueva orden.
+     */
+    public void pickCatalogItem(int errorRes, String[] ownRoute, int[] ownFilters,
+                                ItemPickCallback callback) {
+        if (callback == null) {
+            return;
+        }
+        pendingItemPick = callback;
+        TradeFormSupport.openItemPicker(this, itemPickLauncher, errorRes,
+                ownRoute, ownFilters);
+    }
+
+    @Override
+    protected void onDestroy() {
+        // Las hojas modales viven en la ventana de esta pantalla: se cierran
+        // antes de soltarla para no dejar una ventana (y su repositorio)
+        // colgando de una Activity muerta.
+        NewOrderSheet.dismissFor(this);
+        EditOperationSheet.dismissFor(this);
+        Dropdown.dismissFor(this);
+        super.onDestroy();
     }
 
     /** Convierte dp en píxeles con la densidad de la pantalla. */

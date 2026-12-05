@@ -3,7 +3,6 @@ package com.dsh.albiontracker.ui.pager;
 import android.app.Activity;
 import android.content.Context;
 import android.content.DialogInterface;
-import android.content.Intent;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -24,9 +23,9 @@ import com.dsh.albiontracker.R;
 import com.dsh.albiontracker.data.Operation;
 import com.dsh.albiontracker.data.Operations;
 import com.dsh.albiontracker.data.Repository;
-import com.dsh.albiontracker.ui.EditOperationActivity;
+import com.dsh.albiontracker.ui.EditOperationSheet;
 import com.dsh.albiontracker.ui.Icons;
-import com.dsh.albiontracker.ui.NewOrderActivity;
+import com.dsh.albiontracker.ui.NewOrderSheet;
 import com.dsh.albiontracker.ui.Ui;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -570,16 +569,19 @@ public final class OperationsPage extends BasePage {
         }
     }
 
-    /** Abre la pantalla de edición con el id y la tabla de la fila. */
+    /** Abre la hoja de edición con el id y la tabla de la fila. */
     private void openEditor(Operation operation) {
         Activity activity = getActivity();
         if (activity == null || operation == null || !operation.canEdit()) {
             return;
         }
-        Intent intent = new Intent(activity, EditOperationActivity.class);
-        intent.putExtra(EditOperationActivity.EXTRA_REF_TYPE, operation.refType);
-        intent.putExtra(EditOperationActivity.EXTRA_ID, operation.id);
-        activity.startActivity(intent);
+        EditOperationSheet.show(activity, operation.refType, operation.id, pageRoot,
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        reload();
+                    }
+                });
     }
 
     private void addEmpty(Activity activity) {
@@ -629,7 +631,12 @@ public final class OperationsPage extends BasePage {
             public void onClick(View view) {
                 final Activity host = getActivity();
                 if (host != null) {
-                    host.startActivity(new Intent(host, NewOrderActivity.class));
+                    NewOrderSheet.show(host, pageRoot, new Runnable() {
+                        @Override
+                        public void run() {
+                            reload();
+                        }
+                    });
                 }
             }
         });
