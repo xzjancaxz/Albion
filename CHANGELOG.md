@@ -5,6 +5,28 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), v
 > **Historial reiniciado en 9.0.0.** La serie 9 empieza aquí y no conserva el historial
 > anterior. Las entradas se cuentan desde la versión siguiente a la 9.0.0.
 
+## [9.4.1] - 2026-12-04
+
+Diálogos y hojas con el diseño de la maqueta.
+
+### Añadido
+- **Modificar orden** con pasos (±), atajos de precio y resumen en vivo de total y tasa.
+- **Recibir unidades** con máximo visible, pasos y atajos 1/3/todo.
+- **Vender, Poner en venta y Mover a ciudad** como hojas inferiores, con ficha del objeto,
+  pasos, atajos y desglose de impuesto/ganancia o tasa/recibo.
+- **Editar compras y ventas manuales** a pantalla completa; el stock se ajusta al guardar.
+- **Fecha de inicio** con calendario Material, avisos de precio con condición y atajos, y
+  clave API con ayuda y validación.
+- **Progreso** real en la sincronización de precios y barra mientras la captura graba.
+- Confirmaciones destructivas unificadas, con casilla en «Borrar todos los datos».
+
+### Cambiado
+- Los menús de mercado pasan a hojas sin buscador y sin Mercado Negro (está en Caerleon).
+- Los avisos de éxito son snackbars oscuros, no toasts.
+- Segmentados Compras/Ventas y 1D/7D/31D.
+
+Pruebas: 1737 comprobaciones automáticas.
+
 ## [9.4.0] - 2026-12-03
 
 Operaciones: el historial del mercado en una sola página.
