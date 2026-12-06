@@ -5,6 +5,27 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), v
 > **Historial reiniciado en 9.0.0.** La serie 9 empieza aquí y no conserva el historial
 > anterior. Las entradas se cuentan desde la versión siguiente a la 9.0.0.
 
+## [9.4.2] - 2026-12-05
+
+Menús, hojas y ajustes finos sobre la 9.4.1.
+
+### Añadido
+- **Menús desplegables anclados** con un diseño único: campo resaltado, opciones con
+  explicación, sin marcas de selección y sin cortes (abren enteros o con scroll).
+- **Hojas inferiores** para Editar operación y Nueva orden, ajustadas a su contenido.
+- **Operaciones**: chips de dos líneas con contador, auto-scroll, calendario y rangos
+  **1D / 7D / 31D** que filtran cifras y lista.
+- **Datos por servidor**: cada servidor guarda lo suyo; América conserva su base y
+  cambiar de servidor pide confirmación.
+- **Aviso de actualización** en Inicio, con recuadro junto al contador de días; el
+  diálogo y las novedades están rediseñados.
+
+### Corregido
+- Los importes de Operaciones ya no se recortan.
+- Los desplegables no dejan filas a medias y se cierran al cambiar de página.
+
+Pruebas: 1973 comprobaciones automáticas.
+
 ## [9.4.1] - 2026-12-04
 
 Diálogos y hojas con el diseño de la maqueta.
