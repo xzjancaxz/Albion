@@ -236,7 +236,7 @@ public final class WarehousePage extends BasePage {
     // Cabecera: filtro de ciudad, resumen y ciudad de referencia
     // ------------------------------------------------------------------
 
-    /** Engancha el filtro por ciudad y el botón «Cambiar ciudad». */
+    /** Engancha el filtro por ciudad y el selector de la ciudad de referencia. */
     private void wireHeader() {
         if (headerView == null) {
             return;
@@ -460,6 +460,17 @@ public final class WarehousePage extends BasePage {
                         Ui.money(stockTotalValue)));
             } else {
                 summary.setText(R.string.main_placeholder);
+            }
+        }
+        // El selector de ciudad muestra el valor actual de la ciudad de
+        // referencia, igual que un campo más de la cabecera.
+        final TextView cityValue = (TextView) headerView.findViewById(R.id.wh_city_value);
+        if (cityValue != null) {
+            final String label = marketLabel(referenceCity);
+            final String shown = label == null || label.length() == 0
+                    ? getString(R.string.main_placeholder) : label;
+            if (!shown.contentEquals(cityValue.getText())) {
+                cityValue.setText(shown);
             }
         }
         if (lotCountView != null) {

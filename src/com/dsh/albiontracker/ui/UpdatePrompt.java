@@ -9,8 +9,10 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
-import android.graphics.Color;
 import android.graphics.Typeface;
+import android.text.Spannable;
+import android.text.SpannableString;
+import android.text.style.StyleSpan;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.provider.Settings;
@@ -43,6 +45,12 @@ import java.util.List;
 public final class UpdatePrompt {
 
     private static final String PREFS = "update_state";
+
+    /**
+     * Líneas de «QUÉ CAMBIA» que se enseñan como máximo. Las notas de GitHub
+     * pueden ser muy largas; el diálogo se queda entre 4 y 6 viñetas.
+     */
+    private static final int MAX_NOTES = 5;
 
     /** Claves con la última actualización guardada entre arranques. */
     private static final String K_VERSION = "available_version";
@@ -413,25 +421,39 @@ public final class UpdatePrompt {
         if (!alive(activity) || update == null) {
             return;
         }
+        final int colorPrimary = activity.getColor(R.color.m3_primary);
+        final int colorOnPrimary = activity.getColor(R.color.m3_on_primary);
+        final int colorOnSurface = activity.getColor(R.color.m3_on_surface);
+        final int colorOnSurfaceVariant = activity.getColor(R.color.m3_on_surface_variant);
+        final int colorOutline = activity.getColor(R.color.m3_outline_variant);
+        final int colorSurfaceLow = activity.getColor(R.color.m3_surface_container_low);
+        final int colorSurfaceHigh = activity.getColor(R.color.m3_surface_container_high);
+        final int colorSecondary = activity.getColor(R.color.m3_secondary_container);
+        final int colorOnSecondary = activity.getColor(R.color.m3_on_secondary_container);
+        final int colorCardOutline = activity.getColor(R.color.m3_card_outline);
+        final int colorMuted = activity.getColor(R.color.text_muted);
+
         int pad = dp(activity, 20);
         LinearLayout body = new LinearLayout(activity);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setGravity(Gravity.CENTER_HORIZONTAL);
-        body.setPadding(pad, dp(activity, 18), pad, dp(activity, 6));
+        body.setPadding(pad, dp(activity, 20), pad, dp(activity, 6));
 
+        // Icono en círculo tonal: superficie alta de la paleta con el lila de
+        // la app. Ya no es el círculo violeta saturado de antes.
         TextView icon = new TextView(activity);
         icon.setText("\u2191");
-        icon.setTextSize(22f);
+        icon.setTextSize(24f);
         icon.setGravity(Gravity.CENTER);
-        icon.setTextColor(activity.getResources().getColor(R.color.purple, null));
-        icon.setBackground(oval(0xFF2A1C3D, 0xFF3B2A55, activity));
-        body.addView(icon, new LinearLayout.LayoutParams(dp(activity, 64), dp(activity, 64)));
+        icon.setTextColor(colorPrimary);
+        icon.setBackground(oval(colorSurfaceHigh, 0, activity));
+        body.addView(icon, new LinearLayout.LayoutParams(dp(activity, 52), dp(activity, 52)));
 
         TextView title = new TextView(activity);
         title.setText(R.string.upd_title);
-        title.setTextSize(18f);
+        title.setTextSize(20f);
         title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setTextColor(0xFFFFFFFF);
+        title.setTextColor(colorOnSurface);
         title.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -441,13 +463,14 @@ public final class UpdatePrompt {
         TextView sub = new TextView(activity);
         sub.setText(R.string.upd_sub);
         sub.setTextSize(13f);
-        sub.setTextColor(0xFF8F8F9C);
+        sub.setTextColor(colorOnSurfaceVariant);
         sub.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         subLp.topMargin = dp(activity, 6);
         body.addView(sub, subLp);
 
+        // Chips de versión: «Tienes X» → «Nueva Y», con la nueva resaltada.
         LinearLayout versions = new LinearLayout(activity);
         versions.setOrientation(LinearLayout.HORIZONTAL);
         versions.setGravity(Gravity.CENTER);
@@ -456,18 +479,27 @@ public final class UpdatePrompt {
         versionsLp.topMargin = dp(activity, 16);
         body.addView(versions, versionsLp);
         versions.addView(pill(activity, activity.getString(R.string.upd_current, current),
-                0xFF8F8F9C, 0xFF1B1B22, 0xFF26262F));
-        LinearLayout.LayoutParams newLp = new LinearLayout.LayoutParams(
+                colorOnSurfaceVariant, colorSurfaceLow, colorOutline));
+        TextView arrow = new TextView(activity);
+        arrow.setText("\u2192");
+        arrow.setTextSize(12f);
+        arrow.setTextColor(colorMuted);
+        arrow.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams arrowLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        newLp.leftMargin = dp(activity, 8);
+        arrowLp.leftMargin = dp(activity, 8);
+        arrowLp.rightMargin = dp(activity, 8);
+        versions.addView(arrow, arrowLp);
         versions.addView(pill(activity, activity.getString(R.string.upd_new, update.version),
-                0xFFD8B4FE, 0xFF1D1530, 0xFF4A3A66), newLp);
+                colorOnSecondary, colorSecondary, colorPrimary));
 
+        // Tarjeta «QUÉ CAMBIA»: viñetas con punto lila, espaciado cómodo y un
+        // máximo de líneas para que las notas largas no llenen el diálogo.
         String notes = cleanNotes(update.notes);
         if (notes.length() > 0) {
             LinearLayout box = new LinearLayout(activity);
             box.setOrientation(LinearLayout.VERTICAL);
-            box.setBackground(rounded(0xFF1B1B22, 16, 0xFF26262F, activity));
+            box.setBackground(rounded(colorSurfaceLow, 18, colorCardOutline, activity));
             box.setPadding(dp(activity, 16), dp(activity, 14), dp(activity, 16), dp(activity, 14));
             LinearLayout.LayoutParams boxLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -477,25 +509,40 @@ public final class UpdatePrompt {
             TextView label = new TextView(activity);
             label.setText(R.string.upd_changes);
             label.setTextSize(11f);
+            label.setTypeface(Typeface.DEFAULT_BOLD);
             label.setLetterSpacing(0.12f);
-            label.setTextColor(0xFF8F8F9C);
+            label.setTextColor(colorMuted);
             box.addView(label);
 
             String[] lines = notes.split("\n");
             int shown = 0;
-            for (int i = 0; i < lines.length && shown < 4; i++) {
+            for (int i = 0; i < lines.length && shown < MAX_NOTES; i++) {
                 String line = lines[i].trim();
                 if (line.length() == 0) {
                     continue;
                 }
-                TextView item = new TextView(activity);
-                item.setText("\u00b7  " + line);
-                item.setTextSize(13f);
-                item.setTextColor(0xFFDCDCE4);
+                LinearLayout item = new LinearLayout(activity);
+                item.setOrientation(LinearLayout.HORIZONTAL);
                 LinearLayout.LayoutParams itemLp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                itemLp.topMargin = shown == 0 ? dp(activity, 10) : dp(activity, 6);
+                itemLp.topMargin = shown == 0 ? dp(activity, 10) : dp(activity, 7);
                 box.addView(item, itemLp);
+
+                View dot = new View(activity);
+                dot.setBackground(oval(colorPrimary, 0, activity));
+                LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(
+                        dp(activity, 6), dp(activity, 6));
+                dotLp.topMargin = dp(activity, 6);
+                dotLp.rightMargin = dp(activity, 9);
+                item.addView(dot, dotLp);
+
+                TextView text = new TextView(activity);
+                text.setText(styledBullet(line));
+                text.setTextSize(12f);
+                text.setLineSpacing(0f, 1.15f);
+                text.setTextColor(colorOnSurfaceVariant);
+                item.addView(text, new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
                 shown++;
             }
         }
@@ -509,14 +556,13 @@ public final class UpdatePrompt {
                 activity, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(100);
         bar.setIndeterminate(true);
-        bar.setProgressTintList(android.content.res.ColorStateList.valueOf(
-                activity.getResources().getColor(R.color.purple, null)));
+        bar.setProgressTintList(android.content.res.ColorStateList.valueOf(colorPrimary));
         progressBox.addView(bar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 8)));
         final TextView status = new TextView(activity);
         status.setText(R.string.upd_downloading_np);
         status.setTextSize(12f);
-        status.setTextColor(0xFF8F8F9C);
+        status.setTextColor(colorOnSurfaceVariant);
         status.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams statusLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -527,44 +573,58 @@ public final class UpdatePrompt {
         progressLp.topMargin = dp(activity, 18);
         panel.addView(progressBox, progressLp);
 
-        // Botón principal.
+        // Botón principal: lila de la app (m3_primary) con texto m3_on_primary
+        // e icono de descarga.
         TextView now = new TextView(activity);
         now.setText(R.string.upd_now);
         now.setTextSize(15f);
         now.setTypeface(Typeface.DEFAULT_BOLD);
-        now.setTextColor(Color.WHITE);
+        now.setTextColor(colorOnPrimary);
         now.setGravity(Gravity.CENTER);
-        now.setBackground(rounded(activity.getResources().getColor(R.color.purple, null),
-                16, 0, activity));
+        // Icono en línea con el texto (centrado con él), no pegado al borde
+        // del botón: con drawable compuesto se recortaba en la esquina.
+        android.graphics.drawable.Drawable download =
+                activity.getDrawable(R.drawable.ic_update_download);
+        if (download != null) {
+            int side = dp(activity, 18);
+            download.setBounds(0, 0, side, side);
+            android.text.SpannableString label = new android.text.SpannableString(
+                    "   " + activity.getString(R.string.upd_now));
+            label.setSpan(new android.text.style.ImageSpan(download,
+                            android.text.style.ImageSpan.ALIGN_CENTER),
+                    0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            now.setText(label);
+        }
+        now.setBackground(rounded(colorPrimary, 26, 0, activity));
         LinearLayout.LayoutParams nowLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 48));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 52));
         nowLp.topMargin = dp(activity, 18);
         panel.addView(now, nowLp);
 
         TextView later = new TextView(activity);
         later.setText(R.string.upd_later);
         later.setTextSize(14f);
-        later.setTextColor(0xFF8F8F9C);
+        later.setTextColor(colorOnSurfaceVariant);
         later.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams laterLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 46));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 48));
         laterLp.topMargin = dp(activity, 4);
         panel.addView(later, laterLp);
 
         TextView github = new TextView(activity);
         github.setText(R.string.upd_github);
-        github.setTextSize(12f);
-        github.setTextColor(0xFFB794F6);
+        github.setTextSize(13f);
+        github.setTextColor(colorMuted);
         github.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams githubLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 44));
         githubLp.topMargin = dp(activity, 2);
         panel.addView(github, githubLp);
 
         TextView note = new TextView(activity);
         note.setText(R.string.upd_note);
         note.setTextSize(11f);
-        note.setTextColor(0xFF5E5E6E);
+        note.setTextColor(colorMuted);
         note.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams noteLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -765,7 +825,14 @@ public final class UpdatePrompt {
         later.setEnabled(true);
     }
 
-    /** Quita marcas de Markdown y deja las primeras líneas legibles. */
+    /**
+     * Quita marcas de Markdown y deja las primeras líneas legibles.
+     *
+     * <p>Los encabezados de GitHub («## What's Changed») y la línea de «Full
+     * Changelog» no son cambios: se saltan. Los marcadores de lista se quitan
+     * sin comerse el `**` de la negrita, que se aplica en el diálogo con
+     * {@link #styledBullet(String)}.</p>
+     */
     static String cleanNotes(String notes) {
         if (notes == null) {
             return "";
@@ -773,11 +840,19 @@ public final class UpdatePrompt {
         StringBuilder out = new StringBuilder();
         String[] lines = notes.replace("\r", "").split("\n");
         int added = 0;
-        for (int i = 0; i < lines.length && added < 4; i++) {
+        for (int i = 0; i < lines.length && added < MAX_NOTES; i++) {
             String line = lines[i].trim();
-            while (line.startsWith("#") || line.startsWith("-")
-                    || line.startsWith("*") || line.startsWith(">")) {
+            if (line.length() == 0 || line.startsWith("#")
+                    || line.indexOf("Full Changelog") >= 0
+                    || line.startsWith("http")) {
+                continue;
+            }
+            while (line.startsWith(">")) {
                 line = line.substring(1).trim();
+            }
+            if (line.startsWith("- ") || line.startsWith("* ")
+                    || line.startsWith("\u2022 ")) {
+                line = line.substring(2).trim();
             }
             if (line.length() == 0) {
                 continue;
@@ -792,6 +867,45 @@ public final class UpdatePrompt {
             added++;
         }
         return out.toString();
+    }
+
+    /**
+     * Pinta una viñeta convirtiendo los tramos `**negrita**` de las notas en
+     * negrita real y quitando los asteriscos. Sin marcas, devuelve el texto
+     * tal cual.
+     */
+    private static CharSequence styledBullet(String source) {
+        if (source == null || source.length() == 0) {
+            return "";
+        }
+        StringBuilder visible = new StringBuilder();
+        java.util.ArrayList<int[]> ranges = new java.util.ArrayList<int[]>();
+        boolean bold = false;
+        int start = 0;
+        for (int i = 0; i < source.length(); i++) {
+            char value = source.charAt(i);
+            if (value == '*' && i + 1 < source.length()
+                    && source.charAt(i + 1) == '*') {
+                if (bold) {
+                    if (visible.length() > start) {
+                        ranges.add(new int[]{start, visible.length()});
+                    }
+                } else {
+                    start = visible.length();
+                }
+                bold = !bold;
+                i++;
+            } else {
+                visible.append(value);
+            }
+        }
+        SpannableString out = new SpannableString(visible.toString());
+        for (int i = 0; i < ranges.size(); i++) {
+            int[] range = ranges.get(i);
+            out.setSpan(new StyleSpan(Typeface.BOLD), range[0], range[1],
+                    Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return out;
     }
 
     private static void open(Activity activity, String url) {

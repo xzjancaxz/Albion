@@ -7,7 +7,7 @@
     <string name="upd_changes">QUÉ CAMBIA</string>
     <string name="upd_now">Actualizar ahora</string>
     <string name="upd_later">Ahora no</string>
-    <string name="upd_github">Ver en GitHub</string>
+    <string name="upd_github">Ver en GitHub ↗</string>
     <string name="upd_note">Se descarga el APK oficial de GitHub. Al instalarlo se conservan tus datos.</string>
     <string name="upd_notice_title">Actualización disponible</string>
     <string name="upd_notice_detail">Ya está la versión %1$s.</string>
@@ -23,6 +23,8 @@
     <string name="upd_install_error">No se pudo abrir el instalador</string>
     <string name="upd_install_no_installer">No hay un instalador del sistema disponible para abrir el APK</string>
     <string name="upd_install_permission">Permite instalar apps de esta fuente y vuelve a intentar la actualización</string>
-    <!-- Recuadro compacto de Inicio, junto al contador de días. -->
-    <string name="main_update_available">Actualización disponible · v%1$s</string>
+    <!-- Recuadro compacto de Inicio, junto al contador de días: título y
+         versión en dos líneas. -->
+    <string name="main_update_title">Actualización disponible</string>
+    <string name="main_update_version">v%1$s</string>
 </resources>

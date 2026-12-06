@@ -132,11 +132,12 @@ public final class NewOrderSheet {
 
         final View content = LayoutInflater.from(host)
                 .inflate(R.layout.activity_new_order, null);
-        // La hoja ocupa el alto disponible menos un pequeño margen superior:
-        // así el formulario se desplaza dentro cuando aparece el teclado.
+        // La hoja mide lo que mide su contenido: el formulario no se estira a
+        // pantalla completa. Solo si el contenido (o el teclado) no cabe, el
+        // ScrollView interior se recorta y desplaza.
         content.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT));
+                ViewGroup.LayoutParams.WRAP_CONTENT));
 
         marketField = (TextView) content.findViewById(R.id.new_market);
         taxField = (TextView) content.findViewById(R.id.new_tax);
@@ -286,10 +287,21 @@ public final class NewOrderSheet {
         resizeForKeyboard(dialog);
         dialog.show();
         BottomSheetBehavior<?> behavior = dialog.getBehavior();
-        behavior.setFitToContents(false);
+        // Ajustada al contenido: con fitToContents el alto de la hoja es el del
+        // contenido (anclado abajo). El tope de altura deja un margen arriba y,
+        // si el teclado reduce la ventana, BottomSheetBehavior vuelve a medir y
+        // el ScrollView interior se desplaza sin dejar hueco.
+        behavior.setFitToContents(true);
         behavior.setSkipCollapsed(true);
-        behavior.setExpandedOffset(swipeDp(32));
+        behavior.setMaxHeight(maxSheetHeight());
         behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
+    }
+
+    /** Altura máxima de la hoja: la pantalla menos el margen superior. */
+    private int maxSheetHeight() {
+        int screen = host.getResources().getDisplayMetrics().heightPixels;
+        int margin = swipeDp(32);
+        return screen > margin ? screen - margin : screen;
     }
 
     /** Cierra la hoja si sigue abierta en esa pantalla (al destruirla). */

@@ -55,9 +55,9 @@ final class MockupPhaseCTest {
         Check.ok(menu.contains("bg_input_open") && menu.contains("▴")
                         && menu.contains("lastIndexOf('▾')"),
                 "el campo se resalta y la flecha pasa de ▾ a ▴");
-        Check.ok(menu.contains("MAX_HEIGHT_DP") && menu.contains("dropUp")
+        Check.ok(menu.contains("MAX_HEIGHT_DP") && menu.contains("DropdownFit.plan(")
                         && menu.contains("ScrollView"),
-                "el menú limita su alto con scroll y se abre hacia arriba si no cabe");
+                "el menú mide el hueco real y limita su alto con scroll");
     }
 
     // ------------------------------------------------------------------

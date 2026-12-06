@@ -26,6 +26,7 @@ import androidx.fragment.app.FragmentTransaction;
 
 import com.dsh.albiontracker.R;
 import com.dsh.albiontracker.ui.AppShell;
+import com.dsh.albiontracker.ui.Dropdown;
 import com.dsh.albiontracker.ui.BaseActivity;
 
 /**
@@ -217,6 +218,8 @@ public final class PagerActivity extends BaseActivity {
         pager.setOnPageChangedListener(new SwipePager.OnPageChangedListener() {
             @Override
             public void onPageChanged(int index) {
+                // Un menú anclado no debe sobrevivir al cambio de página.
+                Dropdown.dismiss();
                 ensurePage(index);
                 ensurePage(index + 1);
                 ensurePage(index - 1);
@@ -355,11 +358,7 @@ public final class PagerActivity extends BaseActivity {
             if (notes.length() == 0) {
                 return;
             }
-            new MaterialAlertDialogBuilder(this)
-                    .setTitle(getString(R.string.whats_new_title, version))
-                    .setMessage(notes)
-                    .setPositiveButton(R.string.settings_changelog_close, null)
-                    .show();
+            com.dsh.albiontracker.ui.ChangelogDialog.show(this, version);
         } catch (Exception error) {
             AppLog.failure("PagerActivity", "PagerActivity#showWhatsNew", error);
             // Sin datos de versión: no se muestra nada.
@@ -728,6 +727,8 @@ public final class PagerActivity extends BaseActivity {
     @Override
     protected void onPause() {
         keepAliveHandler.removeCallbacks(keepAliveTick);
+        // Ningún menú anclado puede quedar flotando al salir de la pantalla.
+        Dropdown.dismiss();
         super.onPause();
     }
 

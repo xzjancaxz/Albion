@@ -55,8 +55,10 @@ public class HomePage extends BasePage {
     private MaterialDatePicker<Long> dateDialog;
 
     private TextView dayPill;
-    /** Recuadro compacto «Actualización disponible · vX.Y.Z» de la fila del día. */
-    private TextView updateBanner;
+    /** Recuadro compacto «Actualización disponible / vX.Y.Z» de la fila del día. */
+    private View updateBanner;
+    /** Línea de la versión dentro del recuadro de actualización. */
+    private TextView updateVersion;
     /** Aviso de actualización: se quita en {@link #onDestroyView()}. */
     private UpdatePrompt.Listener updateListener;
     private TextView kpiMarket;
@@ -106,7 +108,8 @@ public class HomePage extends BasePage {
         settings = new Settings(activity);
 
         dayPill = (TextView) root.findViewById(R.id.main_day_pill);
-        updateBanner = (TextView) root.findViewById(R.id.main_update_banner);
+        updateBanner = root.findViewById(R.id.main_update_banner);
+        updateVersion = (TextView) root.findViewById(R.id.main_update_version);
         if (updateBanner != null) {
             updateBanner.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -190,6 +193,7 @@ public class HomePage extends BasePage {
         }
         dayPill = null;
         updateBanner = null;
+        updateVersion = null;
         kpiMarket = null;
         kpiWarehouse = null;
         kpiEstimated = null;
@@ -428,7 +432,8 @@ public class HomePage extends BasePage {
      * actualización, {@link UpdatePrompt} avisa con {@code null} y se oculta.
      */
     private void bindUpdateBanner() {
-        final TextView banner = updateBanner;
+        final View banner = updateBanner;
+        final TextView version = updateVersion;
         final Activity activity = getActivity();
         if (banner == null || activity == null || !alive()) {
             return;
@@ -439,7 +444,9 @@ public class HomePage extends BasePage {
             banner.setVisibility(View.GONE);
             return;
         }
-        banner.setText(getString(R.string.main_update_available, update.version));
+        if (version != null) {
+            version.setText(getString(R.string.main_update_version, update.version));
+        }
         banner.setVisibility(View.VISIBLE);
     }
 

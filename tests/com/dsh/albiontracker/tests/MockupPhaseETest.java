@@ -51,9 +51,9 @@ final class MockupPhaseETest {
                         && menu.contains("paint.measureText"),
                 "el ancho mínimo legible evita partir los títulos");
         Check.ok(menu.contains("MAX_HEIGHT_DP")
-                        && menu.contains("dropUp")
+                        && menu.contains("DropdownFit.plan(")
                         && menu.contains("ScrollView"),
-                "el menú limita su alto con scroll y se abre hacia arriba si no cabe");
+                "el menú mide el hueco real y limita su alto con scroll");
 
         String trades = Fs.read(SRC + "/ui/DataTradesPage.java");
         Check.ok(trades.contains("Dropdown.attachAndOpen(view, MARKETS")

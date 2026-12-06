@@ -50,7 +50,10 @@
                 android:textSize="11sp"
                 android:textStyle="bold" />
 
-            <TextView
+            <!-- Recuadro compacto de actualización: icono tonal, dos líneas
+                 (texto + versión) y chevron. Comparte fila con el contador de
+                 días para no crear otra sección ni tapar los KPI. -->
+            <LinearLayout
                 android:id="@+id/main_update_banner"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -58,17 +61,64 @@
                 android:layout_weight="1"
                 android:background="@drawable/bg_update_banner"
                 android:clickable="true"
-                android:ellipsize="end"
                 android:focusable="true"
-                android:maxLines="2"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
                 android:paddingLeft="8dp"
-                android:paddingTop="4dp"
+                android:paddingTop="5dp"
                 android:paddingRight="8dp"
-                android:paddingBottom="4dp"
-                android:textColor="@color/m3_on_primary_container"
-                android:textSize="10sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
+                android:paddingBottom="5dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:background="@drawable/bg_chip"
+                    android:contentDescription="@null"
+                    android:gravity="center"
+                    android:text="↑"
+                    android:textColor="@color/m3_primary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="8dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/main_update_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="@string/main_update_title"
+                        android:textColor="@color/m3_on_surface"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/main_update_version"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="@string/main_placeholder"
+                        android:textColor="@color/m3_on_surface_variant"
+                        android:textSize="10sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="6dp"
+                    android:contentDescription="@null"
+                    android:text="›"
+                    android:textColor="@color/m3_on_surface_variant"
+                    android:textSize="16sp" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 

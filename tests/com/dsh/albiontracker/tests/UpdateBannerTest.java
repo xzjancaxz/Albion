@@ -63,6 +63,8 @@ final class UpdateBannerTest {
             String home = Fs.read(SRC + "/ui/pager/HomePage.java");
             Check.ok(home.contains("R.id.main_update_banner"),
                     "Inicio busca el recuadro de actualización");
+            Check.ok(home.contains("R.id.main_update_version"),
+                    "Inicio rellena la segunda línea con la versión");
             Check.ok(home.contains("UpdatePrompt.showAvailable(host)"),
                     "tocar el recuadro abre el diálogo existente");
             Check.ok(home.contains("UpdatePrompt.addListener(updateListener)")
@@ -71,24 +73,41 @@ final class UpdateBannerTest {
             Check.ok(home.contains("banner.setVisibility(View.VISIBLE)")
                             && home.contains("banner.setVisibility(View.GONE)"),
                     "el recuadro aparece solo con actualización y se oculta sin ella");
-            Check.ok(home.contains("R.string.main_update_available"),
-                    "el recuadro usa el texto acordado");
+            Check.ok(home.contains("R.string.main_update_version"),
+                    "el recuadro usa los textos acordados");
 
             String layout = Fs.read("res/layout/activity_main.xml");
             int day = layout.indexOf("@+id/main_day_pill");
             int banner = layout.indexOf("@+id/main_update_banner");
             Check.ok(day >= 0 && banner > day,
                     "el recuadro va junto a la fila del contador de días");
-            Check.ok(layout.substring(banner, Math.min(layout.length(), banner + 1000))
-                            .contains("android:visibility=\"gone\""),
+            String bannerBlock = layout.substring(banner,
+                    Math.min(layout.length(), banner + 3200));
+            Check.ok(bannerBlock.contains("android:visibility=\"gone\""),
                     "el recuadro nace oculto en el layout");
+            Check.ok(bannerBlock.contains("android:orientation=\"horizontal\""),
+                    "el recuadro es una fila con icono, textos y chevron");
+            Check.ok(bannerBlock.contains("android:text=\"↑\""),
+                    "el recuadro lleva el icono ↑");
+            Check.ok(bannerBlock.contains("@+id/main_update_title"),
+                    "el recuadro tiene la primera línea «Actualización disponible»");
+            Check.ok(bannerBlock.contains("@+id/main_update_version"),
+                    "el recuadro tiene la segunda línea con la versión");
+            Check.ok(bannerBlock.contains("android:text=\"›\""),
+                    "el recuadro lleva el chevron ›");
 
             String es = Fs.read("res/values/strings_update.xml");
             String en = Fs.read("res/values-en/strings.xml");
-            Check.ok(es.contains("name=\"main_update_available\">Actualización disponible · v%1$s<"),
-                    "el texto español es «Actualización disponible · vX.Y.Z»");
-            Check.ok(en.contains("name=\"main_update_available\">Update available · v%1$s<"),
+            Check.ok(es.contains("name=\"main_update_title\">Actualización disponible<"),
+                    "el título español es «Actualización disponible»");
+            Check.ok(es.contains("name=\"main_update_version\">v%1$s<"),
+                    "la segunda línea española es «vX.Y.Z»");
+            Check.ok(en.contains("name=\"main_update_title\">Update available<"),
                     "el texto inglés acompaña al español");
+            Check.ok(en.contains("name=\"main_update_version\">v%1$s<"),
+                    "la versión se ve igual en los dos idiomas");
+            Check.ok(!es.contains("main_update_available"),
+                    "el recuadro de una sola línea ya no se usa");
         } catch (java.io.IOException error) {
             Check.ok(false, "no se pudo leer el aviso de actualización: "
                     + error.getMessage());

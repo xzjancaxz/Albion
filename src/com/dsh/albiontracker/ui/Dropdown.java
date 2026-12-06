@@ -42,8 +42,12 @@ import java.lang.ref.WeakReference;
  *       ({@code details}).</li>
  *   <li><b>Sin marca de verificación</b>: la opción activa se marca con una barra lila a la
  *       izquierda y el fondo resaltado.</li>
- *   <li>Altura máxima con scroll y, si no cabe hacia abajo, se abre hacia
- *       arriba. Nunca se sale de la pantalla.</li>
+ *   <li>Antes de abrir se mide el contenido y el hueco real arriba y abajo
+ *       ({@link DropdownFit}): si cabe entero se abre entero; si no, se abre
+ *       hacia el lado con más espacio, con altura máxima y scroll. La altura
+ *       se recorta a filas completas: el primer y el último elemento visibles
+ *       nunca quedan a medias. Los bordes son los de la pantalla y, dentro de
+ *       una hoja inferior, los de la propia hoja.</li>
  * </ul>
  */
 public final class Dropdown {
@@ -71,7 +75,7 @@ public final class Dropdown {
     /** Ancho mínimo del menú para que los títulos se lean enteros. */
     private static final int MIN_WIDTH_DP = 176;
 
-    /** Alto máximo del menú; si hay más opciones, se desplaza. */
+    /** Alto máximo por diseño; si hay más opciones, se desplaza. */
     private static final int MAX_HEIGHT_DP = 340;
 
     /** Ancho de la barra lila que marca la opción activa. */
@@ -277,8 +281,6 @@ public final class Dropdown {
         final LinearLayout column = new LinearLayout(activity);
         column.setOrientation(LinearLayout.VERTICAL);
         column.setPadding(menuPad, menuPad, menuPad, menuPad);
-        column.setBackgroundResource(R.drawable.bg_dropdown);
-        column.setElevation(dp(activity, 10));
 
         for (int i = 0; i < items.length; i++) {
             final int index = i;
@@ -438,7 +440,18 @@ public final class Dropdown {
         // "parpadeo" que parecía una carga).
         column.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
-        int height = column.getMeasuredHeight();
+        int contentHeight = column.getMeasuredHeight();
+
+        // Alto real de cada fila con el ancho definitivo: con él se elige una
+        // altura visible de filas COMPLETAS (nunca una fila a medias).
+        int rowWidth = Math.max(0, width - menuPad * 2);
+        int[] rowHeights = new int[column.getChildCount()];
+        for (int i = 0; i < rowHeights.length; i++) {
+            View row = column.getChildAt(i);
+            row.measure(View.MeasureSpec.makeMeasureSpec(rowWidth, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            rowHeights[i] = row.getMeasuredHeight();
+        }
 
         int x = anchorLeft;
         if (x + width > boundRight - gap) {
@@ -448,36 +461,28 @@ public final class Dropdown {
             x = boundLeft + gap;
         }
 
-        // Se elige el lado con más hueco y, si aun así no cabe, la lista se
-        // desplaza dentro de ese hueco. Nunca se sale de la pantalla.
-        int spaceAbove = Math.max(0, y - boundTop - gap * 2);
-        int spaceBelow = Math.max(0, boundBottom - y - anchorHeight - gap * 2);
-        boolean dropUp = height > spaceBelow && spaceAbove >= spaceBelow;
-        int available = dropUp ? spaceAbove : spaceBelow;
-        int visibleHeight = Math.min(height, Math.min(available,
-                dp(activity, MAX_HEIGHT_DP)));
-        if (visibleHeight < dp(activity, 44) && available > 0) {
-            // Queda muy poco hueco: se usa el máximo disponible aunque sea
-            // pequeño, para no tapar el campo entero.
-            visibleHeight = Math.min(height, available);
-        }
+        // Regla única de apertura: cabe entero, o se abre al lado con más
+        // hueco con altura máxima y scroll. Los bordes son los de la pantalla
+        // y, dentro de una hoja inferior, los de la propia hoja.
+        DropdownFit.Plan plan = DropdownFit.plan(
+                y, y + anchorHeight, boundTop, boundBottom, gap,
+                contentHeight, rowHeights, menuPad, dp(activity, MAX_HEIGHT_DP));
+        int visibleHeight = plan.height;
 
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(width, visibleHeight);
         lp.leftMargin = x;
-        int top = dropUp ? y - visibleHeight - gap : y + anchorHeight + gap;
-        if (top < boundTop + gap) {
-            top = boundTop + gap;
-        }
-        if (top + visibleHeight > boundBottom - gap) {
-            top = Math.max(boundTop + gap, boundBottom - gap - visibleHeight);
-        }
-        lp.topMargin = top;
+        lp.topMargin = plan.top;
 
         // La lista puede ser más alta que el hueco: se desplaza, en vez de
         // salirse del diálogo.
         ScrollView scroller = new ScrollView(activity);
         scroller.setFillViewport(false);
-        scroller.setVerticalScrollBarEnabled(false);
+        scroller.setVerticalScrollBarEnabled(plan.scroll);
+        // El fondo y la sombra van en el ScrollView, no en la columna: así el
+        // borde redondeado se ve aunque la lista esté desplazada y el corte no
+        // pinte una esquina suelta. La columna queda transparente dentro.
+        scroller.setBackgroundResource(R.drawable.bg_dropdown);
+        scroller.setElevation(dp(activity, 10));
         scroller.addView(column, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT));

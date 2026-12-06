@@ -137,11 +137,18 @@ public final class EditOperationSheet {
         resizeForKeyboard(dialog);
         dialog.show();
         BottomSheetBehavior<?> behavior = dialog.getBehavior();
-        behavior.setFitToContents(false);
+        behavior.setFitToContents(true);
         behavior.setSkipCollapsed(true);
-        behavior.setExpandedOffset(dp(32));
+        behavior.setMaxHeight(maxSheetHeight());
         behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
         loadOperation();
+    }
+
+    /** Altura máxima de la hoja: la pantalla menos el margen superior. */
+    private int maxSheetHeight() {
+        int screen = host.getResources().getDisplayMetrics().heightPixels;
+        int margin = dp(32);
+        return screen > margin ? screen - margin : screen;
     }
 
     /** Cierra la hoja si sigue abierta en esa pantalla (al destruirla). */
@@ -238,14 +245,15 @@ public final class EditOperationSheet {
         top.addView(saveTop);
 
         ScrollView scroll = new ScrollView(host);
-        scroll.setFillViewport(true);
+        scroll.setFillViewport(false);
         scroll.setBackgroundColor(host.getColor(R.color.m3_surface));
         body = new LinearLayout(host);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(16), dp(16), dp(16), dp(16));
         scroll.addView(body);
         root.addView(scroll, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
 
         LinearLayout footer = new LinearLayout(host);
         footer.setOrientation(LinearLayout.HORIZONTAL);
@@ -290,11 +298,12 @@ public final class EditOperationSheet {
         footer.addView(saveBottom, new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        // La hoja ocupa el alto disponible menos un pequeño margen superior:
-        // así el cuerpo se desplaza dentro cuando aparece el teclado.
+        // La hoja se ajusta al contenido: ni pantalla completa ni hueco vacío
+        // bajo el pie. Con el teclado abierto, el ScrollView del cuerpo se
+        // recorta a la altura máxima y desplaza el formulario.
         root.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT));
+                ViewGroup.LayoutParams.WRAP_CONTENT));
 
         showLoading();
         return root;

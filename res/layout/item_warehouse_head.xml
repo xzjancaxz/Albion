@@ -2,11 +2,11 @@
 <!--
     Cabecera del Almacén (9.4.0).
 
-    Una sola fila con el filtro de ciudad («Todas las ciudades») y el botón
-    «Cambiar ciudad», que fija la ciudad de referencia para valorar el stock.
-    Debajo, el resumen «n objetos · coste X». Antes había dos chips separados
-    (lotes y valor total); ahora el resumen los funde en la línea que pide la
-    9.4.0.
+    Una sola fila con el filtro de ciudad («Todas las ciudades») y el selector
+    de la ciudad de referencia, que valora el stock. Los dos se ven como
+    campos: mismo fondo, mismo borde y mismo alto. Debajo, el resumen
+    «n objetos · coste X». Antes había dos chips separados (lotes y valor
+    total); ahora el resumen los funde en la línea que pide la 9.4.0.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -55,22 +55,42 @@
                 android:textSize="14sp" />
         </LinearLayout>
 
-        <TextView
+        <!-- Ciudad de referencia: un selector más, no un botón dorado. Mismo
+             fondo, borde y alto que el filtro de la izquierda; al pulsarlo
+             abre el menú anclado de ciudad. -->
+        <LinearLayout
             android:id="@+id/wh_change_city"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginLeft="8dp"
-            android:background="@drawable/bg_chip"
+            android:background="@drawable/bg_input"
             android:clickable="true"
+            android:contentDescription="@string/ops_wh_change_city"
             android:focusable="true"
-            android:gravity="center"
+            android:gravity="center_vertical"
             android:minHeight="44dp"
+            android:orientation="horizontal"
             android:paddingLeft="12dp"
-            android:paddingRight="12dp"
-            android:text="@string/ops_wh_change_city"
-            android:textColor="@color/gold"
-            android:textSize="12sp"
-            android:textStyle="bold" />
+            android:paddingRight="12dp">
+
+            <TextView
+                android:id="@+id/wh_city_value"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/main_placeholder"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="8dp"
+                android:text="@string/chevron_down"
+                android:textColor="@color/text_muted"
+                android:textSize="14sp" />
+        </LinearLayout>
     </LinearLayout>
 
     <TextView

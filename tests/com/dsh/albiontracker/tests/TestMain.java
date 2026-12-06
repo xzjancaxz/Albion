@@ -58,6 +58,8 @@ public final class TestMain {
             AdaptiveLayoutTest.run();
             UpdateCheckerTest.run();
             UpdateBannerTest.run();
+            DropdownFitTest.run();
+            DesignRound2Test.run();
             ServerDataTest.run();
             ArchitectureTest.run();
         } catch (Exception failure) {
